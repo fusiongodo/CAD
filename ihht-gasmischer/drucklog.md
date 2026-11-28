@@ -23,6 +23,7 @@ Dateien: `druck/…` liegt in diesem Repo, `ihht-pi/…` in `~/Desktop/projects/
 
 Druckfertig, noch nicht gedruckt:
 
+- `druck/produktkasten_v1.3mf`: Außenwanne Produktkasten V1, 246 × 165 × 155, ~540 g, ohne Stützen (29.11., für die Nacht)
 - `druck/cpap_cpap_adapter.3mf`: Adapter CPAP auf CPAP (20 min, 5 g, ohne Stützen)
 - `druck/cpap_o2_adapter.3mf`: Adapter CPAP auf Tülle 7 (19 min, 3,5 g, ohne Stützen)
 - `druck/development_wand_hi_mix.3mf`
