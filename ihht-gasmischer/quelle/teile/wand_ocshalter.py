@@ -32,10 +32,11 @@ def halter(name, h):
     if h['leisten']:
         z0, z1 = h['leisten']
         x0, x1 = o['x']
-        for xi, sx in ((x0 - LEISTE_LUFT, -1), (x1 + LEISTE_LUFT, 1)):            # Innenkante, nach außen dick
+        (luft_l, ue_l), (luft_r, ue_r) = h.get('leisten_lage', ((LEISTE_LUFT, 0.8), (LEISTE_LUFT, 0.8)))
+        for xi, sx, ue in ((x0 - luft_l, -1, ue_l), (x1 + luft_r, 1, ue_r)):     # Innenkante, nach außen dick
             yw = yo - WULST_D / 2                                                   # Wulst liegt vorn auf der Platine
             p.add(B(xi, xi + sx * LEISTE_T, -H_FT + 0.01, yw, z0, z1),
-                  Cz(xi + sx * 0.4, yw, z0, z1, WULST_D))                         # ragt 0,6 über die Platinenkante
+                  Cz(xi + sx * (WULST_D / 2 - ue), yw, z0, z1, WULST_D))          # ragt ue über die Innenkante (ue - Luft über die Platine)
     xm = (o['x'][0] + o['x'][1]) / 2
     for k in h.get('m2', ()):                                                   # M2 durch, Mutter seitlich von außen
         x, z = o['loch'][k]

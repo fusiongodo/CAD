@@ -713,8 +713,8 @@ function dw_dwOCSHalterHi(context is Context, id is Id, prog is box)
     coneOp(context, A0 + "s10", vector(-20.9, -30.69, 168.3) * millimeter, vector(-20.9, -31.5, 168.3) * millimeter, 1.3, 0.8);
     fCuboid(context, A0 + "s11", { "corner1" : vector(-26.4, -30.7, 142.75) * millimeter, "corner2" : vector(-24.2, -3.99, 152.75) * millimeter });
     fCylinder(context, A0 + "s12", { "bottomCenter" : vector(-24.6, -30.7, 142.75) * millimeter, "topCenter" : vector(-24.6, -30.7, 152.75) * millimeter, "radius" : 1.2 * millimeter });
-    fCuboid(context, A0 + "s13", { "corner1" : vector(-1.8, -30.7, 142.75) * millimeter, "corner2" : vector(0.4, -3.99, 152.75) * millimeter });
-    fCylinder(context, A0 + "s14", { "bottomCenter" : vector(-1.4, -30.7, 142.75) * millimeter, "topCenter" : vector(-1.4, -30.7, 152.75) * millimeter, "radius" : 1.2 * millimeter });
+    fCuboid(context, A0 + "s13", { "corner1" : vector(-2.2, -30.7, 142.75) * millimeter, "corner2" : vector(0, -3.99, 152.75) * millimeter });
+    fCylinder(context, A0 + "s14", { "bottomCenter" : vector(-2, -30.7, 142.75) * millimeter, "topCenter" : vector(-2, -30.7, 152.75) * millimeter, "radius" : 1.2 * millimeter });
     prog[] = "Vereinigen Stufe 0";
     unionAll(context, id + "dwOCSHalterHi_u0", qUnion([qCreatedBy(A0, EntityType.BODY)]));
     prog[] = "Schnittkörper Stufe 1";
@@ -777,8 +777,8 @@ function dw_dwOCSHalterMix(context is Context, id is Id, prog is box)
     coneOp(context, A0 + "s10", vector(76.1, -30.69, 126.8) * millimeter, vector(76.1, -31.5, 126.8) * millimeter, 1.3, 0.8);
     fCuboid(context, A0 + "s11", { "corner1" : vector(70.6, -30.7, 101.25) * millimeter, "corner2" : vector(72.8, -3.99, 111.25) * millimeter });
     fCylinder(context, A0 + "s12", { "bottomCenter" : vector(72.4, -30.7, 101.25) * millimeter, "topCenter" : vector(72.4, -30.7, 111.25) * millimeter, "radius" : 1.2 * millimeter });
-    fCuboid(context, A0 + "s13", { "corner1" : vector(95.2, -30.7, 101.25) * millimeter, "corner2" : vector(97.4, -3.99, 111.25) * millimeter });
-    fCylinder(context, A0 + "s14", { "bottomCenter" : vector(95.6, -30.7, 101.25) * millimeter, "topCenter" : vector(95.6, -30.7, 111.25) * millimeter, "radius" : 1.2 * millimeter });
+    fCuboid(context, A0 + "s13", { "corner1" : vector(94.8, -30.7, 101.25) * millimeter, "corner2" : vector(97, -3.99, 111.25) * millimeter });
+    fCylinder(context, A0 + "s14", { "bottomCenter" : vector(95, -30.7, 101.25) * millimeter, "topCenter" : vector(95, -30.7, 111.25) * millimeter, "radius" : 1.2 * millimeter });
     prog[] = "Vereinigen Stufe 0";
     unionAll(context, id + "dwOCSHalterMix_u0", qUnion([qCreatedBy(A0, EntityType.BODY)]));
     prog[] = "Schnittkörper Stufe 1";
@@ -1657,9 +1657,9 @@ function dw_dwOCSHi(context is Context, id is Id, prog is box)
 {
     prog[] = "Körper Stufe 0";
     const A0 = id + "dwOCSHi_a0";
-    fCuboid(context, A0 + "s0", { "corner1" : vector(-24, -29.5, 72.25) * millimeter, "corner2" : vector(-2, -28, 192.75) * millimeter });
-    fCuboid(context, A0 + "s1", { "corner1" : vector(-18.2, -28.01, 72.25) * millimeter, "corner2" : vector(-7.8, -15.99, 192.75) * millimeter });
-    fCuboid(context, A0 + "s2", { "corner1" : vector(-24, -28.01, 129.25) * millimeter, "corner2" : vector(-2, -15.49, 135.75) * millimeter });
+    fCuboid(context, A0 + "s0", { "corner1" : vector(-24, -29.5, 72.25) * millimeter, "corner2" : vector(-2.2, -28, 192.75) * millimeter });
+    fCuboid(context, A0 + "s1", { "corner1" : vector(-18.3, -28.01, 72.25) * millimeter, "corner2" : vector(-7.9, -15.99, 192.75) * millimeter });
+    fCuboid(context, A0 + "s2", { "corner1" : vector(-24, -28.01, 129.25) * millimeter, "corner2" : vector(-2.2, -15.49, 135.75) * millimeter });
     prog[] = "Vereinigen Stufe 0";
     unionAll(context, id + "dwOCSHi_u0", qUnion([qCreatedBy(A0, EntityType.BODY)]));
     prog[] = "Schnittkörper Stufe 1";
@@ -1676,8 +1676,8 @@ function dw_dwOCSHi(context is Context, id is Id, prog is box)
     fCuboid(context, A2 + "s0", { "corner1" : vector(-24, -35.51, 175.75) * millimeter, "corner2" : vector(-18.3, -29.49, 186.95) * millimeter });
     fCuboid(context, A2 + "s1", { "corner1" : vector(-24, -35.51, 79.95) * millimeter, "corner2" : vector(-18.3, -29.49, 88.65) * millimeter });
     fCuboid(context, A2 + "s2", { "corner1" : vector(-6.8, -35.51, 111.75) * millimeter, "corner2" : vector(-2, -29.49, 122.35) * millimeter });
-    fCylinder(context, A2 + "s3", { "bottomCenter" : vector(-13, -22, 173.5) * millimeter, "topCenter" : vector(-31.5, -22, 173.5) * millimeter, "radius" : 2.75 * millimeter });
-    fCylinder(context, A2 + "s4", { "bottomCenter" : vector(-13, -22, 91.5) * millimeter, "topCenter" : vector(-31.5, -22, 91.5) * millimeter, "radius" : 2.75 * millimeter });
+    fCylinder(context, A2 + "s3", { "bottomCenter" : vector(-13.1, -22, 173.5) * millimeter, "topCenter" : vector(-31.5, -22, 173.5) * millimeter, "radius" : 2.75 * millimeter });
+    fCylinder(context, A2 + "s4", { "bottomCenter" : vector(-13.1, -22, 91.5) * millimeter, "topCenter" : vector(-31.5, -22, 91.5) * millimeter, "radius" : 2.75 * millimeter });
     prog[] = "Vereinigen Stufe 2";
     unionAll(context, id + "dwOCSHi_u2", qUnion([qCreatedBy(A0, EntityType.BODY), qCreatedBy(A2, EntityType.BODY)]));
     prog[] = "Name/Farbe";
@@ -1716,9 +1716,9 @@ function dw_dwOCSMix(context is Context, id is Id, prog is box)
 {
     prog[] = "Körper Stufe 0";
     const A0 = id + "dwOCSMix_a0";
-    fCuboid(context, A0 + "s0", { "corner1" : vector(73, -29.5, 30.75) * millimeter, "corner2" : vector(95, -28, 151.25) * millimeter });
-    fCuboid(context, A0 + "s1", { "corner1" : vector(78.8, -28.01, 30.75) * millimeter, "corner2" : vector(89.2, -15.99, 151.25) * millimeter });
-    fCuboid(context, A0 + "s2", { "corner1" : vector(73, -28.01, 87.75) * millimeter, "corner2" : vector(95, -15.49, 94.25) * millimeter });
+    fCuboid(context, A0 + "s0", { "corner1" : vector(73, -29.5, 30.75) * millimeter, "corner2" : vector(94.8, -28, 151.25) * millimeter });
+    fCuboid(context, A0 + "s1", { "corner1" : vector(78.7, -28.01, 30.75) * millimeter, "corner2" : vector(89.1, -15.99, 151.25) * millimeter });
+    fCuboid(context, A0 + "s2", { "corner1" : vector(73, -28.01, 87.75) * millimeter, "corner2" : vector(94.8, -15.49, 94.25) * millimeter });
     prog[] = "Vereinigen Stufe 0";
     unionAll(context, id + "dwOCSMix_u0", qUnion([qCreatedBy(A0, EntityType.BODY)]));
     prog[] = "Schnittkörper Stufe 1";
@@ -1735,8 +1735,8 @@ function dw_dwOCSMix(context is Context, id is Id, prog is box)
     fCuboid(context, A2 + "s0", { "corner1" : vector(73, -35.51, 134.25) * millimeter, "corner2" : vector(78.7, -29.49, 145.45) * millimeter });
     fCuboid(context, A2 + "s1", { "corner1" : vector(73, -35.51, 38.45) * millimeter, "corner2" : vector(78.7, -29.49, 47.15) * millimeter });
     fCuboid(context, A2 + "s2", { "corner1" : vector(90.2, -35.51, 70.25) * millimeter, "corner2" : vector(95, -29.49, 80.85) * millimeter });
-    fCylinder(context, A2 + "s3", { "bottomCenter" : vector(84, -22, 132) * millimeter, "topCenter" : vector(65.5, -22, 132) * millimeter, "radius" : 2.75 * millimeter });
-    fCylinder(context, A2 + "s4", { "bottomCenter" : vector(84, -22, 50) * millimeter, "topCenter" : vector(65.5, -22, 50) * millimeter, "radius" : 2.75 * millimeter });
+    fCylinder(context, A2 + "s3", { "bottomCenter" : vector(83.9, -22, 132) * millimeter, "topCenter" : vector(65.5, -22, 132) * millimeter, "radius" : 2.75 * millimeter });
+    fCylinder(context, A2 + "s4", { "bottomCenter" : vector(83.9, -22, 50) * millimeter, "topCenter" : vector(65.5, -22, 50) * millimeter, "radius" : 2.75 * millimeter });
     prog[] = "Vereinigen Stufe 2";
     unionAll(context, id + "dwOCSMix_u2", qUnion([qCreatedBy(A0, EntityType.BODY), qCreatedBy(A2, EntityType.BODY)]));
     prog[] = "Name/Farbe";

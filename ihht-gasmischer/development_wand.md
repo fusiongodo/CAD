@@ -1,6 +1,6 @@
 # Development-Wand (Variante A „Senkrechte Wand“)
 
-Stand 29.11.2026, Anordnung v3.5.
+Stand 29.11.2026, Anordnung v3.6.
 
 - **Quelle:** `quelle/teile/wand_*.py` und `quelle/ihht/wand.py`
 - **Onshape-Modul:** `development_wand.fs`
@@ -75,7 +75,16 @@ Stand 29.11.2026, Anordnung v3.5.
   - Im Modell geprüft: Kragen frei gegen Getriebeplatte, Rahmen, Motor. Griff schwenkt je Steckstelle etwa ±40° (dann stehen die Pfosten im Weg), danach ein Paar weiter stecken.
   - `quelle/qv_hohlrad_griff_3mf.py` → `druck/qv_hohlrad_griff.3mf`, ohne Stützen, 2 h 54. Am Teil nicht getestet. Offen: hält die 3,2 dicke Kragenwand die Handkraft?
   - Variante 2 (26.11., nach Alex: Griff geht nur parallel zur Achse, in der Rad-Ebene ist alles verbaut): Der Griff wird von hinten oben gerade über den Kragen geschoben. Eine Klaue greift innen und außen über die Kragenwand, 2 Nasen sitzen in den Schlitzen. Der Stiel läuft über die Oberkante der Getriebeplatte nach hinten, dahinter knickt der Hebel nach außen ab (bis R 130). Im Modell schwenkt er ±42°, Abziehen und Aufstecken geht ±34° um oben, dann umstecken (8 Schlitzpaare alle 45°). An beiden Ventilplätzen gegen alle Teile der Development-Wand geprüft: frei. Datei `druck/qv_hohlrad_griff_v2.3mf`. Am Teil nicht geprüft; Kabel und echte Schlauchlage sind nicht im Modell.
-- **v3.5 (29.11., aktuell):** OCS 3F 3.0 (hi und Mix) nach 3D-Scan und Datenblatt korrigiert.
+- **v3.6 (29.11., aktuell):** Rechte Rastleiste am Steckhalter Hi (und Mix) enger, Wulst greift mehr.
+  - Aufbau: Steckhalter Hi v3.5 gedruckt, OCS 3F 3.0 eingesetzt.
+  - Beobachtung (Alex): Der Halter passt, der Zapfen sitzt gut. Links (Tüllenkante) geht die Platine bündig in die Leiste.
+    Rechts steht die Leiste zu weit offen, der Wulst hält nicht, die Platine liegt schräg.
+  - Ursache: Die Platine ist 21,8 breit (Scan), das Modell hatte 22 plus 0,2 Luft je Seite. Der Zapfen zieht die Platine nach links,
+    rechts blieben 0,4 Spalt und nur etwa 0,4 Wulst über der Kante.
+  - Geändert: Platine im Modell 21,8 breit (`HI_B`). Leisten je Seite einstellbar (`LEISTEN_3F`): links wie bisher (0,2 Luft, 0,6 über die Platine),
+    rechts ohne Luft an der Kante und 1,0 über die Platine. Damit sitzt die rechte Leiste 0,4 weiter zur Mitte.
+  - Prüfung OK. Druck: `druck/development_wand_hi.3mf` (v3.6). Noch nicht gedruckt.
+- **v3.5 (29.11.):** OCS 3F 3.0 (hi und Mix) nach 3D-Scan und Datenblatt korrigiert.
   - Aufbau: CR-Scan Raptor, Blue Laser mit Markern, OCS mit der Rohrseite oben auf bedruckter Pappe (Scan 1, Oberseite).
     Zuschnitt und Messung mit `scans/zuschnitt.py`, Ergebnis `scans/ocs_3f30_scan1_oben.{stl,html}` (Ansicht mit Modell alt/neu darübergelegt).
   - Beobachtung: Die Platine ist 120,1 lang, nicht 125. Die Maßzeichnung im Datenblatt (`datenblaetter/winpower_OCS-3F_3.0_spec.pdf` S. 5) sagt 120,5.
@@ -90,7 +99,7 @@ Stand 29.11.2026, Anordnung v3.5.
     Stecker J2, J5, J3 sind weiter Fotowerte, jetzt aber × 120,5 / 125. J3 passt so zum Scan (Block unter der Platine bei u 69 … 79).
   - Lage: Die obere Tülle bleibt (hi Z 173,5, Mix-Einlass Z 132). Dadurch rücken die unteren Tüllen 3 nach oben: hi-Auslass Z 91,5, Mix-Auslass Z 50.
     Die Schläuche dahinter rechnen sich mit. Halterflansche und Schrauben bleiben gleich, die Stützen wandern mit den Löchern.
-  - Prüfung (`development_wand_3mf.py`) OK, keine Überschneidungen. Druck: `druck/development_wand_hi.3mf` ist jetzt der Hi-Halter v3.5 (gleiche Einstellungen wie v3.2). Noch nicht gedruckt.
+  - Prüfung (`development_wand_3mf.py`) OK, keine Überschneidungen. Druck: `druck/development_wand_hi.3mf` (gleiche Einstellungen wie v3.2). Gedruckt, passt, rechte Leiste zu locker → v3.6.
 - **v3.4 (26.11.):** T-Stück druckt ganz ohne Stützen.
   - Anlass (Alex): v3.3 mit Stützen gedruckt, der Slicer hat auch in die Kanäle Stützen gesetzt, nicht brauchbar.
   - Drucklage umgedreht: Vorderseite aufs Bett. Die 3 Tüllen liegen flach auf dem Bett, mit 0,2 tiefer Flachstelle unten (an den Wellen 0,45). Unter der Bohrung bleiben 0,8 Wand.
