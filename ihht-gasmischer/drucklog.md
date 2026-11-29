@@ -27,6 +27,7 @@ Druckfertig, noch nicht gedruckt:
 - `druck/cpap_cpap_adapter.3mf`: Adapter CPAP auf CPAP (20 min, 5 g, ohne Stützen)
 - `druck/cpap_o2_adapter.3mf`: Adapter CPAP auf Tülle 7 (19 min, 3,5 g, ohne Stützen)
 - `druck/development_wand_hi_mix.3mf`
+- `druck/development_wand_hi.3mf`: nur Steckhalter Hi v3.2 (großer OCS 3F 3.0, Rohr zur Wand, Tülle Y −22), Baumstützen (29.11.)
 - Distanzplatten 2 mm aus `druck/qv_neue_motoren.3mf`: gedruckt oder nicht: ?
 
 Noch zu konstruieren:
