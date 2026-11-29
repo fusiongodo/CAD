@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scan __TITEL__</title>
+<style>
+html,body{margin:0;height:100%;background:#1c1d20;color:#ddd;font:13px system-ui,sans-serif;overflow:hidden}
+#ui{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.6);padding:8px 10px;border-radius:6px;max-height:94vh;overflow:auto;max-width:560px}
+#ui label{display:block;white-space:nowrap} #ui b{display:block;margin:6px 0 2px}
+button{margin:2px 2px 2px 0} table{border-collapse:collapse;font-size:12px} td,th{padding:1px 6px;text-align:right;border-bottom:1px solid #333}
+td:first-child,th:first-child{text-align:left} .alt{color:#f77} .neu{color:#7e7} .scan{color:#9cf} small{color:#999}
+</style></head><body>
+<div id="ui"><b>OCS 3F 3.0, Scan __TITEL__</b>
+<small>x = u (längs ab Loch-E-Ende), y = −v (v ab Tüllenkante), z über Platinen-Rohrseite. mm.</small>
+<b>Ansicht</b>
+<button data-v="iso">Schräg</button><button data-v="top">Oben</button><button data-v="side">Seite</button><button data-v="end">Stirn</button>
+<b>Anzeige</b>
+<label><input id="s" type="checkbox" checked> Scan (Farbe = Höhe)</label>
+<label><input id="alt" type="checkbox" checked> <span class="alt">Modell bis v3.4 (Foto): 125 lang</span></label>
+<label><input id="neu" type="checkbox" checked> <span class="neu">Modell v3.5 (Datenblatt + Scan): 120,5 lang</span></label>
+<b>Vergleich</b><div id="tab"></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const MESS = __MESS__;
+// Modellwerte (ihht/wand.py _HI_ARGS): Löcher (v, u), Tüllen u, über die Kante, Länge, Rohr-Ø, Clip u
+const MOD = {
+  alt: {L: 125.0, loch: {E: [3.2, 2.8], A1: [3.2, 25.2], A2: [20.3, 25.6], B1: [3.2, 96.7], B2: [20.3, 100.9]}, tu: [20.0, 105.0], ueber: 7.0, rohr: 10.0, clip: [55, 70], col: 0xff6666},
+  neu: {L: 120.5, loch: {E: [2.4, 3.5], A1: [3.1, 24.45], A2: [19.5, 24.25], B1: [3.1, 92.75], B2: [19.5, 96.25]}, tu: [19.25, 101.25], ueber: 7.5, rohr: 10.4, clip: [57, 63.5], col: 0x66ee66}};
+const DB = {L: 120.5, loch: {A1: 24.45, A2: 24.25, B1: 92.75, B2: 96.25}, tu: [19.25, 101.25], ueber: 7.5};   // Datenblatt S. 5
+
+function dec(s, T) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new T(u.buffer); }
+const q = dec('__POS__', Int16Array), idx = dec('__IDX__', Uint32Array);
+const pos = new Float32Array(q.length), col = new Float32Array(q.length);
+let zmax = 0; for (let i = 0; i < q.length; i++) { pos[i] = q[i] / 100; if (i % 3 == 2) zmax = Math.max(zmax, pos[i]); }
+const zmin = -8;
+for (let i = 0; i < q.length; i += 3) { const t = Math.min(1, Math.max(0, (pos[i + 2] - zmin) / (zmax - zmin))); const c = new THREE.Color().setHSL(0.66 - 0.66 * t, 0.55, 0.55); col[i] = c.r; col[i + 1] = c.g; col[i + 2] = c.b; }
+
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 1, 5000); cam.up.set(0, 0, 1);
+const ren = new THREE.WebGLRenderer({antialias: true}); ren.setSize(innerWidth, innerHeight); ren.setPixelRatio(devicePixelRatio); document.body.appendChild(ren.domElement);
+const ctl = new THREE.OrbitControls(cam, ren.domElement); const C = new THREE.Vector3(60, -11, 3); ctl.target.copy(C);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 0.8));
+const dl = new THREE.DirectionalLight(0xffffff, 0.6); dl.position.set(-100, -200, 300); scene.add(dl);
+
+const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeVertexNormals();
+const scan = new THREE.Mesh(g, new THREE.MeshStandardMaterial({vertexColors: true, side: THREE.DoubleSide, roughness: 0.8})); scene.add(scan);
+
+function linie(pts, c) { const gg = new THREE.BufferGeometry().setFromPoints(pts.map(p => new THREE.Vector3(...p))); return new THREE.Line(gg, new THREE.LineBasicMaterial({color: c})); }
+function modell(M, z) {
+  const grp = new THREE.Group(), c = M.col;
+  grp.add(linie([[0, 0, z], [M.L, 0, z], [M.L, -22, z], [0, -22, z], [0, 0, z]], c));                  // Platine
+  for (const k in M.loch) {                                                                             // Löcher Ø 3,6
+    const [v, u] = M.loch[k], pts = []; for (let i = 0; i <= 40; i++) { const a = i / 40 * 2 * Math.PI; pts.push([u + 1.8 * Math.cos(a), -v + 1.8 * Math.sin(a), z + 0.05]); }
+    grp.add(linie(pts, c)); grp.add(linie([[u - 0.6, -v, z + 0.05], [u + 0.6, -v, z + 0.05]], c)); grp.add(linie([[u, -v - 0.6, z + 0.05], [u, -v + 0.6, z + 0.05]], c));
+  }
+  for (const u of M.tu) grp.add(linie([[u, 0, 6], [u, M.ueber, 6]], c), linie([[u - 3, M.ueber, 6], [u + 3, M.ueber, 6]], c));   // Tüllenachse + Spitze
+  grp.add(linie([[M.clip[0], 1, 12], [M.clip[0], -23, 12], [M.clip[1], -23, 12], [M.clip[1], 1, 12], [M.clip[0], 1, 12]], c));  // Clip
+  return grp;
+}
+const ALT = modell(MOD.alt, 0.1), NEU = modell(MOD.neu, 0.15); scene.add(ALT, NEU);
+for (const [id, o] of [['s', scan], ['alt', ALT], ['neu', NEU]]) document.getElementById(id).onchange = e => o.visible = e.target.checked;
+
+const f = x => x == null ? '–' : (+x).toFixed(2).replace('.', ',');
+let h = '<table><tr><th></th><th class="alt">Foto v3.4</th><th>Datenblatt</th><th class="scan">Scan</th><th class="neu">v3.5</th></tr>';
+const row = (n, a, d, s, ne) => h += `<tr><td>${n}</td><td class="alt">${a}</td><td>${d}</td><td class="scan">${s}</td><td class="neu">${ne}</td></tr>`;
+row('Länge', f(MOD.alt.L), f(DB.L), f(MESS.platine.L), f(MOD.neu.L));
+row('Breite', '22', '22', f(MESS.platine.B), '22');
+for (const k of ['E', 'A1', 'A2', 'B1', 'B2']) {
+  const s = MESS.loecher[k];
+  row('Loch ' + k + ' u', f(MOD.alt.loch[k][1]), f(DB.loch[k]), f(s.u), f(MOD.neu.loch[k][1]));
+  row('Loch ' + k + ' v', f(MOD.alt.loch[k][0]), '', f(s.v) + ' <small>Ø' + f(s.d) + '</small>', f(MOD.neu.loch[k][0]));
+}
+MESS.tuellen.forEach((t, i) => { row('Tülle ' + (i + 1) + ' u', f(MOD.alt.tu[i]), f(DB.tu[i]), f(t.u), f(MOD.neu.tu[i])); row('Tülle ' + (i + 1) + ' über Kante', f(MOD.alt.ueber), f(DB.ueber), f(t.ueber), f(MOD.neu.ueber)); });
+row('Rohr Ø', f(MOD.alt.rohr), '', MESS.rohr.map(r => f(r.d)).join(' / '), f(MOD.neu.rohr));
+row('Rohrachse über Platine', '6,00', '', MESS.rohr.map(r => f(r.achse)).join(' / '), '6,00');
+row('Clip u', MOD.alt.clip.join(' … '), '', MESS.clip_u.map(f).join(' … '), MOD.neu.clip.map(f).join(' … '));
+row('höchste Stelle', '12,50', '', f(MESS.hoehe_max), '12,50');
+row('Platine über Pappe', '', '', f(MESS.platine.ueber_pappe), '');
+document.getElementById('tab').innerHTML = h + '</table><small>Datenblatt: datenblaetter/winpower_OCS-3F_3.0_spec.pdf S. 5. Scan-u ab der gescannten Platinenkante.</small>';
+
+function view(v) {
+  const d = 190, P = {iso: [-0.6, -1, 0.8], top: [0, 0, 1], side: [0, -1, 0.02], end: [-1, 0, 0.02]}[v];
+  const p = new THREE.Vector3(...P).normalize().multiplyScalar(d); cam.position.copy(C).add(p); if (v == 'top') cam.position.y -= 0.01; ctl.target.copy(C); ctl.update();
+}
+document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => view(b.dataset.v));
+view('iso');
+addEventListener('resize', () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); ren.setSize(innerWidth, innerHeight); });
+(function loop() { requestAnimationFrame(loop); ren.render(scene, cam); })();
+</script></body></html>

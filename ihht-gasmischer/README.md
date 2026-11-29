@@ -30,6 +30,7 @@ Ablauf einer Änderung: Maß in `teile/…` oder `ihht/…` ändern → `python3
 | `druck/v5_*.stl` | Rahmen, Motorbrücke, Regal (Lage wie im Modell); Kameraportal, Kamerahalter, Zahnradkupplung, Zahnradnabe in Drucklage (Zahnradteile je 2×) |
 | `druck/v4_splitter_*.stl` | Splitter hi/lo mit 22 mm Tüllenabstand – in v5 unverändert, nur 13 mm näher an der Wand montiert |
 | `ansicht/index.html` | 3D-Ansicht v5 im Browser (Teile ein/aus; Kamera-Abstand, Kamera-Höhe, Motorbrücke verschieben; Sichtlinien) |
+| `scans/ocs_3f30_scan1_oben.html`, `.stl`, `_messwerte.json`, `scans/zuschnitt.py` | 3D-Scan OCS 3F 3.0 (Rohrseite oben), Pappe entfernt; Ansicht mit Modell alt/neu und Vergleichstabelle; Grundlage für v3.5 |
 | `quelle/alt/chassis_v4.fs`, `gen4.py`, `build4.py` | Entwicklungs-Chassis v4 (erste Fassung mit 2 NEMA und Zahnradpaaren; Kamerasäule v3, Rahmen 253 mm) |
 | `quelle/alt/chassis_v3.fs` | Entwicklungs-Chassis v3 (4 NEMA), ein Feature „IHHT Entwicklung v3“ mit allen Teilen (Rahmen, Regal, Motorbrücke, Kamerasäule, Splitter v3, Kamerahalter v3, Kupplungen, Dummies). Änderungen siehe unten |
 | `quelle/alt/gen3.py` | Generator für chassis_v3.fs: `python3 gen3.py chassis_v3.fs parts_v3.json` (Splitter-v3- und Kamerahalter-v3-Patch sind eingearbeitet) |

@@ -1,6 +1,6 @@
 # Development-Wand (Variante A „Senkrechte Wand“)
 
-Stand 26.11.2026, Anordnung v3.4.
+Stand 29.11.2026, Anordnung v3.5.
 
 - **Quelle:** `quelle/teile/wand_*.py` und `quelle/ihht/wand.py`
 - **Onshape-Modul:** `development_wand.fs`
@@ -75,7 +75,23 @@ Stand 26.11.2026, Anordnung v3.4.
   - Im Modell geprüft: Kragen frei gegen Getriebeplatte, Rahmen, Motor. Griff schwenkt je Steckstelle etwa ±40° (dann stehen die Pfosten im Weg), danach ein Paar weiter stecken.
   - `quelle/qv_hohlrad_griff_3mf.py` → `druck/qv_hohlrad_griff.3mf`, ohne Stützen, 2 h 54. Am Teil nicht getestet. Offen: hält die 3,2 dicke Kragenwand die Handkraft?
   - Variante 2 (26.11., nach Alex: Griff geht nur parallel zur Achse, in der Rad-Ebene ist alles verbaut): Der Griff wird von hinten oben gerade über den Kragen geschoben. Eine Klaue greift innen und außen über die Kragenwand, 2 Nasen sitzen in den Schlitzen. Der Stiel läuft über die Oberkante der Getriebeplatte nach hinten, dahinter knickt der Hebel nach außen ab (bis R 130). Im Modell schwenkt er ±42°, Abziehen und Aufstecken geht ±34° um oben, dann umstecken (8 Schlitzpaare alle 45°). An beiden Ventilplätzen gegen alle Teile der Development-Wand geprüft: frei. Datei `druck/qv_hohlrad_griff_v2.3mf`. Am Teil nicht geprüft; Kabel und echte Schlauchlage sind nicht im Modell.
-- **v3.4 (26.11., aktuell):** T-Stück druckt ganz ohne Stützen.
+- **v3.5 (29.11., aktuell):** OCS 3F 3.0 (hi und Mix) nach 3D-Scan und Datenblatt korrigiert.
+  - Aufbau: CR-Scan Raptor, Blue Laser mit Markern, OCS mit der Rohrseite oben auf bedruckter Pappe (Scan 1, Oberseite).
+    Zuschnitt und Messung mit `scans/zuschnitt.py`, Ergebnis `scans/ocs_3f30_scan1_oben.{stl,html}` (Ansicht mit Modell alt/neu darübergelegt).
+  - Beobachtung: Die Platine ist 120,1 lang, nicht 125. Die Maßzeichnung im Datenblatt (`datenblaetter/winpower_OCS-3F_3.0_spec.pdf` S. 5) sagt 120,5.
+    Das Foto war längs um etwa 3,7 % zu groß skaliert. Quer stimmte es (Scan 21,8, Datenblatt 22).
+  - Löcher Ø 3,6 (Datenblatt): Paar an der Gegenkante bei Mitte ± 36, Paar an der Tüllenkante bei Mitte − 35,8 / + 32,5, quer 8,5 bzw. 7,9 neben der Mittellinie.
+    Der Scan trifft das auf 0,2 (A2, B1, B2). A1 ist im Scan halb verdeckt (0,5). E gibt es nur aus dem Scan (u 3,4, v 2,4).
+  - Größte Abweichung des alten Modells: B2 4,7 und B1 4,0 zu weit, untere Tülle 3,75 zu weit (105 statt 101,25).
+  - Tüllen 82 auseinander (Mitte ± 41), 7,5 über die Kante. Rohr Ø 10,4, Achse 6,4 … 6,7 über der Platine, Scheitel 11,6 … 11,9, Endblöcke 12,5.
+    Der Clip in der Mitte ist nur 6 lang (u 57 … 63), nicht 15.
+  - Die Platine lag 6,3 über der Pappe, sie steht auf den Steckern. Das passt zum Datenblatt (Bauteile 6,0 hoch).
+  - Geändert: `_HI_ARGS` (Länge 120,5, Tüllen 19,25 / 101,25, über die Kante 7,5, Löcher wie oben, Rohr 10,4, Clip 57 … 63,5).
+    Stecker J2, J5, J3 sind weiter Fotowerte, jetzt aber × 120,5 / 125. J3 passt so zum Scan (Block unter der Platine bei u 69 … 79).
+  - Lage: Die obere Tülle bleibt (hi Z 173,5, Mix-Einlass Z 132). Dadurch rücken die unteren Tüllen 3 nach oben: hi-Auslass Z 91,5, Mix-Auslass Z 50.
+    Die Schläuche dahinter rechnen sich mit. Halterflansche und Schrauben bleiben gleich, die Stützen wandern mit den Löchern.
+  - Nicht gedruckt, nicht geprüft (keine Kollisionsprüfung gelaufen). `druck/development_wand_hi.3mf` ist noch v3.2 mit dem Foto-Lochbild.
+- **v3.4 (26.11.):** T-Stück druckt ganz ohne Stützen.
   - Anlass (Alex): v3.3 mit Stützen gedruckt, der Slicer hat auch in die Kanäle Stützen gesetzt, nicht brauchbar.
   - Drucklage umgedreht: Vorderseite aufs Bett. Die 3 Tüllen liegen flach auf dem Bett, mit 0,2 tiefer Flachstelle unten (an den Wellen 0,45). Unter der Bohrung bleiben 0,8 Wand.
   - Block 2,2 flacher (vorn Y −25,3). Unter den 2 Schraubstellen stehen Beine bis aufs Bett. Flansch nur noch über Beinen und Block, 16,5 Brücke über dem hi-Schlauch.
@@ -174,14 +190,14 @@ Die Spalte „frei“ ist die Länge der Mittellinie zwischen den Tüllenspitzen
   Darauf stehen Stützen Ø 5 bis an die Platinen-Rückseite, die Steckergehäuse (6 hoch) bleiben frei.
   - **Lo (3FRL 2.0):** 4 Zapfen Ø 3,4 stramm in die Löcher Ø 3,5 (quer 18,5, längs 72). Am J2-Ende sind es die Langlöcher, das Längenmaß ist also unkritisch.
     Die inneren runden Löcher (65,5) bleiben frei.
-  - **Hi (3F 3.0):** Die Löcher habe ich nur vom Foto (Paar A 25 vom J2-Ende, Paar B versetzt bei 97 / 101). Die Platine ist gegenüber dem Foto um 180° gedreht (Alex):
+  - **Hi (3F 3.0):** Löcher seit v3.5 nach Datenblatt und Scan (Paar A bei 24,3 / 24,5, Paar B versetzt bei 92,75 / 96,25). Die Platine ist gegenüber dem Foto um 180° gedreht (Alex):
     Die Tüllen zeigen links, das J2-Ende ist unten. Nur 1 Zapfen Ø 2,6 sitzt im Loch A an der Gegenkante,
     die anderen 3 Stützen sind flach. Zwei Randleisten mit Rastwulst (Z 143,5 … 153,5) halten die Platine. Einfach von vorn eindrücken.
 - **T-Stück (Druckteil):** siehe v3.0. Ersetzt T-Halter und Kaufteil.
 - **Lage der OCS:** Tüllen- und Rohrachse auf Y −22. J2-Ende: hi unten, lo oben.
-  - OCS hi: X −24 … −2, Z 68,5 … 193,5, Platine Y −14,5 … −16 (seit v3.1 wieder Rohr vorn)
+  - OCS hi: X −24 … −2, Z 72,25 … 192,75 (v3.5), Platine Y −14,5 … −16 (seit v3.1 wieder Rohr vorn)
   - OCS lo: X 1 … 25, Z 116 … 195, Platine Y −13,7 … −15,3
-  - OCS Mix: X 73 … 95, Z 27 … 152, Platine Y −14,5 … −16 (wie hi)
+  - OCS Mix: X 73 … 95, Z 30,75 … 151,25 (v3.5, Auslass Z 50), Platine Y −14,5 … −16 (wie hi)
   - Maße von Alex: hi Rohr 12 + Platine 1,5 = 13,5, dickste Stelle mit Stecker 20, Tüllen 7 über der Kante; lo dickste Stelle mit Stecker 25, Tüllen 5,5 über der Kante.
 
 Prüfung (`development_wand_3mf.py`):
@@ -252,8 +268,9 @@ Summe: 22 × M3 × 12, 8 × M3 × 16, 12 × M3 × 20, 28 × Mutter M3, 8 × M2,5
 - Muffen am T-Stück: nur 2 mm Luft zwischen den Tüllenspitzen. Ob sich das montieren lässt, zeigt der Aufbau.
 - Kabel hi und lo zum Pico sind mit 15 cm zu kurz (siehe v3.0).
 - Das Lochbild des BTT SKR Pico ist nicht geprüft. Laut Händler entspricht es dem Pi (58 × 49). Vor dem Druck der Träger am Board nachmessen.
-- Die Löcher des OCS hi (3F 3.0) stammen nur vom Foto (etwa ±0,7). Deshalb gibt es dort nur 1 Zapfen und die Rastleisten.
-  Passt der Zapfen nicht, abknipsen. Die Leisten halten die Platine dann allein.
-- Die Tüllenachse sitzt auf Rohrmitte (hi 6, lo 6,7 vor der Platine). Das ist aus Rohrdicke und Gesamthöhe gerechnet, nicht direkt gemessen.
+- Die Löcher des OCS 3F 3.0 sind seit v3.5 nach Datenblatt und Scan sicher (±0,2). Der eine Zapfen Ø 2,6 könnte jetzt Ø 3,4 werden, oder es könnten mehr Zapfen sein wie beim lo. Nicht umgesetzt, Entscheidung Alex.
+- Mix-Halter v3.5: Der Steg unter B2 endet jetzt bei Z 63, der Kopf der Schraube (95, 66) beginnt bei Z 63,25. Das sind nur 0,25 Luft.
+- Scan 2 (Unterseite, Teil umgedreht) folgt. Zusammenfügen in Creality Scan unter Alignment. Danach Stecker J2 / J5 / J3 aus dem Scan statt vom Foto.
+- Die Tüllenachse sitzt auf Rohrmitte (hi 6, lo 6,7 vor der Platine). Beim hi zeigt der Scan 6,0 … 6,6 (Tülle) und 6,4 … 6,7 (Rohr). Im Modell bleibt es bei 6.
 - Die unteren QV-Schrauben (y −33,5) erreicht man nur bei abgenommenem Getriebe.
 - Biegeradius: R 25 entspricht etwa 2 × Außendurchmesser. Silikon 6/12 hält das. Vorher einmal um einen Ø 50-Gegenstand biegen und prüfen, ob der Schlauch frei bleibt.

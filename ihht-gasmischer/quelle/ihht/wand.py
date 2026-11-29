@@ -133,15 +133,19 @@ def _ocs(x0, x1, z1, L, d, mitte, vorn, ueber, tu, seite, stecker, loecher, rohr
 # v3.2 (Alex 25.11., Foto von oben am Aufbau): montiert ist es mit dem Rohr zur Wand, Stecker vorn (wie v2.8, Lochbild ohne
 # Drehung, J2 oben). Im v3.1-Halter lag das Rohr fast am Flansch, die Tülle 13 tiefer als beim lo. Jetzt Rohr zur Wand UND
 # Tüllenachse auf YS: Platinen-Rohrseite Y -28, Rohr 12 vor dem Flansch frei (Schraubenköpfe passen darunter).
-_HI_ARGS = (125.0, 1.5, 6.0, 12.5, 7.0, (20.0, 105.0), -1,
-            [(0, 5.7, 6, 17.6), (0, 5.7, 108, 117), (17.2, 22, 73, 84)],                     # J2, J5, J3
-            {'E': (3.2, 2.8), 'A1': (3.2, 25.2), 'A2': (20.3, 25.6), 'B1': (3.2, 96.7), 'B2': (20.3, 100.9)},
-            10.0, 12.0, (55.0, 70.0))
+# v3.5 (29.11.): 3D-Scan (scans/ocs_3f30_scan1_oben.stl) + Datenblatt-Maßzeichnung (datenblaetter/winpower_OCS-3F_3.0_spec.pdf S. 5).
+# Das Foto war längs ~3,7 % zu groß (125 statt 120,5). Löcher Ø 3,6: Paar Gegenkante 72 auseinander (Mitte ± 36), Paar Tüllenkante
+# 68,3 (Mitte − 35,8 / + 32,5), quer 8,5 / 7,9 neben der Mittellinie. Tüllen 82 auseinander (Mitte ± 41), 7,5 über die Kante.
+# Scan bestätigt das auf 0,2..0,5 (E nur aus dem Scan). Rohr Ø 10,4, Clip nur u 57..63,5. Stecker: Fotowerte × 120,5 / 125.
+_HI_ARGS = (120.5, 1.5, 6.0, 12.5, 7.5, (19.25, 101.25), -1,
+            [(0, 5.7, 5.8, 17.0), (0, 5.7, 104.1, 112.8), (17.2, 22, 70.4, 81.0)],                # J2, J5, J3
+            {'E': (2.4, 3.5), 'A1': (3.1, 24.45), 'A2': (19.5, 24.25), 'B1': (3.1, 92.75), 'B2': (19.5, 96.25)},
+            10.4, 12.0, (57.0, 63.5))
 HI_ROHR_WAND = YS - 6.0         # Tüllenachse (6 vor der Platine, Rohrseite) auf YS
-OCS_HI = _ocs(-24.0, -2.0, Z_ZUFUHR + 20.0, *_HI_ARGS, rohr_wand=HI_ROHR_WAND)
+OCS_HI = _ocs(-24.0, -2.0, Z_ZUFUHR + _HI_ARGS[5][0], *_HI_ARGS, rohr_wand=HI_ROHR_WAND)   # obere Tülle auf Z_ZUFUHR
 # v3.0 (Alex 25.11.): OCS Mix ist ein zweiter 3F 3.0. Hochkant rechts unter dem QV lo, gleiche Lage wie hi (Rohr zur Wand,
 # Tüllen nach links, Einlass oben Z 132, Auslass unten Z 47). 4,35 unter der QV-Platte, 1 neben dem Knotenblech-Flansch.
-OCS_MIX = _ocs(73.0, 95.0, 152.0, *_HI_ARGS, rohr_wand=HI_ROHR_WAND)
+OCS_MIX = _ocs(73.0, 95.0, 132.0 + _HI_ARGS[5][0], *_HI_ARGS, rohr_wand=HI_ROHR_WAND)    # v3.5: Einlass bleibt Z 132
 # lo 3FRL 2.0: 79 x 24 x 1,6, 25 hoch (Stecker bis Clip), Rohrmitte 6,7 vor der Platine, Tüllen 21,5 (J2-Ende) / 60,
 # 5,5 über die Kante. Löcher Ø 3,5 quer 18,5: Ende ohne J2 rund (u 75,6), J2-Ende Langloch 4,5 (u 3,6) + rund (u 10,1).
 OCS_LO = _ocs(1.0, 25.0, Z_ZUFUHR + 21.5, 79.0, 1.6, 6.7, 17.4, 5.5, (21.5, 60.0), 1,
