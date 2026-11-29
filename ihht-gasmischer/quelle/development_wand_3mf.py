@@ -11,7 +11,7 @@ texturierte PEI, 0,20 mm, Gyroid, Lüfter erst ab Schicht 4, erste Schicht 50 mm
   2 Grundplatte  3 Wände, 20 %, 5 / 4, Brim 5, Bett 60 °C
   3 Knotenbleche 5 Wände, 40 %, 6 / 5, Brim 3, Bett 55 °C
 
-Braucht numpy trimesh manifold3d shapely mapbox_earcut:   <venv>/bin/python development_wand_3mf.py
+Braucht numpy trimesh manifold3d shapely mapbox_earcut:   <venv>/bin/python development_wand_3mf.py [nur_diese.3mf ...]
 """
 import itertools, math, os, sys
 import trimesh
@@ -151,7 +151,7 @@ PLATTEN = {
     'development_wand_t.3mf': [('T-Stueck', VORN('dwTStueck'), 128.0, 128.0)],                          # v3.3: nur das T-Stück
     'development_wand_hi_mix.3mf': [('OCS-Halter Hi', SEITE('dwOCSHalterHi'), 128.0, 90.0),             # v3.2: nur die 2 großen Halter
                                     ('OCS-Halter Mix', SEITE('dwOCSHalterMix'), 128.0, 160.0)],
-    'development_wand_hi.3mf': [('OCS-Halter Hi', SEITE('dwOCSHalterHi'), 128.0, 128.0)],             # v3.2: nur der Hi-Halter (29.11.)
+    'development_wand_hi.3mf': [('OCS-Halter Hi', SEITE('dwOCSHalterHi'), 128.0, 128.0)],             # nur der Hi-Halter (seit 29.11. v3.5, Lochbild nach Scan)
     'development_wand_ocshalter.3mf': [('OCS-Halter Hi', SEITE('dwOCSHalterHi'), 128.0, 90.0),
                                        ('OCS-Halter Lo', HINTEN('dwOCSHalterLo'), 128.0, 180.0)],
     'development_wand_3_knotenbleche.3mf': [('Knotenblech VL', lay(M['dwKnotenVL'], Y, -math.pi / 2), 64.0, 64.0),
@@ -184,7 +184,9 @@ DRUCK_PROC = {'development_wand_1_wand.3mf': proc(3, 15, 5, 4, 0, 65),
               'development_wand_mix_t.3mf': dict(proc(5, 50, 5, 4, 5, 55), enable_support='1',
                                                  support_type='tree(auto)', support_on_build_plate_only='0'),
               'development_wand_t.3mf': dict(proc(5, 50, 5, 4, 0, 55), enable_support='0')}       # v3.4: ohne Stützen, ohne Brim
+NUR = [a for a in sys.argv[1:] if a.endswith('.3mf')]           # optional: nur diese Druckdateien schreiben
 for datei, PRINT in PLATTEN.items():
+    if NUR and datei not in NUR: continue
     for name, m, x, y in PRINT:
         e = m.extents
         x0, x1, y0, y1 = x - e[0] / 2, x + e[0] / 2, y - e[1] / 2, y + e[1] / 2

@@ -90,7 +90,7 @@ Stand 29.11.2026, Anordnung v3.5.
     Stecker J2, J5, J3 sind weiter Fotowerte, jetzt aber × 120,5 / 125. J3 passt so zum Scan (Block unter der Platine bei u 69 … 79).
   - Lage: Die obere Tülle bleibt (hi Z 173,5, Mix-Einlass Z 132). Dadurch rücken die unteren Tüllen 3 nach oben: hi-Auslass Z 91,5, Mix-Auslass Z 50.
     Die Schläuche dahinter rechnen sich mit. Halterflansche und Schrauben bleiben gleich, die Stützen wandern mit den Löchern.
-  - Nicht gedruckt, nicht geprüft (keine Kollisionsprüfung gelaufen). `druck/development_wand_hi.3mf` ist noch v3.2 mit dem Foto-Lochbild.
+  - Prüfung (`development_wand_3mf.py`) OK, keine Überschneidungen. Druck: `druck/development_wand_hi.3mf` ist jetzt der Hi-Halter v3.5 (gleiche Einstellungen wie v3.2). Noch nicht gedruckt.
 - **v3.4 (26.11.):** T-Stück druckt ganz ohne Stützen.
   - Anlass (Alex): v3.3 mit Stützen gedruckt, der Slicer hat auch in die Kanäle Stützen gesetzt, nicht brauchbar.
   - Drucklage umgedreht: Vorderseite aufs Bett. Die 3 Tüllen liegen flach auf dem Bett, mit 0,2 tiefer Flachstelle unten (an den Wellen 0,45). Unter der Bohrung bleiben 0,8 Wand.
