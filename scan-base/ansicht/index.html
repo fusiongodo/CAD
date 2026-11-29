@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Scan-Base v1 3D</title>
+<style>
+:root{--bg:#f2f3ef;--panel:#fbfbf8;--fg:#23282a;--muted:#677072;--line:#d6dad3;--accent:#c4642d}
+@media (prefers-color-scheme: dark){:root{--bg:#1b1f20;--panel:#252a2c;--fg:#e7eae6;--muted:#9aa3a4;--line:#3a4144;--accent:#e08a52;color-scheme:dark}}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,sans-serif;overflow:hidden}
+#view{position:fixed;inset:0}
+#view canvas{display:block;touch-action:none}
+.panel{position:fixed;top:12px;left:12px;width:min(230px,calc(100vw - 24px));background:var(--panel);border:1px solid var(--line);
+  border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:8px;font-size:13px}
+h1{font-size:14px;font-weight:600;margin:0}
+.sub{font-size:11.5px;color:var(--muted)}
+label{display:flex;align-items:center;gap:8px;cursor:pointer}
+.sw{width:11px;height:11px;border-radius:3px;flex:none}
+button{font:500 12px system-ui;color:var(--fg);background:transparent;border:1px solid var(--line);border-radius:6px;padding:5px 8px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+.panel.closed .body{display:none}
+.head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.body{display:flex;flex-direction:column;gap:7px}
+</style></head>
+<body>
+<div id="view"></div>
+<div class="panel" id="panel">
+  <div class="head"><div><h1>Scan-Base v1</h1><div class="sub">Drehen: ziehen · Zoom: Pinch/Scroll</div></div><button id="toggle">–</button></div>
+  <div class="body" id="parts"></div>
+  <div class="body"><button id="reset">Ansicht zurücksetzen</button>
+  <div class="sub">Links: Base mit Kopf A (Keilklemme), Musterteil 3 mm. Rechts: Kopf B mit Federklemme.</div></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/STLLoader.js"></script>
+<script src="models.js"></script>
+<script>
+const NAMES={base:['Base',0x5c6670],kopf_a:['Kopf A Keilklemme',0x2f8f7a],keil:['Keil',0xd08a2c],teil:['Musterteil',0xd8573a],kopf_b:['Kopf B Platte',0x2f8f7a],klammer:['Federklemme',0x6a5acd]};
+const view=document.getElementById('view');
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));view.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+const cam=new THREE.PerspectiveCamera(35,1,1,5000);cam.up.set(0,0,1);
+const ctl=new THREE.OrbitControls(cam,renderer.domElement);ctl.enableDamping=true;
+scene.add(new THREE.HemisphereLight(0xffffff,0x8a8f88,0.85));
+const dl=new THREE.DirectionalLight(0xffffff,0.7);dl.position.set(120,-160,260);scene.add(dl);
+const dl2=new THREE.DirectionalLight(0xffffff,0.3);dl2.position.set(-150,120,80);scene.add(dl2);
+const grid=new THREE.GridHelper(300,30,0xb9beb6,0xd8dcd5);grid.rotation.x=Math.PI/2;grid.position.set(37,0,-0.05);scene.add(grid);
+const loader=new THREE.STLLoader(),meshes={},box=new THREE.Box3();
+const partsEl=document.getElementById('parts');
+for(const [k,b64] of Object.entries(window.MODELS)){
+  const bin=Uint8Array.from(atob(b64),c=>c.charCodeAt(0)).buffer;
+  const g=loader.parse(bin);g.computeVertexNormals();
+  const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:NAMES[k][1],roughness:0.65,metalness:0.05,flatShading:false}));
+  scene.add(m);meshes[k]=m;box.expandByObject(m);
+  const l=document.createElement('label');
+  l.innerHTML=`<input type="checkbox" checked><span class="sw" style="background:#${NAMES[k][1].toString(16).padStart(6,'0')}"></span>${NAMES[k][0]}`;
+  l.querySelector('input').onchange=e=>{m.visible=e.target.checked};partsEl.appendChild(l);
+}
+const c=box.getCenter(new THREE.Vector3()),s=box.getSize(new THREE.Vector3()).length();
+function reset(){cam.position.set(c.x-s*0.55,c.y-s*0.95,c.z+s*0.6);ctl.target.copy(c);ctl.update()}
+reset();document.getElementById('reset').onclick=reset;
+document.getElementById('toggle').onclick=e=>{const p=document.getElementById('panel');p.classList.toggle('closed');e.target.textContent=p.classList.contains('closed')?'+':'–'};
+function size(){const w=view.clientWidth,h=view.clientHeight;renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}
+addEventListener('resize',size);size();
+(function loop(){requestAnimationFrame(loop);ctl.update();renderer.render(scene,cam)})();
+</script>
+</body></html>
