@@ -23,6 +23,10 @@ Dateien: `druck/…` liegt in diesem Repo, `ihht-pi/…` in `~/Desktop/projects/
 
 Druckfertig, noch nicht gedruckt:
 
+- `druck/produktkasten_innen_1_deckel.3mf`: Deckel (~130 g, ohne Stützen)
+- `druck/produktkasten_innen_2_zwischenboden.3mf`: Zwischenboden Raster 10 (~110 g, ohne Stützen)
+- `druck/produktkasten_innen_3_boecke_konsolen.3mf`: 2 QV-Böcke + 6 Konsolen (~180 g, ohne Stützen)
+- `druck/produktkasten_innen_4_blenden.3mf`: 5 Blenden (O2, 2 × CPAP 22, 2 × 8/14), Baumstützen (~80 g)
 - `druck/produktkasten_v1.3mf`: Außenwanne Produktkasten V1, 246 × 165 × 155, ~540 g, ohne Stützen (29.11., für die Nacht)
 - `druck/cpap_cpap_adapter.3mf`: Adapter CPAP auf CPAP (20 min, 5 g, ohne Stützen)
 - `druck/cpap_o2_adapter.3mf`: Adapter CPAP auf Tülle 7 (19 min, 3,5 g, ohne Stützen)

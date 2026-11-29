@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Produktkasten V1 – Zusammenbau</title>
+<style>
+html,body{margin:0;height:100%;background:#1c1d20;color:#ddd;font:13px system-ui,sans-serif;overflow:hidden}
+#ui{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.6);padding:8px 10px;border-radius:6px;max-height:92vh;overflow:auto;max-width:330px}
+#ui label{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} #ui b{display:block;margin:8px 0 3px}
+button{margin:2px 2px 2px 0}
+</style></head><body>
+<div id="ui"><b>Produktkasten V1 – Zusammenbau</b>
+<button data-v="iso">Schräg</button><button data-v="front">Vorn</button><button data-v="back">Hinten</button><button data-v="top">Oben</button><button data-v="side">Seite</button>
+<b>Gruppen</b>
+<label><input type="checkbox" data-g="wanne" checked> Wanne (halb durchsichtig)</label>
+<label><input type="checkbox" data-g="deckel"> Deckel</label>
+<label><input type="checkbox" data-g="oben" checked> Zwischenboden + obere Etage</label>
+<b>Teile</b><div id="list"></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const MODELS = /*MODELS*/[];
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 1, 5000); cam.up.set(0, 0, 1);
+const ren = new THREE.WebGLRenderer({antialias: true}); ren.setSize(innerWidth, innerHeight); ren.setPixelRatio(devicePixelRatio); document.body.appendChild(ren.domElement);
+const ctl = new THREE.OrbitControls(cam, ren.domElement); ctl.target.set(0, 0, 70);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 0.9));
+const dl = new THREE.DirectionalLight(0xffffff, 0.6); dl.position.set(-200, -400, 500); scene.add(dl);
+const meshes = {}; const list = document.getElementById('list');
+const OBEN = n => n === 'zwischenboden' || n.startsWith('dev_');
+for (const m of MODELS) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(m.v, 3)); g.setIndex(m.f); g.computeVertexNormals();
+  const glass = m.name === 'wanne';
+  const mat = new THREE.MeshStandardMaterial({color: new THREE.Color(...m.col), roughness: .8, flatShading: true,
+    transparent: glass || m.dummy, opacity: glass ? .35 : (m.dummy ? .9 : 1), depthWrite: !glass, side: THREE.DoubleSide});
+  const mesh = new THREE.Mesh(g, mat); scene.add(mesh); meshes[m.name] = mesh;
+  if (m.name === 'deckel') mesh.visible = false;
+  const l = document.createElement('label'); const c = document.createElement('input'); c.type = 'checkbox'; c.checked = mesh.visible; c.dataset.n = m.name;
+  c.onchange = () => { mesh.visible = c.checked; }; l.append(c, ' ' + m.label); list.append(l);
+}
+document.querySelectorAll('input[data-g]').forEach(c => c.onchange = () => {
+  for (const [n, mesh] of Object.entries(meshes)) {
+    const hit = c.dataset.g === 'oben' ? OBEN(n) : n === c.dataset.g;
+    if (hit) { mesh.visible = c.checked; const cb = list.querySelector('input[data-n="' + n + '"]'); if (cb) cb.checked = c.checked; }
+  }
+});
+const views = {iso: [-330, -430, 330], front: [0, -620, 80], back: [0, 620, 80], top: [0, -1, 700], side: [-620, 0, 80]};
+function setView(v) { cam.position.set(...views[v]); ctl.update(); }
+document.querySelectorAll('button[data-v]').forEach(b => b.onclick = () => setView(b.dataset.v));
+setView('iso');
+addEventListener('resize', () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); ren.setSize(innerWidth, innerHeight); });
+(function loop() { requestAnimationFrame(loop); ren.render(scene, cam); })();
+</script></body></html>

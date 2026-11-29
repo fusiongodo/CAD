@@ -3,8 +3,12 @@
 Kompakter Kasten mit denselben Bauteilen wie die Development-Wand: 2 Quetschventile mit M8-Kern (je 90 × 121 × 99 inkl. NEMA, `quelle/ihht/qv2.py`), OCS hi / lo / Mix, T-Stück, Raspberry Pi, SKR Pico, Netzteil. Leitungen innen 8 × 14.
 
 - **Vorlage:** ihht-pi `CAD/produktkasten-skizzen/produkt_kasten_3d.html` (zwei Etagen: unten die QV, darüber OCS, Pi, Pico)
-- **Quelle und Druckdatei:** `quelle/produktkasten_3mf.py` → `druck/produktkasten_v1.3mf` (noch kein Onshape-Modul)
-- Zuerst nur die Außenwanne. Innenteile (Zwischenboden, QV-Halter, OCS-Halter, Blenden, Deckel) folgen und werden ans Lochraster geschraubt.
+- **Quelle:** `quelle/ihht/kasten.py` (alle Maße und Teile). Noch kein Onshape-Modul.
+- **Wanne:** `quelle/produktkasten_3mf.py` → `druck/produktkasten_v1.3mf`
+- **Innenteile:** `quelle/produktkasten_innen_3mf.py` → `druck/produktkasten_innen_{1_deckel,2_zwischenboden,3_boecke_konsolen,4_blenden}.3mf`,
+  prüft dabei den ganzen Zusammenbau (echte QV-Teile aus `ihht/qv2.py`, OCS-Halter und Pi-/Pico-Träger der Development-Wand) auf Kollisionen
+  und ob jede Halterschraube ein Rasterloch trifft.
+- **Ansicht zum Drehen:** `ansicht/produktkasten.html`
 
 ## Versionen
 
@@ -12,7 +16,34 @@ Kompakter Kasten mit denselben Bauteilen wie die Development-Wand: 2 Quetschvent
 |---|---|---|---|
 | V1 | 29.11.2026 | Wanne 246 × 165 × 155 (statt 140 aus der Skizze: QV 99 hoch + obere Etage), Wand 2,4, Boden 2,4, Außenkanten R 8. Boden M3-Raster 10 (Ø 3,4), Wände M3-Raster 20 (Ø 3,4, Z 20–140). Fenster 30 × 30 mit 4 × Ø 3,4 im Quadrat 40 für Blenden 50 × 50: hinten Ablass hi (X −85 / Z 100), Eingang hi (−30 / 60), Eingang lo (30 / 60), Ablass lo (85 / 100); vorn Ausgang Patient (85 / 120). 12 V Rundloch Ø 12 hinten (0 / 120). Ecksäulen Ø 13 mit Ø 2,6 × 16 für Deckelschrauben, Innenfase 45° × 6 oben. Druck 0,2 / 6 Wände / Boden 13 Schichten / Brim 5, ohne Stützen, ~540 g PLA | offen |
 
+## Innenteile V1 (29.11.2026)
+
+Alles passt in die gedruckte V1-Wanne, an der Wanne ändert sich nichts.
+
+| Teil | Stück | Was | Druck |
+|---|---|---|---|
+| QV-Bock | 2 | Platte 100 × 6 mit derselben QV-Aufnahme wie die Development-Wand (Ausschnitt Hohlrad + Pfosten, 4 × M3 × 20 von hinten in die Ambosse), Fuß vorn 100 × 42 × 5, 2 Rippen. QV-Achsen X ±65 / Z 62, Rückseite Rahmenplatte Y −20, Motor nach hinten. Oberkante 104 | Rückseite aufs Bett, 5 Wände, 30 % |
+| Konsole | 6 | Auflage 14,5 tief für den Zwischenboden, Unterseite 45°. Je 2 links / rechts (Y ±45), 1 vorn, 1 hinten (X 5), Wandschraube auf Rasterzeile Z 100 | auf der Seite liegend |
+| Zwischenboden | 1 | 228 × 147 × 3, Unterseite Z 106, M3-Raster 10 wie die Development-Wand. Durchlass 50 × 24 vorn in der Mitte (Schläuche von unten), Kerben hinten über den Ablass-Tüllen, 6,6 Luft zur Wand für Kabel. Passt durch die Öffnung oben | flach, 4 Wände |
+| Blenden | 5 | 50 × 50 × 4, Zapfen ins Fenster, 4 × M3. Innen Tülle 8/14 (`qv14`: Ø 10, Bohrung 7,5). Außen: Ablass hi / lo 8/14, Eingang hi O2-Tülle, Eingang lo und Ausgang Patient CPAP 22 (`cpap_pi`) | stehend, Baumstützen |
+| Deckel | 1 | 2,4 dick, Zentrierkragen 4 tief in der Fase, 4 × Ø 3,4 auf die Ecksäulen | Oberseite aufs Bett |
+
+Obere Etage (Teile der Development-Wand, unverändert, Schrauben auf dem Raster): links Pi (oben) und Pico (unten) auf ihren Trägern,
+rechts daneben Steckhalter Hi, Mix und Lo mit den OCS, Rohr nach unten. Mix und Lo liegen nah am Patientenausgang (vorn rechts).
+Höchster Punkt Pi-Dummy Z 150 (Deckel 155).
+
+### Montage
+
+1. Böcke: QV wie an der Development-Wand mit 4 × M3 × 20 von hinten anschrauben. Bock mit M3 × 8 von unten durch den Boden in den Fuß (selbstschneidend, 4–10 Stück).
+2. Konsolen: M3 × 10 von außen durch die Wand (Zeile Z 100) in die Konsole.
+3. Zwischenboden von oben einlegen, 6 × M3 × 12 in die Konsolen. OCS-Halter M3 × 16 + Mutter, Träger M3 × 12 + Mutter.
+4. Blenden von außen: Zapfen ins Fenster, 4 × M3 × 10 + Mutter innen.
+5. Deckel: 4 × M3 × 16 in die Ecksäulen. Unter den Boden Gummifüße ≥ 4 mm.
+
 ## Offen
 
 - Maße der neuen, größeren NEMAs (Alex gibt sie nach). Der Dummy in `qv2.py` ist noch 40 lang; Tiefe innen 160 lässt hinter dem QV etwa 40 Reserve.
-- Zwischenboden-Höhe, Halter für QV und OCS, Blenden je Anschluss, Deckel, Gummifüße (≥ 4 mm, weil die Schraubenköpfe unten liegen).
+- Schlauchführung 8/14 im Kasten ist nicht modelliert, nur die Durchlässe. Knapp: Zwischen QV-Ende und Seitenwand sind außen 20 mm frei, innen zwischen den Ventilen 59 mm.
+  Ein 90°-Bogen 8/14 braucht etwa 35 mm. Splitter für 8/14 gibt es noch nicht.
+- OCS-Tüllen sind für 6/12 (Hals Ø 5,5). Für 8/14 braucht es Übergänge.
+- Gummifüße ≥ 4 mm, weil die Schraubenköpfe unten liegen.

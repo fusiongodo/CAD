@@ -83,6 +83,8 @@ ANSCHLUSS = {
     'lzq':    Stecktuelle(od=10.75, laenge=12.0, bohr=6.5, tropfen=True),
     # Quetschventil-Silikonschlauch 6/12: aussen Ø 8, innen Ø 6, glatt, Wurzel-Fase 2 mm
     'qv':     GlattTuelle(od=8.0, bohr=6.0, laenge=12.0, wurzel_fase=2.0, spitze_fase=0.5),
+    # Silikonschlauch 8/14 (Produktkasten, 29.11.2026): aussen Ø 10, innen Ø 7,5, glatt, wie 'qv' um 2 groesser
+    'qv14':   GlattTuelle(od=10.0, bohr=7.5, laenge=14.0, wurzel_fase=2.0, spitze_fase=0.6),
     # Altstand (nur Sammler Mix v4): O2-Stecktuelle Ø 7 / Bohrung Ø 5, 10 mm
     'o2_alt': Stecktuelle(od=7.0, laenge=10.0, bohr=5.0, tropfen=False, ueber=0.5),
 }
