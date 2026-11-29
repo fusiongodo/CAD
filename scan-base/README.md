@@ -1,4 +1,8 @@
-# Scan-Base v1
+# Scan-Base
+
+**Aktuell: v2 (light)** – `druck/scan_base_v2.3mf`: Base 80 × 80 × 42,5 mm (Ringe z = 4 / 10, Plateau z = 16, Säule 20), Köpfe/Keil/Klammer wie v1; 2 Wände, 4 Deck-/3 Bodenschichten, 10 % Gyroid. Ziel ~50 g statt ~80 g für die ganze Platte.
+
+## v1
 
 Halterung für den **Creality CR-Scan Raptor** (Blaulaser-Modus mit Referenzmarkern), um kleine, flache Teile hochkant einzuklemmen und einzeln zu scannen.
 
