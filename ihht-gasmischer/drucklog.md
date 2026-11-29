@@ -21,6 +21,8 @@ Dateien: `druck/…` liegt in diesem Repo, `ihht-pi/…` in `~/Desktop/projects/
 
 ## Printing-Backlog (Stand 28.11.2026)
 
+Ab 29.11.2026 steht, was als Nächstes gedruckt wird, in der Druckqueue (`../druckqueue/`). Diese Liste wird nicht mehr gepflegt.
+
 Druckfertig, noch nicht gedruckt:
 
 - `druck/produktkasten_innen_1_deckel.3mf`: Deckel (~130 g, ohne Stützen)
