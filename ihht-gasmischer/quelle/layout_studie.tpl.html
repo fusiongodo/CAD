@@ -18,7 +18,7 @@ label{display:block;cursor:pointer} .leg{display:inline-block;width:10px;height:
 </style></head><body>
 <div id="ui">
   <h1>Anordnungsstudie Produktkasten</h1>
-  <div class="klein">Vereinfachte Blöcke, Schläuche als Zonen. Ziel: flacher, schmaler, tiefer, näher an φ = 1,618.</div>
+  <div class="klein">Jeder Quader mit der Mitte im Ursprung, die Kamera bleibt beim Umschalten stehen. Vereinfachte Blöcke, Schläuche als Zonen. Ziel: flacher, schmaler, tiefer, näher an φ = 1,618.</div>
   <h2>Variante</h2><div id="knoepfe"></div>
   <div id="info"></div>
   <h2>Anzeige</h2>
@@ -57,20 +57,20 @@ const f1 = v => (Math.round(v * 10) / 10).toString().replace('.', ',');
 
 function variante(v, ox, nurHuelle) {
   const g = new THREE.Group(); g.position.x = ox;
-  const c = [-v.W / 2, -v.D / 2, 0];
-  const huelle = quader([c[0], c[1], 0], [c[0] + v.W, c[1] + v.D, v.H], nurHuelle ? [0.9, 0.86, 0.78] : [0.85, 0.82, 0.75], nurHuelle ? 1 : .16, 0x55524a);
+  const c = [-v.W / 2, -v.D / 2, -v.H / 2];                      // Quadermitte im Ursprung
+  const huelle = quader(c, [c[0] + v.W, c[1] + v.D, c[2] + v.H], nurHuelle ? [0.9, 0.86, 0.78] : [0.85, 0.82, 0.75], nurHuelle ? 1 : .16, 0x55524a);
   huelle.userData = {art: 'huelle'}; g.add(huelle);
   for (const b of v.bloecke) {
     if (nurHuelle && b.kat !== 'display') continue;
     const lo = b.lo.map((a, i) => a + c[i]), hi = b.hi.map((a, i) => a + c[i]);
-    if (nurHuelle) { lo[2] = v.H - 1.5; hi[2] = v.H + .6; }
+    if (nurHuelle) { lo[2] = c[2] + v.H - 1.5; hi[2] = c[2] + v.H + .6; }
     const zone = b.kat === 'zone' || b.kat === 'reserve';
     const m = quader(lo, hi, FARBE[b.kat], zone ? .28 : 1, zone ? 0x8aa4bf : 0x333333);
     m.userData = {art: zone ? 'zone' : 'block', name: b.name}; g.add(m); pick.push(m);
   }
   // Maße
-  g.add(text(f1(v.W), 0, c[1] - 14, 0)); g.add(text(f1(v.D), c[0] + v.W + 14, 0, 0)); g.add(text(f1(v.H), c[0] - 10, c[1] - 10, v.H / 2));
-  if (nurHuelle) g.add(text(v.key + '  ' + v.name, 0, c[1] - 40, 0, 'lab titel'));
+  g.add(text(f1(v.W), 0, c[1] - 14, c[2])); g.add(text(f1(v.D), c[0] + v.W + 14, 0, c[2])); g.add(text(f1(v.H), c[0] - 10, c[1] - 10, 0));
+  if (nurHuelle) g.add(text(v.key + '  ' + v.name, 0, c[1] - 40, c[2], 'lab titel'));
   return g;
 }
 
@@ -89,18 +89,25 @@ function vergleichInfo() {
 }
 
 let modus = 'V3';
+// Kamera je Ansichtsart merken: Umschalten zwischen den Varianten lässt sie stehen
+const KAM = {einzel: {pos: [-430, -620, 360], ziel: [0, 0, 0]}, alle: {pos: [-150, -1300, 700], ziel: [0, 0, 0]}};
+let art = null;
+function kamera(neu) {
+  if (art) KAM[art] = {pos: cam.position.toArray(), ziel: ctl.target.toArray()};
+  if (neu !== art) { cam.position.fromArray(KAM[neu].pos); ctl.target.fromArray(KAM[neu].ziel); }
+  art = neu; ctl.update();
+}
 function bauen() {
   scene.remove(welt); welt = new THREE.Group(); scene.add(welt); pick.length = 0;
   document.querySelectorAll('.lab').forEach(e => e.remove());
   if (modus === 'alle') {
     let x = 0; const gap = 90, breite = VS.reduce((s, v) => s + v.W, 0) + gap * (VS.length - 1);
     for (const v of VS) { welt.add(variante(v, x - breite / 2 + v.W / 2, true)); x += v.W + gap; }
-    vergleichInfo(); cam.position.set(-150, -1300, 750); ctl.target.set(0, 0, 60);
+    vergleichInfo(); kamera('alle');
   } else {
-    const v = VS.find(q => q.key === modus); welt.add(variante(v, 0, false)); zeigeInfo(v);
-    cam.position.set(-430, -620, 420); ctl.target.set(0, 0, 55);
+    const v = VS.find(q => q.key === modus); welt.add(variante(v, 0, false)); zeigeInfo(v); kamera('einzel');
   }
-  ctl.update(); sichtbar();
+  sichtbar();
   document.querySelectorAll('#knoepfe button').forEach(b => b.classList.toggle('on', b.dataset.k === modus));
 }
 function sichtbar() {
