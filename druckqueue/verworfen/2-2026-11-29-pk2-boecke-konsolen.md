@@ -15,7 +15,7 @@ einstellungen:
   gramm: 180
 drucker:
 gedruckt_am:
-ergebnis:
+ergebnis: verworfen: Böcke warten auf Maße der größeren NEMAs, Konsolen jetzt auf der Blenden-Platte
 ---
 
 Innenteile Produktkasten V1.
