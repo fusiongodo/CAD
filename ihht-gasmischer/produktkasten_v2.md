@@ -1,0 +1,73 @@
+# Produktkasten V2 „Tandem flach“
+
+Stand 01.12.2026. V2 ist Alex' Favorit aus der Layout-Studie ([layout_studie.md](layout_studie.md)) und als Modell mit Schläuchen ausgearbeitet.
+
+| Bestandteil | Datei |
+|---|---|
+| Quelle | `quelle/teile/produktkasten_v2.py` |
+| Onshape-Feature „Produktkasten V2 Tandem flach“ | `quelle/produktkasten_v2.fs` (aus `build.py`) |
+| Prüfung und Ansicht | `quelle/produktkasten_v2_schlauch.py`, erzeugt `ansicht/produktkasten_v2.html` |
+
+V0 (`teile/produktkasten.py`, [produktkasten.md](produktkasten.md)) bleibt unverändert. V2 liest daraus nur Maße, Riegel, QVs, Formstücke und die OCS-Dummies.
+
+## Maße und Orientierung
+
+- **Außenmaß:** 302 × 212 × 131. Die Wanne ist 128,6 hoch, der Rahmen 2,4. Tiefe : Höhe ≈ φ.
+- **Blickrichtung:** Der Nutzer steht vor der langen Seite, −Y ist vorn.
+- **Koordinaten:** wie V0 (QV-Achsen X ±60). Der Kasten liegt deshalb außermittig in Y: von −153,6 bis 58,4.
+
+## Aufbau
+
+- **QVs:** Lage wie in V0, aber direkt vor der Rückwand (Motor bis Y 48, Rückwand innen Y 56).
+  - Riegel unten wie V0.
+  - Riegel oben ohne Flansch: Er hält über die zwei oberen Amboss-Schrauben am QV, weil es keinen Zwischenboden mehr gibt.
+- **Anschlüsse hinten ohne Querleitungen:**
+  - Eingang hi (O2) bei X −112,5 und Eingang lo (CPAP) bei X +112,5, je auf Z 60. Die Leitungen laufen gerade durch die Außengassen.
+  - Ablass hi + lo in einer Doppelblende (X ±7,5, Z 75), gerade durch den Mittelkanal.
+  - DC-Buchse hinten rechts (X 120, Z 100).
+  - Wegen dieser Anordnung rücken die QVs um 30 nach hinten, und vorn entsteht ein Streifen von 78 Tiefe.
+- **Vorn (Streifen 78 tief):** Alle drei OCS stehen hochkant, Tüllen oben.
+  - Mix ist an die Frontwand geschraubt.
+  - hi und lo stehen auf einem Träger dahinter (Platte, Fuß aufs Bodenraster, Rippen).
+- **Sammler statt T-Stück:** Ein Balken zwischen den OCS-Reihen auf Z 56..66 liegt auf zwei Trägerarmen.
+  - Seine drei Tüllen zeigen nach unten, senkrecht über hi-Auslass, lo-Auslass und Mix-Einlass.
+  - Dadurch sind drei kurze, gerade Schläuche ohne Bogen nötig.
+- **Steigleitungen:**
+  - Der Zufuhr-Winkel hat die Reduzierung eingebaut: QV-Seite je nach Variante, Auslass immer 6/12. Ein Reduzierstück entfällt.
+  - Die Leitung führt senkrecht auf Z 84, dann schräg nach vorn und senkrecht in den OCS-Einlass.
+- **Patient:** Die Leitung geht vom Mix-Auslass hoch, auf Z 84 über die OCS nach links und dann runter in die Winkeltülle der CPAP-Blende.
+  - Die Blende sitzt vorn links unten (X −118, Z 30).
+- **Display-Klappe:** vorn links, lange Seite an der Vorderkante (Bildmitte X −47,4 / Y −73,1).
+  - Technik wie in V0: Mulde, 2 Reibscharniere, offen 90°.
+- **Elektronik:**
+  - Pi steht rechts, Pico links, je auf 5er Bolzen an der Seitenwand.
+  - Step-down steht vorn rechts (USB oben) zwischen zwei Leisten.
+  - 2 WAGO liegen vorn in flachen Rahmen.
+- **Druck auf dem P1S (Bett 256):**
+  - Die Wanne ist an X 0 geteilt. Die linke Hälfte hat eine Lasche, die 9 über die Naht greift (Boden, Front, Rückwand), mit M3 + Mutter. Druckmaße: links 160 × 212, rechts 151 × 212.
+  - Der Rahmen ist an X 60 geteilt. Der linke Teil trägt die Mulde und hat eine Lasche unter dem rechten Teil (3 × M3 selbstschneidend). Druckmaße: 223 und 91.
+
+## Prüfung
+
+`produktkasten_v2_schlauch.py` prüft beide Schlauchvarianten:
+
+- Bögen mit R = 2 × Außen-Ø
+- Kollisionen zwischen Baugruppen, mit Klappe zu und offen
+- Netze dicht
+
+Stand 01.12.: beide Varianten ohne Fehler. Bei 8/14 kommen dieselben Hinweise „Tülle im Amboss-Einlauf“ wie in V0.
+
+## Offen
+
+- Die Naht der Wanne trägt nur über Laschen und Schrauben. Wie steif sie gedruckt ist, ist noch nicht bekannt. Zur Not kommt eine zweite Lasche oben an der Frontwand dazu.
+- Der Sammler braucht innen Kanäle (Konzeptkörper ist voll), ebenso wie die anderen Formstücke.
+- Die Step-down-Halterung (Leisten) und die WAGO-Rahmen sind Konzept, Maße mit den echten Teilen prüfen.
+- Kabelwege für das Display (HDMI/USB zum Pi rechts) sind nicht modelliert.
+
+## Versuchs-Historie
+
+| Datum | Aufbau | Beobachtung |
+|---|---|---|
+| 01.12.2026 | V2 als eigenes Modell aus der Layout-Studie, mit Schläuchen. Anschlüsse hinten zuerst wie V0 (Querleitungen hinter den QVs). | Vorn blieben nur 55 mm. Drei OCS mit Bögen R 24 passen dort nicht. |
+| 01.12.2026 | Eingänge durch die Außengassen, Ablässe durch den Mittelkanal, QVs an die Rückwand. | Vorn 78 mm. OCS hochkant (Tüllen oben), Sammler statt T-Stück, Zufuhr-Winkel mit Reduzierung. Prüfung beider Varianten ohne Fehler. |
+| 01.12.2026 | Erste Fassung: Sammler auf Z 52, DC-Buchse X 134. | Schläuche zum Sammler zu kurz (unter 20), DC-Freiraum in der Ecksäule. Sammler auf Z 56, Buchse auf X 120. Danach fehlerfrei. |

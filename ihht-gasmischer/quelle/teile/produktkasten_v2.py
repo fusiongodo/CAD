@@ -1,0 +1,596 @@
+# Produktkasten V2 "Tandem flach" (01.12.2026) als Builder-Teile -> Onshape-Feature "Produktkasten V2" (produktkasten_v2.fs).
+#   Alex' Favorit aus der Layout-Studie: 302 x 212 x 131 (Tiefe : Höhe = φ). Nutzer steht vor der langen Seite (-Y = vorn).
+#   V0 (teile/produktkasten.py) bleibt unverändert; Maße, Riegel, QVs, Formstücke und OCS-Dummies werden von dort gelesen.
+#
+#   - QVs wie V0 (X ±60, Achse Y, Koordinaten gleich), aber direkt vor der Rückwand (Motor bis Y 48, Wand innen Y 56).
+#   - Anschlüsse hinten ohne Querleitungen: Eingang hi / lo gerade durch die Außengassen (X ±112,5, Z 60), Ablass hi + lo
+#     gerade durch den Mittelkanal (X ±7,5, Z 75) in eine Doppelblende. Dadurch bleibt vorn ein Streifen 78 tief.
+#   - Vorn die OCS hochkant (Tüllen oben): Mix an der Frontwand, hi + lo auf einem Träger dahinter. Ein Sammler am Träger
+#     ersetzt T-Stück und Schläuche: drei Tüllen nach unten, senkrecht über hi-Auslass, lo-Auslass und Mix-Einlass.
+#   - Zufuhr-Winkel mit Reduzierung (OCS-Seite immer 6/12): Steigleitung über die Tüllenebene, schräg nach vorn, senkrecht
+#     in den OCS-Einlass. Patient: Mix-Auslass hoch, über die OCS nach links, runter in die Winkeltülle der CPAP-Blende
+#     vorn links unten.
+#   - Display-Klappe vorn links (lange Seite an der Vorderkante), Pi rechts und Pico links stehend an den Seitenwänden,
+#     Step-down vorn rechts, DC-Buchse hinten rechts.
+#   - Bambu P1S (256): Wanne in 2 Hälften (Naht X 0, Lasche der linken Hälfte überlappt 9), Rahmen in 2 Teilen (Naht X 60).
+#   Ansicht und Prüfung (beide Schlauchvarianten): produktkasten_v2_schlauch.py. Doku: produktkasten_v2.md.
+# Nur numpy (läuft auch im System-Python von build.py).
+import math
+import numpy as np
+from ihht.geo import Part, B, C, Cx, Cy, Cz, drehen, grenzen
+from ihht import kasten as K, schlauch as S, qv2, display as DSP
+from ihht.anschluesse import anschluss
+from ihht.wand import OCS_HI, OCS_LO, OCS_MIX, OH
+from teile import produktkasten as V0
+
+rr, in_rr, xy, xz, yz, rohr = V0.rr, V0.in_rr, V0.xy, V0.xz, V0.yz, V0.rohr
+I3 = ((1, 0, 0), (0, 1, 0), (0, 0, 1))
+BLAU_S, ORANGE_S = V0.BLAU_S, V0.ORANGE_S
+FREI = (0.75, 0.85, 0.95)
+
+# ======================= Gehäuse =======================
+AX, T, TB, R_A = 151.0, 2.4, 2.4, 8.0     # halbe Breite 302, Wand, Boden, Eckradius
+IX = AX - T
+Y_HA = 58.4                                # Rückwand außen (QV-Motor bis 48, Kabel 8)
+Y_HI = Y_HA - T
+Y_VA = Y_HA - 212.0                        # Frontwand außen -153,6
+Y_VI = Y_VA + T
+YM, AY = (Y_HA + Y_VA) / 2, 106.0          # Mitte und halbe Tiefe
+IY = AY - T
+H = 128.6                                  # Wanne; Rahmen 2,4 darauf -> 131
+POST_R, POST_IN = 6.5, 4.0
+POST = [(sx * (IX - POST_IN), YM + sy * (IY - POST_IN)) for sx in (-1, 1) for sy in (-1, 1)]
+NAHT_B = 9.0                               # Lasche der linken Wannenhälfte über X 0 .. 9 (Boden, Front, Rückwand)
+NAHT_SCHRAUBEN = dict(boden=(-140.0, -100.0, -60.0, -20.0, 20.0), vorn=(20.0, 60.0, 95.0), hinten=(20.0, 45.0))
+RAHMEN_NAHT = 60.0
+
+# ======================= Anschlüsse =======================
+BL_Y_HI = Y_HA - K.BL_STECK_T              # Zapfen-Innenseite hinten (Tüllenwurzel)
+BL_Y_VO = Y_VA + K.BL_STECK_T
+EIN_X, EIN_Z, ABL_X, ABL_Z = S.X_GASSE, S.Z_GASSE, S.X_KANAL, S.Z_KANAL
+PAT_X, PAT_Z = -118.0, 30.0                # CPAP-Ausgang vorn links unten (Blende 50 bleibt in der Fläche)
+PAT_WY, PAT_WZ = -142.0, 42.0              # Winkeltülle nach oben: Achse Y, Wurzel Z
+PORTS = [('hinten', 'Eingang hi (O2)', -EIN_X, EIN_Z), ('hinten', 'Ablass hi + lo', 0.0, ABL_Z),
+         ('hinten', 'Eingang lo (CPAP)', EIN_X, EIN_Z), ('vorn', 'Ausgang Patient', PAT_X, PAT_Z)]
+DC = (120.0, 100.0)                        # DC-Buchse hinten rechts (x, z), frei von Ecksäule und Eingangsleitung
+
+# ======================= Innenleben vorn =======================
+Y_TR = -79.5                               # Träger für OCS hi + lo: Vorderseite
+OCS_Z = 8.0                                # Unterkante der hochkant stehenden OCS (über Nahtlasche + Muttern)
+Y_ZU = -56.0                               # Steigleitung hinter dem Ablass-Winkel (Y ≥ -49)
+Z_OBEN = 84.0                              # Lage der Steig- und Patientenleitung
+SA_Y, SA_Z0, SA_Z1, SA_H = -115.3, 56.0, 66.0, 6.0          # Sammler: Achse Y, Unter-/Oberkante, halbe Breite
+TR_ARME = (-60.0, 45.0)                    # Arme des Trägers unter dem Sammler
+
+# ======================= Display-Klappe (wie V0, Maße auf V2 umgerechnet) =======================
+KL_T = 3.0
+KL_O = H + K.DK_T                          # 131
+KL_U = KL_O - KL_T
+SCH_D, SCH_B, SCH_L, SCH_S = V0.SCH_D, V0.SCH_B, V0.SCH_L, V0.SCH_S
+SCH_X, PAD, SPALT, MW = V0.SCH_X, V0.PAD, V0.SPALT, V0.MW
+AXY = Y_VI + (K.IY - abs(V0.AXY))          # Achse 9,6 hinter der Frontwand (wie V0)
+AXZ = KL_U - PAD - SCH_S / 2
+RN = KL_O - AXZ
+KL_X0 = -134.0                             # links: Ecksäule vorn links bis -138,1
+DX, DY = KL_X0 + 86.6, AXY + (V0.DY - V0.AXY)
+KL_X1, KL_Y1 = DX + 97.0, DY + 62.5
+M_Y0 = Y_VI + 0.4
+
+
+def _display_z():
+    pv = KL_U - DSP.STACK_T
+    return pv, pv - DSP.PCB_T, pv - DSP.PCB_T - DSP.BAUTEIL_T
+
+
+def _mulde_z():
+    _, ph, _ = _display_z()
+    unten = ph - DSP.BUCHSE_TIEF - max(b[3] for b in DSP.BUCHSEN) / 2
+    return unten - 1.5 - 2.0, unten - 1.5
+
+
+AUF = ((1, 0, 0), (0, 0, -1), (0, 1, 0))
+AUF_T = (0.0, AXY + AXZ, AXZ - AXY)
+
+
+def _auf(p, zustand):
+    if zustand == 'zu':
+        p.zustand = 'zu'
+        return p
+    q = drehen(p, AUF, AUF_T, p.name + 'Auf', p.label + ' (offen 90°)')
+    q.zustand = 'auf'
+    return q
+
+
+# ======================= Elektronik, Strom =======================
+BOLZEN_H, BOLZEN_D = V0.BOLZEN_H, V0.BOLZEN_D
+PLATINE = V0.PLATINE                       # B x T x H
+PLATZ = {'Pi': (1, -17.5, 45.0), 'Pico': (-1, -15.0, 42.0)}     # Seitenwand (+1 rechts), Mitte Y, Mitte Z
+STEPDOWN_L, STEPDOWN_W, STEPDOWN_H = 53.0, 39.0, 21.0           # stehend: Länge in Z, Breite in Y, Höhe in X
+SD = (IX - 2.0 - STEPDOWN_H, -140.0, 20.0)                      # x0, y0, z0 (USB oben, Klemmen unten)
+SD_FREI = (40.0, 15.0)
+WAGO_M, WAGO_FREI = V0.WAGO_M, V0.WAGO_FREI
+WAGO = [(40.0, Y_VI + 1.0), (58.0, Y_VI + 1.0)]                # x0, y0 (Einführseite nach +Y)
+DC_LOCH, DC_BUND, DC_KOERPER, DC_MUTTER = V0.DC_LOCH, V0.DC_BUND, V0.DC_KOERPER, V0.DC_MUTTER
+DC_FREI_INNEN, DC_FREI_AUSSEN = V0.DC_FREI_INNEN, V0.DC_FREI_AUSSEN
+
+
+# ======================= Hilfen =======================
+def aussen_kappen(z0, z1):
+    """Schnitte außerhalb der Außenkontur 302 x 212, R 8."""
+    A, R, y0, y1 = AX, R_A, Y_VA, Y_HA
+    ops = [B(A, A + 5, y0 - 5, y1 + 5, z0, z1), B(-A - 5, -A, y0 - 5, y1 + 5, z0, z1),
+           B(-A - 5, A + 5, y1, y1 + 5, z0, z1), B(-A - 5, A + 5, y0 - 5, y0, z0, z1)]
+    for sx in (-1, 1):
+        for sy, yy in ((-1, y0), (1, y1)):
+            cx, cy = sx * (A - R), yy - sy * R
+            arc = [(cx + sx * R * math.cos(math.radians(90.0 * i / 8)), cy + sy * R * math.sin(math.radians(90.0 * i / 8))) for i in range(9)]
+            ops.append(xy([(sx * A, yy)] + arc, z0, z1))
+    return ops
+
+
+def wand_y(wand, x, z, d, tief=1.0, lasche=0.0):
+    """Bohrung durch Front- oder Rückwand (lasche: zusätzlich durch die innen anliegende Nahtlasche)."""
+    if wand == 'vorn':
+        return Cy(x, Y_VA - tief, Y_VI + lasche + tief, z, d)
+    return Cy(x, Y_HI - lasche - tief, Y_HA + tief, z, d)
+
+
+def _gruppe(p, g):
+    p.gruppe = g
+    return p
+
+
+def _kopie(p, name, label=None):
+    return drehen(p, I3, (0.0, 0.0, 0.0), name, label)
+
+
+# ======================= OCS =======================
+R_FRONT_3F = ((0, 0, -1), (0, -1, 0), (-1, 0, 0))   # Flansch an der Frontwand, 3F 3.0 (Tüllen -x): X = -z, Y = -y, Z = -x
+R_TRAEGER_3F = ((0, 0, 1), (0, 1, 0), (-1, 0, 0))   # Flansch am Träger (Blick nach -Y): X = z, Y = y, Z = -x
+R_TRAEGER_LO = ((0, 0, -1), (0, 1, 0), (1, 0, 0))   # lo 3FRL 2.0 (Tüllen +x): X = -z, Y = y, Z = x
+
+
+def ocs_setzen(key, ocs, R, x_links, y_wand):
+    """OCS-Gruppe (Halter + Dummy) hochkant, Tüllen oben. y_wand: Y der Flansch-Anlage. Liefert Teile, Tüllen
+    [(Spitze, Wurzel, Richtung)] in der Reihenfolge Einlass, Auslass und die Halterschrauben (x, y, z)."""
+    Rn = np.array(R, float)
+    lo = np.min([grenzen(drehen(V0.DEV[n], R, (0, 0, 0), 'tmp'))[0] for n in ('dwOCSHalter' + key, 'dwOCS' + key)], axis=0)
+    t = (x_links - lo[0], y_wand, OCS_Z - lo[2])
+    teile = [drehen(V0.DEV[n], R, t, 'p2' + n[2:], 'OCS %s: %s' % (key, V0.DEV[n].label)) for n in ('dwOCSHalter' + key, 'dwOCS' + key)]
+    seite = 1.0 if ocs['tx'][1] > ocs['tx'][0] else -1.0
+    rich = Rn @ np.array([seite, 0.0, 0.0])
+    assert rich[2] > 0.99, 'OCS %s: Tüllen nicht oben' % key
+    tl = [(Rn @ np.array([ocs['tx'][1], ocs['ty'], z]) + t, Rn @ np.array([ocs['tx'][0], ocs['ty'], z]) + t, rich) for z in ocs['tz']]
+    sch = [tuple(Rn @ np.array([x, 0.0, z]) + np.array(t)) for x, z in OH[key]['schrauben']]
+    return teile, tl, sch
+
+
+LAGE, OCS_TEILE, OCS_SCHRAUBEN = {}, [], {}
+for _key, _ocs, _R, _x, _y, _n in (('Mix', OCS_MIX, R_FRONT_3F, -105.0, Y_VI, 'mix'),
+                                   ('Hi', OCS_HI, R_TRAEGER_3F, -126.0, Y_TR, 'hi'),
+                                   ('Lo', OCS_LO, R_TRAEGER_LO, 3.0, Y_TR, 'lo')):
+    _t, _tl, OCS_SCHRAUBEN[_key] = ocs_setzen(_key, _ocs, _R, _x, _y)
+    LAGE[_n + '_ein'], LAGE[_n + '_aus'] = _tl
+    OCS_TEILE += _t
+OCS_WURZEL_Z = max(float(v[1][2]) for v in LAGE.values())
+
+
+def traeger():
+    """Träger für OCS hi + lo: Platte 3 dick hinter den OCS, Fuß nach hinten auf dem Bodenraster (M3 von unten),
+    2 Rippen, 2 Arme nach vorn unter den Sammler (Druck: Fuß aufs Bett)."""
+    x0, x1 = -128.0, 84.0
+    p = Part('p2Traeger', 'OCS-Träger hi + lo mit Armen für den Sammler (neu)', K.HELL)
+    p.add(B(x0, x1, Y_TR, Y_TR + 3.0, TB, SA_Z0),
+          B(x0, x1, Y_TR + 2.99, Y_TR + 12.0, TB, TB + 4.0),
+          *[yz([(Y_TR + 2.99, TB + 3.99), (Y_TR + 12.0, TB + 3.99), (Y_TR + 2.99, 30.0)], x - 2.0, x + 2.0) for x in (-90.0, -40.0, 40.0)],
+          *[B(x - 5.0, x + 5.0, SA_Y - SA_H, Y_TR + 0.01, SA_Z0 - 6.0, SA_Z0) for x in TR_ARME])
+    cut = [B(-0.5, NAHT_B + 0.5, Y_TR - 1.0, Y_TR + 13.0, TB - 1, TB + T + 0.4)]          # Nahtlasche der Wanne
+    cut += [Cz(x, -75.0, TB - 1, TB + 5, K.M3_SELF) for x in (-105.0, -55.0, 25.0, 65.0)]
+    for key in ('Hi', 'Lo'):
+        cut += [Cy(x, Y_TR - 1, Y_TR + 4, z, K.M3) for x, _, z in OCS_SCHRAUBEN[key]]
+    cut += [Cz(x, SA_Y, SA_Z0 - 7, SA_Z0 + 1, K.M3_SELF) for x in TR_ARME]
+    p.cut(*cut)
+    return p
+
+
+def sammler():
+    """Ersetzt das T-Stück: Balken in Y -115,3 zwischen den OCS-Reihen, Stummel zu den 3 Anschlüssen, Tüllen 6/12 nach
+    unten senkrecht über hi-Auslass, lo-Auslass und Mix-Einlass (gerade Schläuche). Liegt auf den Trägerarmen."""
+    o = S.OBEN
+    pts = [LAGE['hi_aus'][1], LAGE['lo_aus'][1], LAGE['mix_ein'][1]]
+    xs = [float(q[0]) for q in pts]
+    p = Part('p2Sammler', 'Sammler hi + lo -> Mix (ersetzt T-Stück, 6/12)', S.FORM)
+    p.add(B(min(xs) - SA_H, max(xs) + SA_H, SA_Y - SA_H, SA_Y + SA_H, SA_Z0, SA_Z1))
+    for q in pts:
+        x, y = float(q[0]), float(q[1])
+        p.add(B(x - SA_H, x + SA_H, min(y, SA_Y) - SA_H, max(y, SA_Y) + SA_H, SA_Z0, SA_Z1),
+              S.tuelle((x, y, SA_Z0), (0, 0, -1), o['bl'], o['bd']))
+    p.cut(*[Cz(x, SA_Y, SA_Z0 - 1, SA_Z1 + 1, K.M3) for x in TR_ARME])
+    return p
+
+
+# ======================= Wanne =======================
+def _blende_fenster(wand, u, z, lasche=0.0):
+    y0 = Y_HI - lasche - 1 if wand == 'hinten' else Y_VA - 1
+    ops = [xz(rr(K.FENSTER / 2, K.FENSTER / 2, K.FENSTER_R, u, z), y0, y0 + 2 * T + 2 + lasche)]
+    ops += [wand_y(wand, u + du, z + dz, K.M3, lasche=lasche) for du in (-K.BLENDE_LOCH, K.BLENDE_LOCH) for dz in (-K.BLENDE_LOCH, K.BLENDE_LOCH)]
+    return ops
+
+
+def _platine_bolzen():
+    out = []
+    for g, (s, cy, cz) in PLATZ.items():
+        for dy in (-29.0, 29.0):
+            for dz in (-24.5, 24.5):
+                out.append((s, cy + dy, cz + dz))
+    return out
+
+
+def _wanne_voll():
+    """Wanne in einem Stück (wird für den Druck an X 0 geteilt)."""
+    p = Part('tmp', 'tmp', K.BEIGE)
+    p.add(xy(rr(AX, AY, R_A, 0.0, YM), 0, H))
+    p.cut(xy(rr(IX, IY, R_A - T, 0.0, YM), TB, H + 1))
+    p.add(*[Cz(x, y, TB - 0.5, H, 2 * POST_R) for x, y in POST],
+          *[Cx(s * (IX + 0.5), s * (IX - BOLZEN_H), y, z, BOLZEN_D) for s, y, z in _platine_bolzen()])
+    # Step-down: 2 Füße an den Enden, 2 Führungsleisten für die Platinenkanten
+    x0, y0, z0 = SD
+    p.add(*[B(x0 - 1.0, IX + 0.5, y, y + 4.0, TB - 0.5, z0) for y in (y0 - 2.5, y0 + STEPDOWN_W - 1.5)],
+          *[B(x0 - 1.0, IX + 0.5, y, y + 2.5, z0 - 0.01, z0 + 25.0) for y in (y0 - 2.5, y0 + STEPDOWN_W)])
+    # WAGO: Rahmen 1,2 hoch je Klemme
+    for gx, gy in WAGO:
+        bw, bd, _ = WAGO_M
+        p.add(B(gx - 1.2, gx + bw + 1.2, gy, gy + bd + 1.2, TB - 0.5, TB + 3.0))
+        p.cut(B(gx, gx + bw, gy - 1, gy + bd, TB, TB + 4.0))
+    p.cut(*aussen_kappen(-1, H + 1))
+    loch = [Cz(x, y, H - K.DECKEL_T, H + 1, K.DECKEL_D) for x, y in POST]
+    loch += [Cx(s * (IX - BOLZEN_H - 1), s * (IX - 1.0), y, z, 2.2) for s, y, z in _platine_bolzen()]
+    nah = lambda x, y, r: any(math.hypot(x - px, y - py) < r for px, py in POST)
+    ys = [5.0 + 10.0 * k for k in range(-16, 6) if Y_VI + 3 < 5.0 + 10.0 * k < Y_HI - 3]
+    loch += [Cz(x, y, -1, TB + 1, K.M3) for x in [5.0 + 10.0 * k for k in range(-15, 15)] for y in ys
+             if not nah(x, y, POST_R + 2.5) and not -1.0 < x < NAHT_B + 3.0]
+    for wand, name, u, z in PORTS:
+        loch += _blende_fenster(wand, u, z, NAHT_B if abs(u) < 20 else 0.0)
+    loch.append(Cy(DC[0], Y_HI - 1, Y_HA + 1, DC[1], DC_LOCH))
+    for key in ('Mix',):
+        loch += [wand_y('vorn', x, z, K.M3) for x, _, z in OCS_SCHRAUBEN[key]]
+    p.cut(*loch)
+    return p
+
+
+def wanne_haelften():
+    """Linke Hälfte X ≤ 0 mit Lasche 9 über die Naht (Boden innen, Front und Rückwand innen), rechte Hälfte X ≥ 0.
+    Naht: M3 x 10 + Mutter (Boden von unten, Wände von außen)."""
+    voll = _wanne_voll()
+    gross = lambda x0, x1: B(x0, x1, Y_VA - 10, Y_HA + 10, -10, H + 10)
+    L = Part('p2WanneL', 'Wanne links (Druck 1 von 2, Lasche über die Naht)', K.BEIGE)
+    L.stages = [[k, list(ops)] for k, ops in voll.stages]
+    L.cut(gross(0.0, AX + 20))
+    L.add(B(-0.01, NAHT_B, Y_VI, Y_HI, TB - 0.01, TB + T),
+          B(-0.01, NAHT_B, Y_VI - 0.01, Y_VI + T, TB, 100.0),
+          B(-0.01, NAHT_B, Y_HI - T, Y_HI + 0.01, TB, 52.0))
+    R_ = Part('p2WanneR', 'Wanne rechts (Druck 2 von 2)', K.BEIGE)
+    R_.stages = [[k, list(ops)] for k, ops in voll.stages]
+    R_.cut(gross(-AX - 20, 0.0))
+    xn = NAHT_B / 2
+    naht = [Cz(xn, y, -1, TB + T + 1, K.M3) for y in NAHT_SCHRAUBEN['boden']]
+    naht += [wand_y('vorn', xn, z, K.M3, lasche=T) for z in NAHT_SCHRAUBEN['vorn']]
+    naht += [wand_y('hinten', xn, z, K.M3, lasche=T) for z in NAHT_SCHRAUBEN['hinten']]
+    naht += _blende_fenster('hinten', 0.0, ABL_Z, T)
+    for q in (L, R_):
+        q.cut(*naht)
+    return [L, R_]
+
+
+# ======================= Rahmen, Klappe, Display =======================
+def _rahmen_voll():
+    b0, b1 = _mulde_z()
+    lu = K.DK_LUFT
+    x0, x1, y1 = KL_X0 - SPALT, KL_X1 + SPALT, KL_Y1 + SPALT
+    p = Part('tmp', 'tmp', K.BEIGE)
+    p.add(xy(rr(AX, AY, R_A, 0.0, YM), H, KL_O),
+          xy(rr(IX - lu, IY - lu, R_A - T - lu, 0.0, YM), H - K.DK_KRAGEN, H + 0.01),
+          B(x0 - MW, x1 + MW, M_Y0, y1 + MW, b0, b1),
+          B(x0 - MW, x0, M_Y0, y1 + MW, b0, H + 0.01), B(x1, x1 + MW, M_Y0, y1 + MW, b0, H + 0.01),
+          B(x0 - MW, x1 + MW, y1, y1 + MW, b0, H + 0.01),
+          *[B(DX + o - SCH_B / 2 - 1, DX + o + SCH_B / 2 + 1, M_Y0, AXY - SCH_S / 2, AXZ - SCH_L - 2, AXZ - RN - 0.5) for o in SCH_X],
+          *[B(DX + o - 12, DX + o + 12, KL_Y1 - 4, y1 + 0.01, KL_U - 3, KL_U) for o in (-20.0, 20.0)])
+    p.cut(xy(rr(IX - lu - K.DK_KRAGEN_T, IY - lu - K.DK_KRAGEN_T, 1.0, 0.0, YM), H - K.DK_KRAGEN - 1, H),
+          *[Cz(x, y, H - K.DK_KRAGEN - 1, H, 2 * (POST_R + 0.6)) for x, y in POST])
+    p.cut(xy(rr((x1 - x0) / 2, (y1 - (AXY - RN - 0.8)) / 2, 3.0, (x0 + x1) / 2, (y1 + AXY - RN - 0.8) / 2), H - 0.5, KL_O + 1),
+          B(x0, x1, Y_VA + 1.0, AXY, H - K.DK_KRAGEN - 1, H + 0.01),
+          B(DX - 20, DX + 20, y1 - 1, y1 + 9, KL_O - 1.5, KL_O + 1),
+          B(DX + 70, x1 - 1, M_Y0 + 1, AXY + 14, b0 - 1, b1 + 1),
+          *[B(DX + o - SCH_B / 2 - 0.5, DX + o + SCH_B / 2 + 0.5, AXY - SCH_S / 2 - 0.3, AXY + SCH_S / 2 + 0.3, b0 - 1, b1 + 1) for o in SCH_X],
+          *[Cz(x, y, H - 1, KL_O + 1, K.M3) for x, y in POST],
+          *[Cy(DX + o + dx, M_Y0 - 1, AXY, AXZ - SCH_L / 2 - 2, 2.6) for o in SCH_X for dx in (-8, 8)])
+    return p
+
+
+def rahmen_teile():
+    """Deckel-Rahmen mit Mulde in 2 Teilen: links (Mulde, Scharniere) bis X 60 mit Lasche 12 unter dem rechten Teil
+    (3 x M3 x 8 selbstschneidend), rechts flach. Beide an die Ecksäulen (M3 x 16). Druck: Oberseite aufs Bett."""
+    voll = _rahmen_voll()
+    gross = lambda x0, x1: B(x0, x1, Y_VA - 10, Y_HA + 10, H - 40, KL_O + 10)
+    ys = (-120.0, -50.0, 20.0)
+    L = Part('p2RahmenL', 'Deckel-Rahmen links mit Mulde (Display-Klappe, Druck 1 von 2)', K.BEIGE)
+    L.stages = [[k, list(ops)] for k, ops in voll.stages]
+    L.cut(gross(RAHMEN_NAHT, AX + 20))
+    L.add(B(RAHMEN_NAHT - 0.01, RAHMEN_NAHT + 12.0, Y_VI + 0.6, Y_HI - 0.6, H - 3.0, H))
+    L.cut(*[Cz(RAHMEN_NAHT + 6.0, y, H - 3.5, H + 0.01, K.M3_SELF) for y in ys])
+    R_ = Part('p2RahmenR', 'Deckel-Rahmen rechts (Druck 2 von 2)', K.BEIGE)
+    R_.stages = [[k, list(ops)] for k, ops in voll.stages]
+    R_.cut(gross(-AX - 20, RAHMEN_NAHT), B(RAHMEN_NAHT - 1, RAHMEN_NAHT + 12.3, Y_VA - 1, Y_HA + 1, H - 5, H))
+    R_.cut(*[Cz(RAHMEN_NAHT + 6.0, y, H - 1, KL_O + 1, K.M3) for y in ys])
+    return [L, R_]
+
+
+def klappe():
+    pv, _, _ = _display_z()
+    p = Part('p2Klappe', 'Display-Klappe (Druckteil, Waveshare 7HP-CAPQLED)', (0.93, 0.90, 0.84))
+    p.add(xy(rr((KL_X1 - KL_X0) / 2, (KL_Y1 - AXY) / 2, 3.0, (KL_X0 + KL_X1) / 2, (KL_Y1 + AXY) / 2), KL_U, KL_O),
+          C((KL_X0 + 3, AXY, AXZ), (KL_X1 - 3, AXY, AXZ), 2 * RN))
+    p.cut(B(KL_X0 - 1, KL_X1 + 1, AXY - RN - 1, AXY + RN + 1, AXZ - RN - 1, KL_U))
+    g, w, hz = 0.4, 1.2, DSP.STACK_T - 1.5
+    bx, by = DSP.B_GLAS / 2 + g, DSP.H_GLAS / 2 + g
+    p.add(B(DX - bx + 12, DX + bx - 12, DY + by, DY + by + w, KL_U - hz, KL_U + 0.01),
+          B(DX - bx + 12, DX + bx - 12, DY - by - w, DY - by, KL_U - hz, KL_U + 0.01),
+          B(DX - bx - w, DX - bx, DY - by + 12, DY + by - 12, KL_U - hz, KL_U + 0.01),
+          B(DX + bx, DX + bx + w, DY - by + 12, DY + by - 12, KL_U - hz, KL_U + 0.01),
+          *[Cz(DX + sx * DSP.LOCH_X / 2, DY + sy * DSP.LOCH_Y / 2, pv, KL_U + 0.01, DSP.LASCHE_D) for sx in (-1, 1) for sy in (-1, 1)],
+          *[B(DX + o - SCH_B / 2, DX + o + SCH_B / 2, AXY + SCH_D / 2 + 0.5, AXY + SCH_L + 1, AXZ + SCH_S / 2, KL_U + 0.01) for o in SCH_X])
+    p.cut(xy(rr(DSP.B_AKTIV / 2 + 1.0, DSP.H_AKTIV / 2 + 1.0, 1.0, DX, DY), KL_U - 1, KL_O + 1),
+          *[Cz(DX + sx * DSP.LOCH_X / 2, DY + sy * DSP.LOCH_Y / 2, pv - 1, KL_O - 0.8, 2.2) for sx in (-1, 1) for sy in (-1, 1)],
+          *[Cz(DX + o + dx, AXY + SCH_L / 2 + 4, AXZ, KL_U - 0.6, 4.0) for o in SCH_X for dx in (-8, 8)])
+    return p
+
+
+def scharniere():
+    out = []
+    for i, o in enumerate(SCH_X):
+        x0, x1 = DX + o - SCH_B / 2, DX + o + SCH_B / 2
+        p = Part('p2Scharnier%d' % (i + 1), 'Reibscharnier %d (Platzhalter, Konstantmoment, gekauft)' % (i + 1), (0.55, 0.57, 0.6), printed=False)
+        p.add(C((x0, AXY, AXZ), (x1, AXY, AXZ), SCH_D),
+              B(x0, x1, AXY - SCH_S / 2, AXY + SCH_S / 2, AXZ - SCH_L, AXZ),
+              B(x0, x1, AXY, AXY + SCH_L, AXZ - SCH_S / 2, AXZ + SCH_S / 2))
+        out.append(p)
+    return out
+
+
+def display_teile():
+    pv, ph, pb = _display_z()
+    d = Part('p2Display', 'Waveshare 7HP-CAPQLED (Dummy, Dicke angenommen)', (0.12, 0.12, 0.14), printed=False)
+    d.add(B(DX - DSP.B_GLAS / 2, DX + DSP.B_GLAS / 2, DY - DSP.H_GLAS / 2, DY + DSP.H_GLAS / 2, pv, KL_U),
+          B(DX - DSP.B_PCB / 2, DX + DSP.B_PCB / 2, DY - DSP.H_PCB / 2, DY + DSP.H_PCB / 2, ph, pv + 0.01),
+          B(DX - DSP.B_PCB / 2 + 6, DX + DSP.B_PCB / 2 - 4, DY - DSP.H_PCB / 2 + 4, DY + DSP.H_PCB / 2 - 4, pb, ph + 0.01),
+          B(DX - DSP.B_PCB / 2 - DSP.TASTEN_RAND, DX - DSP.B_PCB / 2 + 0.01, DY - 30, DY + 30, ph - 4, ph + 0.01))
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            x, y = DX + sx * DSP.LOCH_X / 2, DY + sy * DSP.LOCH_Y / 2
+            d.add(Cz(x, y, ph, pv, DSP.LASCHE_D), B(x - DSP.LASCHE_D / 2, x + DSP.LASCHE_D / 2, min(y, DY + sy * (DSP.H_PCB / 2 - 1)),
+                                                     max(y, DY + sy * (DSP.H_PCB / 2 - 1)), ph, pv))
+    d.cut(*[Cz(DX + sx * DSP.LOCH_X / 2, DY + sy * DSP.LOCH_Y / 2, ph - 1, pv + 1, DSP.LOCH_D) for sx in (-1, 1) for sy in (-1, 1)])
+    st = Part('p2DisplayStecker', 'Display-Stecker HDMI / Touch-USB / Power-USB, 90° gewinkelt nach vorn', (0.3, 0.3, 0.3), printed=False)
+    x0 = DX + DSP.B_PCB / 2 - 2.0
+    for name, ab, by_, hz_, lx in DSP.BUCHSEN:
+        y, z = DY + DSP.H_PCB / 2 - ab, ph - DSP.BUCHSE_TIEF
+        st.add(B(x0, x0 + lx, y - by_ / 2, y + by_ / 2, z - hz_ / 2, z + hz_ / 2))
+    return [d, st]
+
+
+def klappe_teile(zustand):
+    return [_auf(q, zustand) for q in [klappe()] + scharniere() + display_teile()]
+
+
+# ======================= Elektronik, Strom =======================
+def elektronik():
+    """Pi (rechts) und Pico (links) stehend auf 5 mm Bolzen an den Seitenwänden, Bauteile nach innen (Dummies)."""
+    out = []
+    for g, (s, cy, cz) in PLATZ.items():
+        w, h, d = PLATINE[g]
+        xb = s * (IX - BOLZEN_H)
+        out.append(Part('p2' + g, '%s stehend an der Seitenwand (Dummy %g x %g x %g)' % ('Raspberry Pi' if g == 'Pi' else 'BTT SKR Pico', w, h, d),
+                        (0.35, 0.62, 0.45), printed=False).add(B(min(xb, xb - s * d), max(xb, xb - s * d), cy - w / 2, cy + w / 2, cz - h / 2, cz + h / 2)))
+    return out
+
+
+def strom():
+    """Step-down stehend vorn rechts (USB oben), DC-Buchse hinten rechts, 2 WAGO vorn, je mit Freiraum."""
+    x0, y0, z0 = SD
+    w = Part('p2Wandler5V', 'Step-down 12 V -> 5 V stehend (%g x %g x %g)' % (STEPDOWN_L, STEPDOWN_W, STEPDOWN_H), (0.2, 0.4, 0.2), printed=False)
+    w.add(B(x0, x0 + STEPDOWN_H, y0, y0 + STEPDOWN_W, z0, z0 + STEPDOWN_L))
+    wf = Part('p2Wandler5VFrei', 'Freiraum Step-down (USB oben 40, Klemmen unten 15)', FREI, printed=False)
+    wf.add(B(x0, x0 + STEPDOWN_H, y0, y0 + STEPDOWN_W, z0 + STEPDOWN_L - 0.01, z0 + STEPDOWN_L + SD_FREI[0]),
+           B(x0 + 2, x0 + STEPDOWN_H - 2, y0 + 7, y0 + STEPDOWN_W - 7, z0 - SD_FREI[1], z0 + 0.01))
+    bx, bz = DC
+    j = Part('p2Buchse12V', 'DC-Buchse 12 V (Bund Ø 11 außen, Körper Ø 8 x 20, Mutter Ø 12; Schätzung)', (0.15, 0.15, 0.15), printed=False)
+    j.add(Cy(bx, Y_HA, Y_HA + DC_BUND[1], bz, DC_BUND[0]), Cy(bx, Y_HI - DC_KOERPER[1], Y_HA + 0.01, bz, DC_KOERPER[0]),
+          Cy(bx, Y_HI - DC_MUTTER[1], Y_HI - 0.05, bz, DC_MUTTER[0]))
+    jf = Part('p2Buchse12VFrei', 'Freiraum DC-Buchse (innen Ø 18 x 30, außen Stecker Ø 14 x 45)', FREI, printed=False)
+    jf.add(Cy(bx, Y_HI - DC_FREI_INNEN[1], Y_HI - DC_MUTTER[1] + 0.01, bz, DC_FREI_INNEN[0]),
+           Cy(bx, Y_HA + DC_BUND[1] - 0.01, Y_HA + DC_BUND[1] + DC_FREI_AUSSEN[1], bz, DC_FREI_AUSSEN[0]))
+    out = [w, wf, j, jf]
+    for i, (gx, gy) in enumerate(WAGO):
+        bw, bd, bh = WAGO_M
+        g = Part('p2Wago%d' % (i + 1), 'WAGO 2273 (%g x %g x %g)' % WAGO_M, (0.9, 0.55, 0.2), printed=False)
+        g.add(B(gx, gx + bw, gy, gy + bd, TB, TB + bh))
+        gf = Part('p2Wago%dFrei' % (i + 1), 'Freiraum WAGO (Einführseite 15)', FREI, printed=False)
+        gf.add(B(gx, gx + bw, gy + bd - 0.01, gy + bd + WAGO_FREI, TB + 3.0, TB + bh))
+        out += [g, gf]
+    return out
+
+
+# ======================= QVs, Riegel, Formstücke =======================
+def riegel_oben(s):
+    """Wie V0 (Z 84 .. 106), aber ohne Flansch und Bodenschrauben: hält über die 2 oberen Amboss-Schrauben am QV."""
+    c, n = s * S.QX, 'L' if s < 0 else 'R'
+    z0, z1 = V0.RIEGEL_O, K.ZD
+    p = Part('p2RiegelO%s' % n, 'Riegel oben %s (am QV verschraubt)' % n, K.HELL)
+    p.add(B(c - K.BOCK_HX, c + K.BOCK_HX, S.WY, S.WY + K.BOCK_T, z0, z1))
+    e = K.QV_CUT_ECKE
+    p.cut(Cy(c, S.WY - 1, S.WY + K.BOCK_T + 1, S.QZ, 2 * K.QV_CUT_R),
+          xz(rr(K.QV_CUT_PF[0] + e, K.QV_CUT_PF[1] + e, e, c, S.QZ), S.WY - 1, S.WY + K.BOCK_T + 1),
+          *[Cy(c + x, S.WY - 1, S.WY + K.BOCK_T + 1, S.QZ + z, K.M3) for x, z in K.QV_SCHRAUBEN if z0 < S.QZ + z < z1])
+    return p
+
+
+def winkel_zufuhr(s, v):
+    """Zufuhr-Winkel mit Reduzierung: QV-Seite nach Variante, Steigleitung immer 6/12 (Auslass Z ZU + 7 in beiden)."""
+    h, n, o = v['od'] / 2, 'hi' if s < 0 else 'lo', S.OBEN
+    z1 = S.ZU + 7.0
+    p = Part('p2WZufuhr%s%s' % (n.capitalize(), S._tag(v)), 'Zufuhr-Winkel %s mit Reduzierung %s -> 6/12' % (n, v['name']), S.FORM)
+    p.add(S.kasten_box((s * 0.5, Y_ZU - o['od'] / 2, S.ZU - h), (s * S.XI, S.TY + h, z1)),
+          S.tuelle((s * S.XI, S.TY, S.ZU), (s, 0, 0), v['bl'], v['bd']),
+          S.tuelle((s * S.X_KANAL, Y_ZU, z1), (0, 0, 1), o['bl'], o['bd']))
+    return p, (s * S.X_KANAL, Y_ZU, z1)
+
+
+def formstuecke(v):
+    out = []
+    for s in (-1, 1):
+        sp, ab = S.splitter(s, v)[0], S.winkel_ablass(s, v)[0]
+        out += [_kopie(sp, 'p2' + sp.name[2:]), _kopie(ab, 'p2' + ab.name[2:]), winkel_zufuhr(s, v)[0]]
+    return out
+
+
+def qv_teile():
+    out = []
+    for s, n in ((-1, 'L'), (1, 'R')):
+        for q in qv2.teile('qv%s_' % n, s * S.QX, S.QZ, printed=False):
+            out.append(_gruppe(drehen(q, I3, (0, S.WY, 0), 'p2QV%s%s' % (n, q.name.split('_', 1)[1]), 'QV %s: %s' % (n, q.label)), 'qv' + n))
+        out.append(_gruppe(_kopie(V0.riegel(s, False), 'p2RiegelU%s' % n), 'riegelU' + n))
+        out.append(_gruppe(riegel_oben(s), 'riegelO' + n))
+    return out
+
+
+# ======================= Blenden =======================
+def _blende(name, label, wand, u, z, aussen, innen, xs=(0.0,)):
+    """Wie V0, mehrere Tüllen nebeneinander möglich (xs). innen False: keine Innentülle (Winkel kommt dazu)."""
+    p = Part(name, label, K.GRUEN)
+    p.add(xz(rr(K.BL_A / 2, K.BL_A / 2, K.BL_R), -K.BL_T, 0.0), xz(rr(K.BL_STECK / 2, K.BL_STECK / 2, K.FENSTER_R - 0.3), -0.01, K.BL_STECK_T))
+    ta = anschluss(aussen)
+    ba = ta.bohr if hasattr(ta, 'bohr') else 2 * ta.r_innen
+    cut = []
+    for x in xs:
+        p.add(*ta.koerper(x, 0.0, -K.BL_T, -1))
+        if innen:
+            ti = anschluss(innen)
+            p.add(*ti.koerper(x, 0.0, K.BL_STECK_T, 1))
+            bi = ti.bohr if hasattr(ti, 'bohr') else 2 * ti.r_innen
+            gross = ba > bi
+            cut += [Cy(x, -K.BL_T - (0.5 if gross else -0.5), K.BL_STECK_T + ti.laenge + 1, 0, bi),
+                    Cy(x, -K.BL_T - ta.laenge - 1, -K.BL_T + (0.0 if gross else 1.0), 0, ba)]
+        else:
+            cut.append(Cy(x, -K.BL_T - ta.laenge - 1, -K.BL_T + 1.0, 0, ba))
+    cut += [Cy(x, -K.BL_T - 1, 1, zz, K.M3) for x in (-K.BLENDE_LOCH, K.BLENDE_LOCH) for zz in (-K.BLENDE_LOCH, K.BLENDE_LOCH)]
+    p.cut(*cut)
+    if wand == 'hinten':
+        return drehen(p, ((-1, 0, 0), (0, -1, 0), (0, 0, 1)), (u, Y_HA, z), name)
+    return drehen(p, I3, (u, Y_VA, z), name)
+
+
+def blenden(v):
+    """Blenden einer Variante (Eingänge, Doppel-Ablass); Patient (immer 6/12) mit var None."""
+    out = []
+    for wand, name, u, z in PORTS:
+        tag = S._tag(v)
+        if name.startswith('Eingang'):
+            n = 'Hi' if u < 0 else 'Lo'
+            p = _blende('p2BlendeEingang%s%s' % (n, tag), 'Blende %s (innen %s)' % (name, v['name']), wand, u, z,
+                        'o2' if u < 0 else 'cpap_pi', v['typ'])
+            p.var = v['name']
+        elif name.startswith('Ablass'):
+            p = _blende('p2BlendeAblass%s' % tag, 'Doppelblende Ablass hi + lo (innen %s, außen 8/14)' % v['name'], wand, u, z,
+                        'qv14', v['typ'], xs=(-ABL_X, ABL_X))
+            p.var = v['name']
+        else:
+            o = S.OBEN
+            p = _blende('p2BlendePatient', 'Blende Ausgang Patient (CPAP 22, innen Winkeltülle 6/12 nach oben)', wand, u, z, 'cpap_pi', False)
+            p.add(S.kasten_box((u - 6.0, BL_Y_VO - 0.01, z - 6.0), (u + 6.0, PAT_WY + 6.0, PAT_WZ)),
+                  S.tuelle((u, PAT_WY, PAT_WZ), (0, 0, 1), o['bl'], o['bd']))
+        out.append(p)
+    return out
+
+
+# ======================= Schläuche =======================
+def wege(v):
+    """(name, Punkte, R, Ø, gerade Anfang, gerade Ende, Farbe, gemeinsam). Punkte von Tüllenwurzel zu Tüllenwurzel."""
+    R, od, bl = v['R'], v['od'], v['bl']
+    h = od / 2
+    col = ORANGE_S if v['name'] == '8x14' else BLAU_S
+    o, ot = S.OBEN, V0.OCS_TUELLE
+    out = []
+    for s, n in ((-1, 'hi'), (1, 'lo')):
+        out.append(('Eingang ' + n, [(s * EIN_X, BL_Y_HI, EIN_Z), (s * EIN_X, S.TY + h, EIN_Z)], R, od, bl, bl, col, False))
+        for z, nn in ((S.ZO, 'oben'), (S.ZU, 'unten')):
+            out.append(('QV %s %s' % (n, nn), [(s * S.XI, S.TY, z), (s * S.XA, S.TY, z)], R, od, bl, bl, col, False))
+        out.append(('Ablass ' + n, [(s * ABL_X, S.TY + h, ABL_Z), (s * ABL_X, BL_Y_HI, ABL_Z)], R, od, bl, bl, col, False))
+        w = LAGE[n + '_ein'][1]
+        out.append(('Steigleitung ' + n, [(s * S.X_KANAL, Y_ZU, S.ZU + 7.0), (s * S.X_KANAL, Y_ZU, Z_OBEN), (w[0], w[1], Z_OBEN), tuple(w)],
+                    o['R'], o['od'], o['bl'], ot, BLAU_S, True))
+        a = LAGE[n + '_aus'][1]
+        out.append(('%s -> Sammler' % n, [tuple(a), (a[0], a[1], SA_Z0)], o['R'], o['od'], ot, o['bl'], BLAU_S, True))
+    m = LAGE['mix_ein'][1]
+    out.append(('Sammler -> Mix', [(m[0], m[1], SA_Z0), tuple(m)], o['R'], o['od'], o['bl'], ot, BLAU_S, True))
+    a = LAGE['mix_aus'][1]
+    out.append(('Mix -> Patient', [tuple(a), (a[0], a[1], Z_OBEN), (PAT_X, PAT_WY, Z_OBEN), (PAT_X, PAT_WY, PAT_WZ)],
+                o['R'], o['od'], ot, o['bl'], BLAU_S, True))
+    return out
+
+
+def schlaeuche(v, nur_gemeinsam=False):
+    out = []
+    for name, P, R, od, s0, s1, col, gem in wege(v):
+        if gem != nur_gemeinsam:
+            continue
+        try:
+            mitte, ok = S.verrunden(P, R, s0, s1), 'R %g' % R
+        except ValueError as e:
+            mitte, ok = np.array(P, float), 'FEHLER %s' % e
+        L = float(np.sum(np.linalg.norm(np.diff(mitte, axis=0), axis=1)))
+        kenn = ''.join(c for c in name.title() if c.isalnum())
+        tag = '' if gem else S._tag(v)
+        p = rohr('p2Schlauch%s%s' % (kenn, tag), 'Schlauch %s (%s, %s, %.0f mm)' % (name, '8/14' if od == 14 else '6/12', ok, L), mitte, od, col)
+        p.rohr, p.bogen = (mitte, od, s0, s1), (name, ok, L)
+        if not gem:
+            p.var = v['name']
+        out.append(p)
+    return out
+
+
+# ======================= alles =======================
+VARIANTEN_REIHE = [S.SCHLAUCH] + [w for w in S.VARIANTEN if w != S.SCHLAUCH]
+ZUSTAENDE = ('zu', 'auf')
+KLAPPE_ONSHAPE = 'auf'
+
+
+def teile():
+    t = [_gruppe(q, 'wanne') for q in wanne_haelften()]
+    t += [_gruppe(q, 'deckel') for q in rahmen_teile()]
+    t += [_gruppe(q, 'klappe') for z in ZUSTAENDE for q in klappe_teile(z)]
+    t += [_gruppe(q, q.name.replace('Frei', '')) for q in strom()]
+    t += [_gruppe(q, 'pico' if 'Pico' in q.name else 'pi') for q in elektronik()]
+    t += qv_teile()
+    for q in OCS_TEILE:
+        t.append(_gruppe(q, 'ocs' + q.name.replace('p2OCSHalter', '').replace('p2OCS', '')))
+    t.append(_gruppe(traeger(), 'traeger'))
+    t.append(_gruppe(sammler(), 'sammler'))
+    t += [_gruppe(q, 'rohr_' + q.bogen[0]) for q in schlaeuche(S.OBEN, nur_gemeinsam=True)]
+    patient = False
+    for w in VARIANTEN_REIHE:
+        v = S.VARIANTEN[w]
+        for q in blenden(v):
+            if getattr(q, 'var', None) or not patient:
+                t.append(_gruppe(q, 'blende_' + q.name.replace(S._tag(v), '')))
+                patient = patient or q.name == 'p2BlendePatient'
+        for q in formstuecke(v):
+            q.var = w
+            t.append(_gruppe(q, q.name.replace(S._tag(v), '')))
+        t += [_gruppe(q, 'rohr_' + q.bogen[0]) for q in schlaeuche(v)]
+    namen = [p.name for p in t]
+    assert len(namen) == len(set(namen)), 'Teilnamen doppelt'
+    return t
+
+
+def bauen():
+    return [p for p in teile() if getattr(p, 'zustand', None) in (None, KLAPPE_ONSHAPE) and not p.name.endswith('Frei')]

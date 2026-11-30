@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Produktkasten V2 Tandem flach – 6×12 / 8×14</title>
+<style>
+html,body{margin:0;height:100%;background:#1c1d20;color:#ddd;font:13px system-ui,sans-serif;overflow:hidden}
+#ui{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.6);padding:8px 10px;border-radius:6px;max-height:92vh;overflow:auto;max-width:360px}
+#ui label{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis} #ui b{display:block;margin:8px 0 3px}
+button{margin:2px 2px 2px 0} button.on{background:#4a7bd0;color:#fff}
+</style></head><body>
+<div id="ui"><b>Produktkasten V2 „Tandem flach“ 302 × 212 × 131</b>
+<button data-var="6x12">Schlauch 6×12</button><button data-var="8x14">Schlauch 8×14</button>
+<div style="margin-top:4px"><button data-zu="zu">Display zu</button><button data-zu="auf">Display offen 90°</button></div>
+<div style="margin-top:4px"><button data-v="iso">Schräg</button><button data-v="front">Vorn</button><button data-v="back">Hinten</button><button data-v="top">Oben</button><button data-v="side">Seite</button></div>
+<b>Gruppen</b>
+<label><input type="checkbox" data-g="wanne" checked> Wanne links / rechts (halb durchsichtig)</label>
+<label><input type="checkbox" data-g="deckel" checked> Deckel-Rahmen + Display-Klappe</label>
+<label><input type="checkbox" data-g="elektronik" checked> Pi, Pico, Step-down, DC-Buchse, WAGO (hellblau = Freiraum)</label>
+<label><input type="checkbox" data-g="ocs" checked> OCS, Träger, Sammler</label>
+<label><input type="checkbox" data-g="qv" checked> Quetschventile + Riegel</label>
+<b>Teile</b><div id="list"></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const MODELS = /*MODELS*/[];
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 1, 5000); cam.up.set(0, 0, 1);
+const ren = new THREE.WebGLRenderer({antialias: true}); ren.setSize(innerWidth, innerHeight); ren.setPixelRatio(devicePixelRatio); document.body.appendChild(ren.domElement);
+const ctl = new THREE.OrbitControls(cam, ren.domElement); ctl.target.set(0, -48, 60);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 0.9));
+const dl = new THREE.DirectionalLight(0xffffff, 0.6); dl.position.set(-200, -400, 500); scene.add(dl);
+const items = []; const list = document.getElementById('list');
+let VAR = '6x12', ZU = 'auf';
+const GRUPPE = m => { const g = m.gruppe || '';
+  return g === 'wanne' ? 'wanne' : (g === 'deckel' || g === 'klappe') ? 'deckel'
+    : (['pi', 'pico', 'p2Wandler5V', 'p2Buchse12V'].includes(g) || g.startsWith('p2Wago')) ? 'elektronik'
+    : (g.startsWith('ocs') || g === 'traeger' || g === 'sammler') ? 'ocs'
+    : (g.startsWith('qv') || g.startsWith('riegel')) ? 'qv' : null; };
+const AUS = {};
+for (const m of MODELS) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(m.v, 3)); g.setIndex(m.f); g.computeVertexNormals();
+  const glass = m.gruppe === 'wanne' || m.name.endsWith('Frei');
+  const mat = new THREE.MeshStandardMaterial({color: new THREE.Color(...m.col), roughness: .8, flatShading: true,
+    transparent: glass, opacity: glass ? .3 : 1, depthWrite: !glass, side: THREE.DoubleSide});
+  const mesh = new THREE.Mesh(g, mat); scene.add(mesh);
+  const it = {m, mesh, an: !AUS[GRUPPE(m)]};
+  const l = document.createElement('label'); const c = document.createElement('input'); c.type = 'checkbox'; c.checked = it.an;
+  c.onchange = () => { it.an = c.checked; zeigen(); }; l.append(c, ' ' + m.label); list.append(l);
+  it.l = l; it.c = c; items.push(it);
+}
+function zeigen() {
+  for (const it of items) {
+    const passt = (!it.m.var || it.m.var === VAR) && (!it.m.zustand || it.m.zustand === ZU);
+    it.l.style.display = passt ? '' : 'none';
+    it.mesh.visible = passt && it.an;
+  }
+}
+document.querySelectorAll('input[data-g]').forEach(c => {
+  c.checked = !AUS[c.dataset.g];
+  c.onchange = () => { for (const it of items) if (GRUPPE(it.m) === c.dataset.g) { it.an = c.checked; it.c.checked = c.checked; } zeigen(); };
+});
+document.querySelectorAll('button[data-var]').forEach(b => b.onclick = () => {
+  VAR = b.dataset.var; document.querySelectorAll('button[data-var]').forEach(x => x.classList.toggle('on', x === b)); zeigen();
+});
+document.querySelectorAll('button[data-zu]').forEach(b => b.onclick = () => {
+  ZU = b.dataset.zu; document.querySelectorAll('button[data-zu]').forEach(x => x.classList.toggle('on', x === b)); zeigen();
+});
+document.querySelectorAll('button[data-zu]').forEach(x => x.classList.toggle('on', x.dataset.zu === ZU));
+const views = {iso: [-380, -620, 380], front: [0, -800, 70], back: [0, 700, 70], top: [0, -49, 850], side: [-800, -48, 70]};
+function setView(v) { cam.position.set(...views[v]); ctl.update(); }
+document.querySelectorAll('button[data-v]').forEach(b => b.onclick = () => setView(b.dataset.v));
+setView('iso'); document.querySelectorAll('button[data-var]').forEach(x => x.classList.toggle('on', x.dataset.var === VAR)); zeigen();
+addEventListener('resize', () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); ren.setSize(innerWidth, innerHeight); });
+(function loop() { requestAnimationFrame(loop); ren.render(scene, cam); })();
+</script></body></html>

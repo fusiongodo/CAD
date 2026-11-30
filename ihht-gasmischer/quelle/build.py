@@ -32,6 +32,8 @@ MODULE = [
          teile=['o2_mundstueck']),
     dict(datei='produktkasten.fs', titel='Produktkasten (Konzept, Schlauch 6x12 / 8x14)', var='produktkasten', prefix='pk_',
          teile=['produktkasten'], variante='Schlauch innen'),     # Feature-Parameter: Teile mit p.var je Schlauchgröße
+    dict(datei='produktkasten_v2.fs', titel='Produktkasten V2 Tandem flach (Schlauch 6x12 / 8x14)', var='produktkastenV2', prefix='p2_',
+         teile=['produktkasten_v2'], variante='Schlauch innen'),
 ]
 OHNE_FS = ['sammler_mix', 'zahnrad', 'dummies']        # nur fuer Ansicht/Pruefung, kein eigenes Feature Studio
 
