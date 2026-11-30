@@ -36,7 +36,7 @@ def ebene(p):
     g = p.gruppe
     if g in ('wanne', 'deckel', 'display', 'klappe', 'aufsatz'):
         return None
-    if g in ('pi', 'pico', 'pkWandler5V', 'pkBuchse12V'):
+    if g in ('pi', 'pico', 'pkWandler5V', 'pkBuchse12V') or g.startswith('pkWago'):
         return 'elektronik'
     if g.startswith('blende'):
         return 'anschluss'
@@ -46,7 +46,7 @@ def ebene(p):
 teile = []
 for p in PK.teile():
     e = ebene(p)
-    if e is None or getattr(p, 'var', None) not in (None, S.SCHLAUCH):
+    if e is None or p.name.endswith('Frei') or getattr(p, 'var', None) not in (None, S.SCHLAUCH):
         continue
     if getattr(p, 'rohr', None) is not None:
         mitte, od, _, _ = p.rohr

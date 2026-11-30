@@ -1192,7 +1192,7 @@ function pk_pkAufsatz(context is Context, id is Id, prog is box)
     fCylinder(context, C5 + "o316", { "bottomCenter" : vector(74, -29.5, 156) * millimeter, "topCenter" : vector(74, -29.5, 164) * millimeter, "radius" : 1.1 * millimeter });
     fCylinder(context, C5 + "o317", { "bottomCenter" : vector(74, 19.5, 156) * millimeter, "topCenter" : vector(74, 19.5, 164) * millimeter, "radius" : 1.1 * millimeter });
     pgOp(context, C5 + "o318", vector(0, 0, 154) * millimeter, vector(1, 0, 0), vector(0, 1, 0), [[30, 60], [29.942, 60.585], [29.772, 61.148], [29.494, 61.667], [29.121, 62.121], [28.667, 62.494], [28.148, 62.772], [27.585, 62.942], [27, 63], [-27, 63], [-27.585, 62.942], [-28.148, 62.772], [-28.667, 62.494], [-29.121, 62.121], [-29.494, 61.667], [-29.772, 61.148], [-29.942, 60.585], [-30, 60], [-30, 50], [-29.942, 49.415], [-29.772, 48.852], [-29.494, 48.333], [-29.121, 47.879], [-28.667, 47.506], [-28.148, 47.228], [-27.585, 47.058], [-27, 47], [27, 47], [27.585, 47.058], [28.148, 47.228], [28.667, 47.506], [29.121, 47.879], [29.494, 48.333], [29.772, 48.852], [29.942, 49.415], [30, 50]], 5);
-    fCylinder(context, C5 + "o319", { "bottomCenter" : vector(102, 79.1, 177) * millimeter, "topCenter" : vector(102, 83.5, 177) * millimeter, "radius" : 6 * millimeter });
+    fCylinder(context, C5 + "o319", { "bottomCenter" : vector(100, 79.1, 175) * millimeter, "topCenter" : vector(100, 83.5, 175) * millimeter, "radius" : 4.1 * millimeter });
     prog[] = "Abziehen Stufe 5";
     cutAll(context, id + "pkAufsatz_x5", qUnion([qCreatedBy(A0, EntityType.BODY), qCreatedBy(A2, EntityType.BODY), qCreatedBy(A4, EntityType.BODY)]), qCreatedBy(C5, EntityType.BODY));
     prog[] = "Name/Farbe";
@@ -1359,24 +1359,46 @@ function pk_pkWandler5V(context is Context, id is Id, prog is box)
 {
     prog[] = "Körper Stufe 0";
     const A0 = id + "pkWandler5V_a0";
-    fCuboid(context, A0 + "s0", { "corner1" : vector(35, 38, 158) * millimeter, "corner2" : vector(90, 73, 180) * millimeter });
-    fCuboid(context, A0 + "s1", { "corner1" : vector(5, 43, 162) * millimeter, "corner2" : vector(35.01, 68, 174) * millimeter });
+    fCuboid(context, A0 + "s0", { "corner1" : vector(23, 30, 158) * millimeter, "corner2" : vector(76, 69, 179) * millimeter });
     prog[] = "Vereinigen Stufe 0";
     unionAll(context, id + "pkWandler5V_u0", qUnion([qCreatedBy(A0, EntityType.BODY)]));
     prog[] = "Name/Farbe";
-    finishPart(context, qUnion([qCreatedBy(A0, EntityType.BODY)]), "5-V-Wandler 2 x USB (Platzhalter 55 x 35 x 22, Pi + Display)", color(0.2, 0.4, 0.2));
+    finishPart(context, qUnion([qCreatedBy(A0, EntityType.BODY)]), "Step-down 12 V -> 5 V, 2 x USB (53 x 39 x 21, Berrybase)", color(0.2, 0.4, 0.2));
 }
 
 function pk_pkBuchse12V(context is Context, id is Id, prog is box)
 {
     prog[] = "Körper Stufe 0";
     const A0 = id + "pkBuchse12V_a0";
-    fCylinder(context, A0 + "s0", { "bottomCenter" : vector(102, 58.1, 177) * millimeter, "topCenter" : vector(102, 80.1, 177) * millimeter, "radius" : 6 * millimeter });
-    fCuboid(context, A0 + "s1", { "corner1" : vector(98, 50.1, 173) * millimeter, "corner2" : vector(106, 58.11, 181) * millimeter });
+    fCylinder(context, A0 + "s0", { "bottomCenter" : vector(100, 82.5, 175) * millimeter, "topCenter" : vector(100, 85, 175) * millimeter, "radius" : 5.5 * millimeter });
+    fCylinder(context, A0 + "s1", { "bottomCenter" : vector(100, 60.1, 175) * millimeter, "topCenter" : vector(100, 82.51, 175) * millimeter, "radius" : 4 * millimeter });
+    fCylinder(context, A0 + "s2", { "bottomCenter" : vector(100, 78.1, 175) * millimeter, "topCenter" : vector(100, 80.05, 175) * millimeter, "radius" : 6 * millimeter });
     prog[] = "Vereinigen Stufe 0";
     unionAll(context, id + "pkBuchse12V_u0", qUnion([qCreatedBy(A0, EntityType.BODY)]));
     prog[] = "Name/Farbe";
-    finishPart(context, qUnion([qCreatedBy(A0, EntityType.BODY)]), "12-V-Einbaubuchse 5,5/2,1 (Platzhalter, Aufsatz-Rückwand)", color(0.15, 0.15, 0.15));
+    finishPart(context, qUnion([qCreatedBy(A0, EntityType.BODY)]), "DC-Buchse 12 V (Bund Ø 11 außen, Körper Ø 8 x 20, Mutter Ø 12; Schätzung)", color(0.15, 0.15, 0.15));
+}
+
+function pk_pkWago1(context is Context, id is Id, prog is box)
+{
+    prog[] = "Körper Stufe 0";
+    const A0 = id + "pkWago1_a0";
+    fCuboid(context, A0 + "s0", { "corner1" : vector(98, 36, 158) * millimeter, "corner2" : vector(112, 41.8, 174.7) * millimeter });
+    prog[] = "Vereinigen Stufe 0";
+    unionAll(context, id + "pkWago1_u0", qUnion([qCreatedBy(A0, EntityType.BODY)]));
+    prog[] = "Name/Farbe";
+    finishPart(context, qUnion([qCreatedBy(A0, EntityType.BODY)]), "WAGO 2273 (14 x 5.8 x 16.7)", color(0.9, 0.55, 0.2));
+}
+
+function pk_pkWago2(context is Context, id is Id, prog is box)
+{
+    prog[] = "Körper Stufe 0";
+    const A0 = id + "pkWago2_a0";
+    fCuboid(context, A0 + "s0", { "corner1" : vector(98, 0, 158) * millimeter, "corner2" : vector(112, 5.8, 174.7) * millimeter });
+    prog[] = "Vereinigen Stufe 0";
+    unionAll(context, id + "pkWago2_u0", qUnion([qCreatedBy(A0, EntityType.BODY)]));
+    prog[] = "Name/Farbe";
+    finishPart(context, qUnion([qCreatedBy(A0, EntityType.BODY)]), "WAGO 2273 (14 x 5.8 x 16.7)", color(0.9, 0.55, 0.2));
 }
 
 function pk_pkQVLPlatte(context is Context, id is Id, prog is box)
@@ -4145,6 +4167,24 @@ export const produktkasten = defineFeature(function(context is Context, id is Id
         }
         try
         {
+            pk_pkWago1(context, id, prog);
+            okCount += 1;
+        }
+        catch (error)
+        {
+            failed = append(failed, "pkWago1 @ " ~ prog[] ~ " -> " ~ toString(error));
+        }
+        try
+        {
+            pk_pkWago2(context, id, prog);
+            okCount += 1;
+        }
+        catch (error)
+        {
+            failed = append(failed, "pkWago2 @ " ~ prog[] ~ " -> " ~ toString(error));
+        }
+        try
+        {
             pk_pkQVLPlatte(context, id, prog);
             okCount += 1;
         }
@@ -5080,7 +5120,7 @@ export const produktkasten = defineFeature(function(context is Context, id is Id
         }
         if (size(failed) > 0)
         {
-            var msg = "OK: " ~ toString(okCount) ~ " von 109 Teilen. Fehler: ";
+            var msg = "OK: " ~ toString(okCount) ~ " von 111 Teilen. Fehler: ";
             for (var s in failed)
                 msg = msg ~ s ~ " || ";
             reportFeatureWarning(context, id, msg);

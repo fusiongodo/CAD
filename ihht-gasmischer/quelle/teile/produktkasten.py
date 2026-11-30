@@ -131,8 +131,14 @@ def _kragen(p, z):
 DOM = [(sx * 106.0, sy * 71.0) for sx in (-1, 1) for sy in (-1, 1)]     # Rahmen-Dome im Aufsatz, außerhalb der Mulde
 DOM_D, DOM_T = 9.0, 16.0
 DX, DY = -12.0, -2.0                   # Bildmitte: Alex wollte -29 / -9,1 (01.12.), mit Klappe geht nur bis hier (links Dome/Säulen, vorn Scharnierlappen)
-BUCHSE12 = (102.0, ZE0 + 22.0)         # 12-V-Einbaubuchse Ø 12 in der Aufsatz-Rückwand (x, z)
-WANDLER = (35.0, 90.0, 38.0, 73.0, 22.0)   # Platzhalter 5-V-Wandler 2 x USB: x0, x1, y0, y1, Höhe (Annahme)
+# Stromversorgung (Maße vom Einkaufs-Chat 01.12., Tabelle stromversorgung_masse): DC-Buchse, Step-down, 2 x WAGO 2273.
+BUCHSE12 = (100.0, ZE0 + 20.0)         # DC-Buchse in der Aufsatz-Rückwand (x, z); Freiraum innen Ø 18 frei von Säule und Dom
+DC_LOCH, DC_BUND, DC_KOERPER, DC_MUTTER = 8.2, (11.0, 2.5), (8.0, 20.0), (12.0, 2.0)   # Wandloch; Ø x Länge (Schätzung)
+DC_FREI_INNEN, DC_FREI_AUSSEN = (18.0, 30.0), (14.0, 45.0)                              # Lötfahnen + Litzen / Stecker
+STEPDOWN = (23.0, 30.0, 53.0, 39.0, 21.0)   # x0, y0, Länge x, Breite y, Höhe (Berrybase); USB links, Schraubklemmen rechts
+SD_FREI = (40.0, 15.0, 5.0)                 # Freiraum USB-Seite, Klemmen-Seite, oben
+WAGO = [(98.0, 36.0), (98.0, 0.0)]          # 2 x WAGO 2273 (x0, y0), Einführseite nach vorn (-y)
+WAGO_M, WAGO_FREI = (14.0, 5.8, 16.7), 15.0
 
 # ======================= Display-Klappe (30.11.2026) =======================
 # Klappe mit Display, vorn an 2 Reibscharnieren (Konstantmoment, gekauft), klappt bis 90° hoch, Bild zum Nutzer.
@@ -268,14 +274,31 @@ def klappe_teile(zustand):
 
 
 def wandler_und_buchse():
-    x0, x1, y0, y1, h = WANDLER
-    w = Part('pkWandler5V', '5-V-Wandler 2 x USB (Platzhalter %g x %g x %g, Pi + Display)' % (x1 - x0, y1 - y0, h), (0.2, 0.4, 0.2), printed=False)
+    """Step-down 12 -> 5 V (2 x USB: Pi + Display), DC-Buchse, 2 WAGO, je mit Freiraum (nicht gedruckt, Ansicht + Prüfung)."""
     z0 = ZE0 + ZE_T
-    w.add(B(x0, x1, y0, y1, z0, z0 + h), B(x0 - 30, x0 + 0.01, y0 + 5, y0 + 30, z0 + 4, z0 + 16))    # USB-Stecker nach links
+    FREI = (0.75, 0.85, 0.95)
+    x0, y0, L, W, H = STEPDOWN
+    w = Part('pkWandler5V', 'Step-down 12 V -> 5 V, 2 x USB (%g x %g x %g, Berrybase)' % (L, W, H), (0.2, 0.4, 0.2), printed=False)
+    w.add(B(x0, x0 + L, y0, y0 + W, z0, z0 + H))
+    wf = Part('pkWandler5VFrei', 'Freiraum Step-down (USB 40, Klemmen 15, oben 5)', FREI, printed=False)
+    wf.add(B(x0 - SD_FREI[0], x0 + 0.01, y0, y0 + W, z0, z0 + H), B(x0 + L - 0.01, x0 + L + SD_FREI[1], y0, y0 + W, z0, z0 + H),
+           B(x0, x0 + L, y0, y0 + W, z0 + H - 0.01, z0 + H + SD_FREI[2]))
     bx, bz = BUCHSE12
-    j = Part('pkBuchse12V', '12-V-Einbaubuchse 5,5/2,1 (Platzhalter, Aufsatz-Rückwand)', (0.15, 0.15, 0.15), printed=False)
-    j.add(Cy(bx, K.IY - 22.0, K.IY, bz, 12.0), B(bx - 4, bx + 4, K.IY - 30.0, K.IY - 21.99, bz - 4, bz + 4))
-    return [w, j]
+    j = Part('pkBuchse12V', 'DC-Buchse 12 V (Bund Ø 11 außen, Körper Ø 8 x 20, Mutter Ø 12; Schätzung)', (0.15, 0.15, 0.15), printed=False)
+    j.add(Cy(bx, K.AY, K.AY + DC_BUND[1], bz, DC_BUND[0]), Cy(bx, K.IY - DC_KOERPER[1], K.AY + 0.01, bz, DC_KOERPER[0]),
+          Cy(bx, K.IY - DC_MUTTER[1], K.IY - 0.05, bz, DC_MUTTER[0]))
+    jf = Part('pkBuchse12VFrei', 'Freiraum DC-Buchse (innen Ø 18 x 30, außen Stecker Ø 14 x 45)', FREI, printed=False)
+    jf.add(Cy(bx, K.IY - DC_FREI_INNEN[1], K.IY - DC_MUTTER[1] + 0.01, bz, DC_FREI_INNEN[0]),
+           Cy(bx, K.AY + DC_BUND[1] - 0.01, K.AY + DC_BUND[1] + DC_FREI_AUSSEN[1], bz, DC_FREI_AUSSEN[0]))
+    out = [w, wf, j, jf]
+    for i, (gx, gy) in enumerate(WAGO):
+        bw, bd, bh = WAGO_M
+        g = Part('pkWago%d' % (i + 1), 'WAGO 2273 (%g x %g x %g)' % WAGO_M, (0.9, 0.55, 0.2), printed=False)
+        g.add(B(gx, gx + bw, gy, gy + bd, z0, z0 + bh))
+        gf = Part('pkWago%dFrei' % (i + 1), 'Freiraum WAGO (Einführseite 15)', FREI, printed=False)
+        gf.add(B(gx, gx + bw, gy - WAGO_FREI, gy + 0.01, z0, z0 + bh))
+        out += [g, gf]
+    return out
 
 
 def boden_raster(weg, extra=()):
@@ -306,7 +329,7 @@ def aufsatz():
           *[Cz(x, y, ZE0 - 1, ZE0 + ZE_T + 1, K.M3) for x, y in boden_raster([kabel], bolzen())],
           *[Cz(x, y, ZE0 + 1.0, ZE0 + ZE_T + BOLZEN_H + 1, 2.2) for x, y in bolzen()],
           xy(rr(*kabel), ZE0 - 1, ZE0 + ZE_T + 1),
-          Cy(BUCHSE12[0], K.IY - 1, K.AY + 1, BUCHSE12[1], 12.0))
+          Cy(BUCHSE12[0], K.IY - 1, K.AY + 1, BUCHSE12[1], DC_LOCH))
     return p
 
 
@@ -582,7 +605,7 @@ def teile():
     """Alle Teile; schlauchabhängige zuerst für die Standardvariante (= erster Enum-Wert in Onshape)."""
     t = [_gruppe(wanne(), 'wanne'), _gruppe(aufsatz(), 'aufsatz'), _gruppe(rahmen(), 'deckel')]
     t += [_gruppe(q, 'klappe') for z in ZUSTAENDE for q in klappe_teile(z)]
-    t += [_gruppe(q, q.name) for q in wandler_und_buchse()]
+    t += [_gruppe(q, q.name.replace('Frei', '')) for q in wandler_und_buchse()]
     for s, n in ((-1, 'L'), (1, 'R')):
         for q in qv2.teile('qv%s_' % n, s * S.QX, S.QZ, printed=False):
             t.append(_gruppe(drehen(q, ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0, S.WY, 0), 'pkQV%s%s' % (n, q.name.split('_', 1)[1]), 'QV %s: %s' % (n, q.label)), 'qv' + n))
@@ -622,4 +645,4 @@ KLAPPE_ONSHAPE = 'auf'                 # Onshape zeigt die Klappe offen (90°), 
 
 
 def bauen():
-    return [p for p in teile() if getattr(p, 'zustand', None) in (None, KLAPPE_ONSHAPE)]
+    return [p for p in teile() if getattr(p, 'zustand', None) in (None, KLAPPE_ONSHAPE) and not p.name.endswith('Frei')]
