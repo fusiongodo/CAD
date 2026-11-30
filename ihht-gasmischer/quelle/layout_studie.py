@@ -19,7 +19,7 @@ PHI = (1 + 5 ** 0.5) / 2
 W_ = 2.4                                    # Wand, Boden, Deckel
 
 FARBE = {'qv': (0.93, 0.6, 0.25), 'ocs': (0.45, 0.68, 0.92), 'elektronik': (0.35, 0.62, 0.45), 'strom': (0.2, 0.4, 0.25),
-         'anschluss': (0.25, 0.55, 0.35), 'display': (0.15, 0.15, 0.18), 'zone': (0.75, 0.85, 0.95), 'reserve': (0.95, 0.9, 0.6)}
+         'anschluss': (0.25, 0.55, 0.35), 'display': (0.15, 0.15, 0.18), 'zone': (0.75, 0.85, 0.95), 'port': (0.25, 0.55, 0.35), 'reserve': (0.95, 0.9, 0.6)}
 FEST = {'qv', 'ocs', 'elektronik', 'strom', 'anschluss', 'display'}
 
 
@@ -32,12 +32,17 @@ class V:
         o = W_ if innen else 0.0
         s.b.append(dict(name=name, kat=kat, lo=[x + o, y + o, z + o], hi=[x + o + dx, y + o + dy, z + o + dz]))
 
+    def port(s, name, x, wand, z, a=50.0):
+        """Sichtbare Blende außen auf der Wand (x, z: Mitte in Innenkoordinaten), 3 dick."""
+        y0, y1 = (-3.0, 0.0) if wand == 'vorn' else (s.D, s.D + 3.0)
+        s.b.append(dict(name=name, kat='port', lo=[x + W_ - a / 2, y0, z + W_ - a / 2], hi=[x + W_ + a / 2, y1, z + W_ + a / 2]))
+
     def display(s, x0, y0=0.0):
         s.blk('Display-Klappe + Mulde', 'display', x0, y0, s.H - 2 * W_ - 21.0, 190.0, 140.0, 21.0)
 
     def pruefen(s):
         f = []
-        for b in s.b:
+        for b in [q for q in s.b if q['kat'] != 'port']:
             if any(b['lo'][i] < -1e-6 for i in range(3)) or b['hi'][0] > s.W + 1e-6 or b['hi'][1] > s.D + 1e-6 or b['hi'][2] > s.H + 1e-6:
                 f.append('%s ragt aus der Hülle' % b['name'])
         for a, c in itertools.combinations([b for b in s.b if b['kat'] in FEST], 2):
@@ -89,56 +94,40 @@ varianten.append(v)
 
 # ---------------- V2: Tandem ----------------
 def tandem(v, reserve=0.0):
+    """Alex 01.12.: QVs hintereinander rechts, links vorn OCS mit dem CPAP-Ausgang vorn unten links, dahinter
+    Pi / Pico / Step-down, alle Gas-Anschlüsse hinten. Display längs (190 in der Tiefe) in der linken vorderen Ecke."""
     iw = v.W - 2 * W_
-    v.blk('QV hi + Formstücke', 'qv', 0, 0, 0, 120, 121, 102)
-    v.blk('Schlauchzone zwischen den QVs', 'zone', 0, 121, 0, 120, 20, 102)
-    v.blk('QV lo + Formstücke', 'qv', 0, 141, 0, 120, 121, 102)
-    v.blk('Schlauchkanal Ablass / Zufuhr (innen an den QVs entlang)', 'zone', 120, 0, 0, 15, 262, 102)
-    v.blk('OCS hi', 'ocs', 136, 0, 0, 32, 122, 36); v.blk('OCS lo', 'ocs', 172, 0, 0, 30, 80, 33); v.blk('T-Stück', 'ocs', 175, 85, 0, 25, 35, 27)
-    v.blk('OCS Mix', 'ocs', 136, 0, 40, 34, 121, 36)
-    v.blk('Blende Patient (rechts)', 'anschluss', iw - 35, 10, 45, 35, 50, 50)
-    v.blk('Schlauchzone OCS -> Elektronik', 'zone', 135, 122, 0, iw - 135, 19, 102)
-    v.blk('Pi (flach)', 'elektronik', 136, 145, 0, 70, 85, 25); v.blk('Pico (über dem Pi)', 'elektronik', 136, 145, 30, 64, 90, 17)
-    v.blk('Step-down + Freiraum', 'strom', 136, 145, 52, 39, 108, 26); v.blk('WAGO', 'strom', 182, 150, 52, 14, 21, 17)
+    q0 = iw - 120
+    v.blk('QV hi + Formstücke', 'qv', q0, 0, 0, 120, 121, 102)
+    v.blk('Schlauchzone zwischen den QVs', 'zone', q0, 121, 0, 120, 20, 102)
+    v.blk('QV lo + Formstücke', 'qv', q0, 141, 0, 120, 121, 102)
+    v.blk('Schlauchkanal Ablass / Zufuhr (innen an den QVs entlang)', 'zone', q0 - 15, 0, 0, 15, 262, 102)
+    v.blk('CPAP-Ausgang Patient: Tülle innen', 'anschluss', 19, 0, 17, 16, 35, 16)
+    v.port('CPAP-Ausgang Patient (vorn links unten)', 27, 'vorn', 25)
+    v.blk('OCS hi', 'ocs', 38, 0, 0, 32, 122, 36); v.blk('OCS lo', 'ocs', 2, 40, 0, 30, 80, 33)
+    v.blk('OCS Mix', 'ocs', 2, 0, 40, 34, 121, 36); v.blk('T-Stück', 'ocs', 40, 0, 40, 25, 35, 27)
+    v.blk('Schlauchzone OCS -> Elektronik', 'zone', 0, 122, 0, q0 - 15, 19, 102)
+    v.blk('Pi (flach)', 'elektronik', 1, 145, 0, 70, 85, 25); v.blk('Pico (über dem Pi)', 'elektronik', 4, 145, 30, 64, 90, 17)
+    v.blk('Step-down + Freiraum', 'strom', 1, 145, 52, 39, 108, 26); v.blk('WAGO', 'strom', 46, 150, 52, 14, 21, 17)
     if reserve:
         v.blk('Reserve (Netzteil, Schlauchvorrat, Griff)', 'reserve', 0, 262, 0, iw, reserve, 102)
     y = 262 + reserve
-    for i in range(4):
-        v.blk('Blende %d hinten' % (i + 1), 'anschluss', 1 + i * 52, y, 5, 50, 35, 50)
+    for i, n in enumerate(('Ablass hi', 'Eingang hi', 'Eingang lo', 'Ablass lo')):
+        v.blk('%s: Tülle innen' % n, 'anschluss', 1 + i * 52, y, 5, 50, 35, 50)
+        v.port('%s (hinten)' % n, 26 + i * 52, 'hinten', 30)
     v.blk('DC-Buchse innen', 'strom', 170, y + 5, 60, 18, 30, 18)
-    v.display((iw - 190) / 2)
+    v.port('DC-Buchse 12 V (hinten)', 179, 'hinten', 69, 14)
+    v.blk('Display-Klappe + Mulde (längs, links vorn)', 'display', 2, 2, v.H - 2 * W_ - 21.0, 140.0, 190.0, 21.0)
 
 
-v = V('V2', 'Tandem', 'QVs hintereinander links, rechts daneben die OCS (liegend, Mix darüber) und dahinter Pi, Pico, Step-down; '
-      'Anschlüsse hinten, Patient rechts. Breite nur noch so viel, wie das Display braucht.', 212.0, 302.0, H)
+v = V('V2', 'Tandem (Favorit)', 'QVs hintereinander rechts, links vorn die OCS (liegend, Mix darüber) mit dem CPAP-Ausgang vorn links unten, '
+      'dahinter Pi, Pico, Step-down; Ablässe und Eingänge hi / lo hinten. Display längs in der linken vorderen Ecke.', 212.0, 302.0, H)
 tandem(v)
 varianten.append(v)
 
 v = V('V3', 'Goldener Quader (Tandem)', 'Wie Tandem, Tiefe auf φ x Breite gestreckt: Höhe : Breite : Tiefe = 1 : φ : φ². '
       'Die gewonnenen 41 mm sind Reserve (z. B. Netzteil innen, Schlauchvorrat, Tragegriff).', round(PHI * H, 1), round(PHI * PHI * H, 1), H)
 tandem(v, reserve=round(PHI * PHI * H, 1) - 302.0)
-varianten.append(v)
-
-# ---------------- V4: Tandem quer (Alex 01.12.): Front an der langen Seite ----------------
-v = V('V4', 'Tandem quer (Front lang)', 'Wie Tandem, aber man sitzt vor der langen Seite: vorn OCS, Elektronik und CPAP-Ausgang unten links, '
-      'hinten die beiden QVs hintereinander mit Ablässen und Eingängen hi / lo an der Rückwand (Winkeltüllen in der Gasse). '
-      'Display längs, vorn links auf dem Deckel.', 302.0, 212.0, H)
-il, it = v.W - 2 * W_, v.D - 2 * W_                       # 297,2 lang, 207,2 tief
-for i, (x0, n) in enumerate(((0.0, 'hi'), (141.0, 'lo'))):
-    v.blk('QV %s' % n, 'qv', x0, 87.2, 0, 121, 105, 102)
-    v.blk('Splitter %s (Gasse)' % n, 'qv', x0 + 23.6, it - 15, 30, 28, 15, 63)
-    v.blk('Gasse %s (Eingangsleitung)' % n, 'zone', x0, it - 15, 0, 121, 15, 102)
-v.blk('Schlauchzone zwischen den QVs', 'zone', 121, 87.2, 0, 20, 120, 102)
-v.blk('Schlauchkanal Ablass / Zufuhr', 'zone', 0, 72.2, 0, il, 15, 102)
-v.blk('Blende CPAP Patient (vorn links unten)', 'anschluss', 5, 0, 5, 50, 35, 50)
-v.blk('OCS Mix', 'ocs', 5, 36, 0, 122, 34, 36)
-v.blk('OCS hi', 'ocs', 60, 2, 0, 122, 32, 36); v.blk('OCS lo', 'ocs', 186, 2, 0, 80, 30, 33); v.blk('T-Stück', 'ocs', 270, 2, 0, 25, 35, 27)
-v.blk('Pi (flach)', 'elektronik', 140, 0, 40, 85, 70, 25); v.blk('Pico (über dem Pi)', 'elektronik', 140, 4, 70, 90, 64, 17)
-v.blk('Step-down + Freiraum', 'strom', 5, 0, 60, 108, 39, 26); v.blk('WAGO', 'strom', 118, 0, 60, 14, 21, 17)
-v.blk('DC-Buchse innen (hinten rechts)', 'strom', 270, it - 30, 60, 18, 30, 18)
-for i, x0 in enumerate((58.0, 110.0, 196.0, 247.0)):
-    v.blk(('Ablass hi', 'Eingang hi', 'Eingang lo', 'Ablass lo')[i] + ' (Rückwand, Winkeltülle)', 'anschluss', x0, it - 15, 5, 50, 15, 50)
-v.blk('Display-Klappe + Mulde (längs, vorn links)', 'display', 2, 2, H - 2 * W_ - 21.0, 190.0, 140.0, 21.0)
 varianten.append(v)
 
 # ---------------- Prüfen, Kennzahlen, Ausgabe ----------------

@@ -34,7 +34,7 @@ label{display:block;cursor:pointer} .leg{display:inline-block;width:10px;height:
 const DAT = /*DATEN*/[];
 const VS = DAT.v, FARBE = DAT.farbe, PHI = DAT.phi;
 const NAMEN = {qv: 'Quetschventile + Formstücke', ocs: 'OCS + T-Stück', elektronik: 'Pi, Pico', strom: 'Step-down, WAGO, DC-Buchse',
-  anschluss: 'Blenden (Anschlüsse)', display: 'Display-Klappe + Mulde', zone: 'Schlauchzone / Platte', reserve: 'Reserve'};
+  anschluss: 'Tüllen innen (Anschlüsse)', port: 'Blenden außen', display: 'Display-Klappe + Mulde', zone: 'Schlauchzone / Platte', reserve: 'Reserve'};
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0xeeece6);
 const cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 1, 20000); cam.up.set(0, 0, 1);
 const ren = new THREE.WebGLRenderer({antialias: true}); ren.setSize(innerWidth, innerHeight); ren.setPixelRatio(devicePixelRatio); document.body.appendChild(ren.domElement);
@@ -88,7 +88,7 @@ function vergleichInfo() {
   document.getElementById('info').innerHTML = t + '</table><div class="klein" style="margin-top:6px">Dunkel auf der Oberseite: Display-Klappe. Vorn ist unten im Bild.</div>';
 }
 
-let modus = 'V4';
+let modus = 'V2';
 // Kamera je Ansichtsart merken: Umschalten zwischen den Varianten lässt sie stehen
 const KAM = {einzel: {pos: [-430, -620, 360], ziel: [0, 0, 0]}, alle: {pos: [-150, -1300, 700], ziel: [0, 0, 0]}};
 let art = null;
