@@ -1,5 +1,5 @@
 # Produktkasten komplett (Konzept 30.11.2026) als Builder-Teile -> Onshape-Feature "Produktkasten" (produktkasten.fs).
-#   Wanne V1 (wie gedruckt), Elektronik-Aufsatz 67 hoch, Deckel-Rahmen mit Display-Klappe, QVs auf X ±60 auf je 2 Riegeln, 6 Konsolen,
+#   Wanne V1 (wie gedruckt), Elektronik-Aufsatz 51 hoch, Deckel-Rahmen mit Display-Klappe, QVs auf X ±60 auf je 2 Riegeln, 6 Konsolen,
 #   Zwischenboden, OCS hi / lo / Mix auf dem Zwischenboden, T-Stück, Pi und Pico im Aufsatz, Blenden, Formstücke, Schläuche.
 #   Schlauchabhängige Teile gibt es je Variante (Attribut var); im Onshape-Feature wählt der Parameter "Schlauch innen"
 #   (Standard = SCHLAUCH aus ihht/schlauch.py). Maße: ihht/kasten.py, Schlauch-Lage und Formstücke: ihht/schlauch.py.
@@ -14,7 +14,7 @@ from ihht.wand import WT as WAND_T, OCS_HI, OCS_LO, OCS_MIX, OH, TR_MOUNT, TR_PO
 
 RIEGEL_U, RIEGEL_O = 40.0, 84.0        # unterer Riegel bis Z 40, oberer ab Z 84 (bis Unterseite Zwischenboden)
 KONSOLEN = [('rechts', 5.0), ('rechts', 45.0), ('links', 5.0), ('links', 45.0), ('vorn', 5.0), ('hinten', 5.0)]
-ZE0, ZE_T, ZE_H = K.H, 3.0, 67.0       # Elektronik-Aufsatz: Unterkante = Wannenrand, Boden 3, 67 hoch (Mulde der Display-Klappe über Pi)
+ZE0, ZE_T, ZE_H = K.H, 3.0, 51.0       # Elektronik-Aufsatz: Unterkante = Wannenrand, Boden 3, 51 hoch (Pi auf Bolzen 5, Mulde der Klappe darüber)
 ZE1 = ZE0 + ZE_H
 ZS = K.ZT + 22.0                       # Tüllenebene oben (OCS liegen flach), Z 131
 T_H, YT = 5.0, 27.5                    # T-Stück: Nabe 10; Y: lo braucht ≥ 27,5 (Bogen + Tülle), Mix ≤ 28
@@ -290,19 +290,21 @@ def aufsatz():
     """Elektronik-Etage, wird jetzt gedruckt und bleibt: unten Zentrierkragen in der Wannenfase, 4 x M3 x 25 von oben durch
     die angesenkten Ecksäulen in die Wannensäulen; oben 4 Dome für den Deckel (Tauschteil). Boden mit Raster 10 für
     Pi, Pico, 5-V-Wandler, Kabelschlitz zur Wanne. 12-V-Buchse in der Rückwand."""
-    p = Part('pkAufsatz', 'Elektronik-Aufsatz 67 hoch (neu, Deckel-Rahmen tauschbar)', AUFSATZ_F)
+    p = Part('pkAufsatz', 'Elektronik-Aufsatz 51 hoch (neu, Deckel-Rahmen tauschbar)', AUFSATZ_F)
     p.add(xy(rr(K.AX, K.AY, K.R_AUSSEN), ZE0, ZE1))
     p.cut(xy(rr(K.IX, K.IY, K.R_AUSSEN - K.T), ZE0 + ZE_T, ZE1 + 1))
     _kragen(p, ZE0)
     p.add(*[Cz(x, y, ZE0 + 1, ZE1, 2 * K.POST_R) for x, y in K.POST],
           *[Cz(x, y, ZE1 - DOM_T, ZE1, DOM_D) for x, y in DOM],
-          *[('cone', (x, y, ZE1 - DOM_T + 0.01), (x, y, ZE1 - DOM_T - DOM_D / 2 + 0.3), DOM_D / 2, 0.3) for x, y in DOM])   # 45° darunter
+          *[('cone', (x, y, ZE1 - DOM_T + 0.01), (x, y, ZE1 - DOM_T - DOM_D / 2 + 0.3), DOM_D / 2, 0.3) for x, y in DOM],   # 45° darunter
+          *[Cz(x, y, ZE0 + ZE_T - 0.01, ZE0 + ZE_T + BOLZEN_H, BOLZEN_D) for x, y in bolzen()])   # Pi / Pico
     p.cut(*aussen_kappen(ZE0 - K.DK_KRAGEN - 1, ZE1 + 1))
     kabel = (30.0, 8.0, 3.0, 0.0, 55.0)
     p.cut(*[Cz(x, y, ZE0 - K.DK_KRAGEN - 1, ZE0 + 12.0, K.M3) for x, y in K.POST],             # M3 x 25 in die Wannensäule
           *[Cz(x, y, ZE0 + 12.0, ZE1 + 1, 6.8) for x, y in K.POST],                           # Senkung für Kopf + Schlüssel
           *[Cz(x, y, ZE1 - DOM_T - 1, ZE1 + 1, K.M3_SELF) for x, y in DOM],                  # Deckel M3 x 10 selbstschneidend
-          *[Cz(x, y, ZE0 - 1, ZE0 + ZE_T + 1, K.M3) for x, y in boden_raster([kabel])],
+          *[Cz(x, y, ZE0 - 1, ZE0 + ZE_T + 1, K.M3) for x, y in boden_raster([kabel], bolzen())],
+          *[Cz(x, y, ZE0 + 1.0, ZE0 + ZE_T + BOLZEN_H + 1, 2.2) for x, y in bolzen()],
           xy(rr(*kabel), ZE0 - 1, ZE0 + ZE_T + 1),
           Cy(BUCHSE12[0], K.IY - 1, K.AY + 1, BUCHSE12[1], 12.0))
     return p
@@ -480,24 +482,34 @@ def t_stueck():
     return p
 
 
+BOLZEN_H, BOLZEN_D = 5.0, 6.0          # Abstandsbolzen im Aufsatzboden (M2,5 selbstschneidend), ersetzen die Wandträger
+PLATINE = {'Pi': (85.0, 70.0, 20.0),   # Hüllquader B x T x H: Raspberry Pi 4/5 mit USB-Buchsen (ohne Kühlerturm)
+           'Pico': (90.0, 64.0, 12.0)}  # BTT SKR Pico
+
+
+def _elektronik_lage():
+    """Mitte (x, y) von Pi und Pico auf dem Aufsatzboden, Lochbild 58 x 49 (wie die Development-Wand) um die Mitte."""
+    lage, x_rechts = {}, None
+    for g, x_links in (('Pi', -105.0), ('Pico', None)):
+        w, h, _ = PLATINE[g]
+        xl = x_links if x_links is not None else x_rechts + 8.0
+        cx = 10.0 * math.ceil(xl / 10.0) + w / 2
+        lage[g] = (cx, 0.0 - 5.0)
+        x_rechts = cx + w / 2
+    return lage
+
+
+def bolzen():
+    return [(cx + sx * 29.0, cy + sy * 24.5) for cx, cy in _elektronik_lage().values() for sx in (-1, 1) for sy in (-1, 1)]
+
+
 def elektronik():
-    """Pi und Pico mit ihren Trägern von der Wand flach auf den Aufsatzboden, Träger-Schrauben auf dem Raster 10."""
-    out, x_cursor = [], None
-    for g, namen, x_links in (('Pi', ['dwTraegerPi', 'dwPi'], -105.0), ('Pico', ['dwTraegerPico', 'dwPico'], None)):
-        gedreht = [drehen(DEV[n], R_HINTEN, (0, 0, 0), n) for n in namen]
-        bs = [grenzen(q) for q in gedreht]
-        lo = [min(b[0][i] for b in bs) for i in range(3)]
-        hi = [max(b[1][i] for b in bs) for i in range(3)]
-        xl = x_links if x_links is not None else x_cursor + 8.0
-        ox = 10.0 * math.ceil((xl - lo[0]) / 10.0)
-        oy = 10.0 * round((0.0 - (lo[1] + hi[1]) / 2 + 21.0) / 10.0) - 21.0
-        x_cursor = ox + hi[0]
-        for n in namen:
-            out.append(drehen(DEV[n], R_HINTEN, (ox, oy, ZE0 + ZE_T - WAND_T), 'pk' + n[2:], 'Aufsatz: %s' % DEV[n].label))
-        cx, cz = TR_POS[g]
-        for x, z in TR_MOUNT:
-            px, py = -(cx + x) + ox, cz + z + oy
-            assert abs((px - 5) / 10 - round((px - 5) / 10)) < 1e-6 and abs((py - 5) / 10 - round((py - 5) / 10)) < 1e-6, 'Träger nicht auf dem Raster'
+    """Pi und Pico flach auf 5 mm hohen Bolzen im Aufsatzboden (Platzhalter, nicht gedruckt)."""
+    out, zb = [], ZE0 + ZE_T + BOLZEN_H
+    for g, (cx, cy) in _elektronik_lage().items():
+        w, h, d = PLATINE[g]
+        out.append(Part('pk' + g, 'Aufsatz: %s (Dummy %g x %g x %g)' % ('Raspberry Pi' if g == 'Pi' else 'BTT SKR Pico', w, h, d),
+                        (0.35, 0.62, 0.45), printed=False).add(B(cx - w / 2, cx + w / 2, cy - h / 2, cy + h / 2, zb, zb + d)))
     return out
 
 

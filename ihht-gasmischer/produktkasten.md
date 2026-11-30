@@ -99,7 +99,7 @@ Kippen: Ein Druck von 5 N an der Oberkante der stehenden Klappe kippt den Kasten
 - **Scharniere** `pkScharnier1/2`: Platzhalter Rolle Ø 10 × 30, Lappen 15 ab Achse, 2 dick, bei X DX ± 50. Fester Lappen senkrecht nach unten, beweglicher waagrecht unter der Klappe; zu 90° zueinander, offen gestreckt. Nach dem Kauf `SCH_*` anpassen.
 - **Achse** Y −70,5, 5,6 unter der Oberseite. Die Klappe dreht sich in einem Kreis R 8; davor bleiben 0,8 mm zum Rahmen.
 - **Stecker** mit 90°-Winkeladaptern, die nach vorn zum Scharnier abgehen (HDMI 15, USB 12 statt 45 / 32 mit Knick). Kabel laufen am rechten Rand zur Achse und durch den Durchlass nach unten; flexibles, dünnes HDMI-Kabel nötig.
-- **Aufsatz 67 hoch** (statt 60): Muldenboden 2 mm über der Pi-Oberkante. Kasten gesamt 224,4 hoch.
+- **Aufsatz 51 hoch** (01.12. verdichtet, vorher 67): Pi und Pico sitzen auf 5 mm hohen Bolzen Ø 6, die in den Aufsatzboden gedruckt sind (Lochbild 58 × 49, M2,5 selbstschneidend), statt auf den 11 mm hohen Wandträgern. Pi-Platzhalter 85 × 70 × 20 (Pi 4/5 mit USB-Buchsen, ohne Kühlerturm; mit Kühlerturm wird es höher). Pi-Oberkante 183, Muldenboden ab 185. Kasten gesamt 208,4 hoch. Zwischen OCS-Oberkante (144,5) und Wannenrand (155) bleiben 10,5 Luft, die liegen durch die gedruckte Wanne fest.
 - Prüfung (`produktkasten_schlauch.py`): beide Schlauchvarianten, Klappe zu und offen, ohne Kollision. Die Ansicht schaltet zwischen zu und offen um; Onshape zeigt die Klappe offen (`KLAPPE_ONSHAPE`).
 
 **Annahmen:** Display-Masse 0,3 kg, Scharniermaße (Platzhalter), Steckerlängen mit Winkeladaptern.
