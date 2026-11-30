@@ -119,6 +119,28 @@ v = V('V3', 'Goldener Quader (Tandem)', 'Wie Tandem, Tiefe auf φ x Breite gestr
 tandem(v, reserve=round(PHI * PHI * H, 1) - 302.0)
 varianten.append(v)
 
+# ---------------- V4: Tandem quer (Alex 01.12.): Front an der langen Seite ----------------
+v = V('V4', 'Tandem quer (Front lang)', 'Wie Tandem, aber man sitzt vor der langen Seite: vorn OCS, Elektronik und CPAP-Ausgang unten links, '
+      'hinten die beiden QVs hintereinander mit Ablässen und Eingängen hi / lo an der Rückwand (Winkeltüllen in der Gasse). '
+      'Display längs, vorn links auf dem Deckel.', 302.0, 212.0, H)
+il, it = v.W - 2 * W_, v.D - 2 * W_                       # 297,2 lang, 207,2 tief
+for i, (x0, n) in enumerate(((0.0, 'hi'), (141.0, 'lo'))):
+    v.blk('QV %s' % n, 'qv', x0, 87.2, 0, 121, 105, 102)
+    v.blk('Splitter %s (Gasse)' % n, 'qv', x0 + 23.6, it - 15, 30, 28, 15, 63)
+    v.blk('Gasse %s (Eingangsleitung)' % n, 'zone', x0, it - 15, 0, 121, 15, 102)
+v.blk('Schlauchzone zwischen den QVs', 'zone', 121, 87.2, 0, 20, 120, 102)
+v.blk('Schlauchkanal Ablass / Zufuhr', 'zone', 0, 72.2, 0, il, 15, 102)
+v.blk('Blende CPAP Patient (vorn links unten)', 'anschluss', 5, 0, 5, 50, 35, 50)
+v.blk('OCS Mix', 'ocs', 5, 36, 0, 122, 34, 36)
+v.blk('OCS hi', 'ocs', 60, 2, 0, 122, 32, 36); v.blk('OCS lo', 'ocs', 186, 2, 0, 80, 30, 33); v.blk('T-Stück', 'ocs', 270, 2, 0, 25, 35, 27)
+v.blk('Pi (flach)', 'elektronik', 140, 0, 40, 85, 70, 25); v.blk('Pico (über dem Pi)', 'elektronik', 140, 4, 70, 90, 64, 17)
+v.blk('Step-down + Freiraum', 'strom', 5, 0, 60, 108, 39, 26); v.blk('WAGO', 'strom', 118, 0, 60, 14, 21, 17)
+v.blk('DC-Buchse innen (hinten rechts)', 'strom', 270, it - 30, 60, 18, 30, 18)
+for i, x0 in enumerate((58.0, 110.0, 196.0, 247.0)):
+    v.blk(('Ablass hi', 'Eingang hi', 'Eingang lo', 'Ablass lo')[i] + ' (Rückwand, Winkeltülle)', 'anschluss', x0, it - 15, 5, 50, 15, 50)
+v.blk('Display-Klappe + Mulde (längs, vorn links)', 'display', 2, 2, H - 2 * W_ - 21.0, 190.0, 140.0, 21.0)
+varianten.append(v)
+
 # ---------------- Prüfen, Kennzahlen, Ausgabe ----------------
 daten = []
 for v in varianten:
