@@ -50,7 +50,11 @@ H = 128.6                                  # Wanne; Rahmen 2,4 darauf -> 131
 POST_R, POST_IN = 6.5, 4.0
 POST = [(sx * (IX - POST_IN), YM + sy * (IY - POST_IN)) for sx in (-1, 1) for sy in (-1, 1)]
 NAHT_B = 9.0                               # Lasche der linken Wannenhälfte über X 0 .. 9 (Boden, Front, Rückwand)
-NAHT_SCHRAUBEN = dict(boden=(-140.0, -100.0, -60.0, -20.0, 20.0), vorn=(20.0, 60.0, 95.0), hinten=(20.0, 45.0))
+NAHT_RIPPEN = True                         # 02.12. Versuch: Rippenpaar an Front- und Rückwand über der Naht (False = Stand 71900d5)
+RIPPE_T, RIPPE_R = 8.0, 4.0                # Rippentiefe ab Lasche, Dicke der rechten Rippe (X 9..13)
+RIPPE_Z = dict(vorn=100.0, hinten=52.0)    # hinten nur bis zur Ablass-Blende
+RIPPE_BOLZEN = dict(vorn=(40.0, 78.0), hinten=(33.0,))   # M3 quer (X) von rechts in Einschmelzmutter der linken Rippe
+NAHT_SCHRAUBEN = dict(boden=(-128.0 if NAHT_RIPPEN else -140.0, -100.0, -60.0, -20.0, 20.0), vorn=(20.0, 60.0, 95.0), hinten=(20.0, 45.0))
 RAHMEN_NAHT = 60.0
 # Boden geschlossen (02.12.): kein Lochraster. Riegel unten, OCS-Träger und Bodennaht sitzen auf Domen mit Einschmelzmutter
 # (von oben eingesetzt, Sackloch), die Füße haben Taschen über den Domen (richten aus) und werden von oben verschraubt.
@@ -296,6 +300,26 @@ def wanne_haelften():
     R_.stages = [[k, list(ops)] for k, ops in voll.stages]
     R_.cut(gross(-AX - 20, 0.0))
     xn = NAHT_B / 2
+    if NAHT_RIPPEN:
+        # Rippenpaar je Wand: links auf der Lasche (X 0..9), rechts daneben an der Wand (X 9..13), quer verschraubt.
+        # Die Wandschrauben der Naht greifen von außen in Einschmelzmuttern in der linken Rippe.
+        rip_l, rip_r, l_cut, r_cut = [], [], [], []
+        for wand, yw, sy in (('vorn', Y_VI, 1), ('hinten', Y_HI, -1)):
+            yl = yw + sy * T                                   # Lasche innen
+            ye = yl + sy * RIPPE_T                             # Rippe innen
+            zt = RIPPE_Z[wand]
+            rip_l.append(B(-0.01, NAHT_B, min(yl - sy * 0.5, ye), max(yl - sy * 0.5, ye), TB, zt))
+            rip_r.append(B(NAHT_B, NAHT_B + RIPPE_R, min(yw - sy * 0.01, ye), max(yw - sy * 0.01, ye), TB - 0.5, zt))
+            ym = (yl + ye) / 2
+            for z in RIPPE_BOLZEN[wand]:
+                l_cut.append(Cx(NAHT_B - INS_T - 0.5, NAHT_B + 0.01, ym, z, INS_D))
+                r_cut.append(Cx(NAHT_B - 0.01, NAHT_B + RIPPE_R + 1, ym, z, K.M3))
+            for z in NAHT_SCHRAUBEN[wand]:
+                l_cut.append(Cy(xn, min(yl - sy * 0.01, yl + sy * (INS_T + 0.5)), max(yl - sy * 0.01, yl + sy * (INS_T + 0.5)), z, INS_D))
+        L.add(*rip_l)
+        R_.add(*rip_r)
+        L.cut(*l_cut)
+        R_.cut(*r_cut)
     # Boden: Dome in der rechten Hälfte (Einschmelzmutter), Lasche links mit Aufdickung, Tasche und Durchgang (von oben)
     L.add(*[Cz(xn, y, TB + T - 0.01, TB + DOM_H + 2.8, DOM_D + 2.0) for y in NAHT_SCHRAUBEN['boden']])
     L.cut(*[Cz(xn, y, TB - 1, TB + DOM_H + 0.2, DOM_D + DOM_TASCHE) for y in NAHT_SCHRAUBEN['boden']],

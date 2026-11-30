@@ -47,6 +47,12 @@ V0 (`teile/produktkasten.py`, [produktkasten.md](produktkasten.md)) bleibt unver
   - 2 WAGO liegen vorn in flachen Rahmen.
 - **Druck auf dem P1S (Bett 256):**
   - Die Wanne ist an X 0 geteilt. Die linke Hälfte hat eine Lasche, die 9 über die Naht greift (Boden, Front, Rückwand). Wände: M3 + Mutter. Boden: M3 von oben in Einschmelzmuttern. Druckmaße: links 160 × 212, rechts 151 × 212.
+- **Naht-Rippen (Versuch, Schalter `NAHT_RIPPEN`, Rücksprung: Tag `pk-v2-vor-nahtrippen`):** An Front- und Rückwand sitzt über der Naht ein Rippenpaar, 8 tief.
+  - Links liegt die Rippe auf der Lasche (X 0..9), rechts direkt daneben eine 4 dicke Rippe an der Wand (X 9..13). Vorn reichen sie bis Z 100, hinten bis Z 52 (darüber die Ablass-Blende).
+  - Quer verschraubt: M3 von rechts in Einschmelzmuttern der linken Rippe, vorn auf Z 40 und 78, hinten auf Z 33.
+  - Die Wandschrauben der Naht greifen von außen in Einschmelzmuttern der linken Rippe statt in Muttern.
+  - Die vorderste Bodenschraube der Naht rückt von Y −140 auf −128 (unter der Rippe ist kein Platz für den Schraubenkopf).
+  - Oben überbrückt der linke Deckel-Rahmen die Naht ohnehin (Rahmennaht bei X 60).
 - **Boden geschlossen:** kein Lochraster mehr (spart Druckzeit, steifer).
   - Riegel unten (8 je QV), OCS-Träger (4) und Bodennaht (5) sitzen auf Domen Ø 8,6 × 3 mit Einschmelzmutter M3 × 4. Sackloch, unten bleiben 1,4 Boden.
   - Die Füße haben Taschen über den Domen (richten die Teile aus) und werden von oben verschraubt. Riegelfuß 6 statt 5, Trägerfuß 6 statt 4.
@@ -82,3 +88,4 @@ Stand 02.12.: beide Varianten ohne Fehler. Bei 8/14 kommen dieselben Hinweise �
 | 02.12.2026 | Sync nach Onshape. | Die lo-Querleitung kam als 49 Einzelstücke an (BOOLEAN_INVALID beim Vereinigen aller Zylinder auf einmal). Schrittweise vereinigt klappt es, daher bekommt jeder Schlauchzylinder in V2 eine eigene Stufe. |
 | 02.12.2026 | Schrittweise Vereinigung reichte nicht (Abbruch jetzt bei Stufe 13). | Die schrägen 3D-Bögen der lo-Leitung sind das Problem. Neu: steigt bei Y 44 auf Z 117, quer über die Ablass-Blende, rechts senkrecht runter. Nur Bögen in Achsebenen wie bei den anderen Schläuchen, Länge 362 mm (8/14). Prüfung fehlerfrei. |
 | 02.12.2026 | Alex: Boden ohne Löcher. Lochraster raus, Dome mit Einschmelzmuttern für Riegel unten, Träger und Bodennaht, Füße mit Taschen, Schrauben von oben. | Prüfung beider Varianten fehlerfrei. Ansicht 3,3 statt 5,8 MB (das Raster waren rund 400 Löcher). |
+| 02.12.2026 | Naht-Rippen als Versuch (Stand davor: Tag `pk-v2-vor-nahtrippen`, Commit 71900d5). Rippenpaar vorn bis Z 100 und hinten bis Z 52, quer M3 in Einschmelzmuttern. | Prüfung beider Varianten fehlerfrei. Ob die Naht damit steif genug ist, zeigt erst der Druck. |
