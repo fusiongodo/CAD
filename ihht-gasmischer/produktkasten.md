@@ -3,7 +3,8 @@
 Kompakter Kasten mit denselben Bauteilen wie die Development-Wand: 2 Quetschventile mit M8-Kern (je 90 × 121 × 99 inkl. NEMA, `quelle/ihht/qv2.py`), OCS hi / lo / Mix, T-Stück, Raspberry Pi, SKR Pico, Netzteil. Schläuche innen 6 × 12 oder 8 × 14 (Parameter, siehe Schlauchkonzept).
 
 - **Vorlage:** ihht-pi `CAD/produktkasten-skizzen/produkt_kasten_3d.html` (zwei Etagen: unten die QV, darüber OCS, Pi, Pico)
-- **Quelle:** `quelle/ihht/kasten.py` (alle Maße und Teile). Noch kein Onshape-Modul.
+- **Quelle:** `quelle/ihht/kasten.py` (alle Maße und V1-Druckteile), `quelle/ihht/schlauch.py` (Schlauchparameter, Formstücke), `quelle/teile/produktkasten.py` (ganzer Kasten als Builder-Teile)
+- **Onshape:** Dokument claude_chassis, Feature Studio + Part Studio „Produktkasten (Konzept, Schlauch 6x12 / 8x14)“ (`produktkasten.fs`, über `build.py` + `ihhtSync`). Ein Feature mit dem ganzen Kasten (84 Teile bei 8 × 14, 80 bei 6 × 12), Parameter „Schlauch innen“ im Feature-Dialog. Neu rechnen dauert in Onshape gut eine Minute
 - **Wanne:** `quelle/produktkasten_3mf.py` → `druck/produktkasten_v1.3mf`
 - **Innenteile:** `quelle/produktkasten_innen_3mf.py` → `druck/produktkasten_innen_{1_deckel,2_zwischenboden,3_boecke_konsolen,4_blenden,5_deckel_blenden_konsolen}.3mf`,
   (30.11.: `_5` = Deckel + Blenden + Konsolen auf einer Platte für die 300-g-Restspule, Deckel und Konsolen mit eigenen Objekteinstellungen; Böcke und Zwischenboden warten auf NEMA-Maße und Schlauchführung)
