@@ -52,6 +52,14 @@ POST = [(sx * (IX - POST_IN), YM + sy * (IY - POST_IN)) for sx in (-1, 1) for sy
 NAHT_B = 9.0                               # Lasche der linken Wannenhälfte über X 0 .. 9 (Boden, Front, Rückwand)
 NAHT_SCHRAUBEN = dict(boden=(-140.0, -100.0, -60.0, -20.0, 20.0), vorn=(20.0, 60.0, 95.0), hinten=(20.0, 45.0))
 RAHMEN_NAHT = 60.0
+# Boden geschlossen (02.12.): kein Lochraster. Riegel unten, OCS-Träger und Bodennaht sitzen auf Domen mit Einschmelzmutter
+# (von oben eingesetzt, Sackloch), die Füße haben Taschen über den Domen (richten aus) und werden von oben verschraubt.
+DOM_D, DOM_H, DOM_TASCHE = 8.6, 3.0, 0.6      # Dom Ø x Höhe auf dem Boden, Tasche im Fuß Ø + 0,6 / Höhe + 0,2
+INS_D, INS_T = 4.0, 4.0                       # Einschmelzmutter M3 x 4 (kurz): Bohrung Ø 4,0, Tiefe 4 -> Boden darunter 1,4
+FUSS_PLUS = 1.0                               # Riegelfuß 5 -> 6, über der Tasche bleiben 2,8
+TR_FUSS_T = 6.0                               # Trägerfuß 4 -> 6
+TR_DOM = [(x, -72.0) for x in (-105.0, -55.0, 25.0, 65.0)]
+RIEGEL_DOM = [(s * S.QX + dx, S.WY - dy) for s in (-1, 1) for dx in (-35.0, -15.0, 15.0, 35.0) for dy in (5.0, 25.0)]
 
 # ======================= Anschlüsse =======================
 BL_Y_HI = Y_HA - K.BL_STECK_T              # Zapfen-Innenseite hinten (Tüllenwurzel)
@@ -192,16 +200,17 @@ OCS_WURZEL_Z = max(float(v[1][2]) for v in LAGE.values())
 
 
 def traeger():
-    """Träger für OCS hi + lo: Platte 3 dick hinter den OCS, Fuß nach hinten auf dem Bodenraster (M3 von unten),
+    """Träger für OCS hi + lo: Platte 3 dick hinter den OCS, Fuß nach hinten auf 4 Bodendomen (M3 von oben),
     2 Rippen, 2 Arme nach vorn unter den Sammler (Druck: Fuß aufs Bett)."""
     x0, x1 = -128.0, 84.0
     p = Part('p2Traeger', 'OCS-Träger hi + lo mit Armen für den Sammler (neu)', K.HELL)
     p.add(B(x0, x1, Y_TR, Y_TR + 3.0, TB, SA_Z0),
-          B(x0, x1, Y_TR + 2.99, Y_TR + 12.0, TB, TB + 4.0),
+          B(x0, x1, Y_TR + 2.99, Y_TR + 12.0, TB, TB + TR_FUSS_T),
           *[yz([(Y_TR + 2.99, TB + 3.99), (Y_TR + 12.0, TB + 3.99), (Y_TR + 2.99, 30.0)], x - 2.0, x + 2.0) for x in (-90.0, -40.0, 40.0)],
           *[B(x - 5.0, x + 5.0, SA_Y - SA_H, Y_TR + 0.01, SA_Z0 - 6.0, SA_Z0) for x in TR_ARME])
     cut = [B(-3.5, NAHT_B + 0.5, Y_TR - 1.0, Y_TR + 13.0, TB - 1, TB + T + 0.4)]          # Nahtlasche der Wanne
-    cut += [Cz(x, -75.0, TB - 1, TB + 5, K.M3_SELF) for x in (-105.0, -55.0, 25.0, 65.0)]
+    cut += [Cz(x, y, TB - 1, TB + DOM_H + 0.2, DOM_D + DOM_TASCHE) for x, y in TR_DOM]            # Tasche über dem Dom
+    cut += [Cz(x, y, TB - 1, TB + TR_FUSS_T + 1, K.M3) for x, y in TR_DOM]                         # M3 von oben
     for key in ('Hi', 'Lo'):
         cut += [Cy(x, Y_TR - 1, Y_TR + 4, z, K.M3) for x, _, z in OCS_SCHRAUBEN[key]]
     cut += [Cz(x, SA_Y, SA_Z0 - 7, SA_Z0 + 1, K.M3_SELF) for x in TR_ARME]
@@ -247,7 +256,8 @@ def _wanne_voll():
     p = Part('tmp', 'tmp', K.BEIGE)
     p.add(xy(rr(AX, AY, R_A, 0.0, YM), 0, H))
     p.cut(xy(rr(IX, IY, R_A - T, 0.0, YM), TB, H + 1))
-    p.add(*[Cz(x, y, TB - 0.5, H, 2 * POST_R) for x, y in POST],
+    p.add(*[Cz(x, y, TB - 0.5, TB + DOM_H, DOM_D) for x, y in RIEGEL_DOM + TR_DOM + [(NAHT_B / 2, y) for y in NAHT_SCHRAUBEN['boden']]],
+          *[Cz(x, y, TB - 0.5, H, 2 * POST_R) for x, y in POST],
           *[Cx(s * (IX + 0.5), s * (IX - BOLZEN_H), y, z, BOLZEN_D) for s, y, z in _platine_bolzen()])
     # Step-down: 2 Füße an den Enden, 2 Führungsleisten für die Platinenkanten
     x0, y0, z0 = SD
@@ -261,10 +271,7 @@ def _wanne_voll():
     p.cut(*aussen_kappen(-1, H + 1))
     loch = [Cz(x, y, H - K.DECKEL_T, H + 1, K.DECKEL_D) for x, y in POST]
     loch += [Cx(s * (IX - BOLZEN_H - 1), s * (IX - 1.0), y, z, 2.2) for s, y, z in _platine_bolzen()]
-    nah = lambda x, y, r: any(math.hypot(x - px, y - py) < r for px, py in POST)
-    ys = [5.0 + 10.0 * k for k in range(-16, 6) if Y_VI + 3 < 5.0 + 10.0 * k < Y_HI - 3]
-    loch += [Cz(x, y, -1, TB + 1, K.M3) for x in [5.0 + 10.0 * k for k in range(-15, 15)] for y in ys
-             if not nah(x, y, POST_R + 2.5) and not -1.0 < x < NAHT_B + 3.0]
+    loch += [Cz(x, y, TB + DOM_H - INS_T, TB + DOM_H + 1, INS_D) for x, y in RIEGEL_DOM + TR_DOM]     # Boden bleibt geschlossen
     for wand, name, u, z in PORTS:
         loch += _blende_fenster(wand, u, z, NAHT_B if abs(u) < 20 else 0.0)
     loch.append(Cy(DC[0], Y_HI - 1, Y_HA + 1, DC[1], DC_LOCH))
@@ -289,8 +296,12 @@ def wanne_haelften():
     R_.stages = [[k, list(ops)] for k, ops in voll.stages]
     R_.cut(gross(-AX - 20, 0.0))
     xn = NAHT_B / 2
-    naht = [Cz(xn, y, -1, TB + T + 1, K.M3) for y in NAHT_SCHRAUBEN['boden']]
-    naht += [wand_y('vorn', xn, z, K.M3, lasche=T) for z in NAHT_SCHRAUBEN['vorn']]
+    # Boden: Dome in der rechten Hälfte (Einschmelzmutter), Lasche links mit Aufdickung, Tasche und Durchgang (von oben)
+    L.add(*[Cz(xn, y, TB + T - 0.01, TB + DOM_H + 2.8, DOM_D + 2.0) for y in NAHT_SCHRAUBEN['boden']])
+    L.cut(*[Cz(xn, y, TB - 1, TB + DOM_H + 0.2, DOM_D + DOM_TASCHE) for y in NAHT_SCHRAUBEN['boden']],
+          *[Cz(xn, y, TB - 1, TB + DOM_H + 4, K.M3) for y in NAHT_SCHRAUBEN['boden']])
+    R_.cut(*[Cz(xn, y, TB + DOM_H - INS_T, TB + DOM_H + 1, INS_D) for y in NAHT_SCHRAUBEN['boden']])
+    naht = [wand_y('vorn', xn, z, K.M3, lasche=T) for z in NAHT_SCHRAUBEN['vorn']]
     naht += [wand_y('hinten', xn, z, K.M3, lasche=T) for z in NAHT_SCHRAUBEN['hinten']]
     naht += _blende_fenster('hinten', 0.0, ABL_Z, T)
     for q in (L, R_):
@@ -438,6 +449,17 @@ def strom():
 
 
 # ======================= QVs, Riegel, Formstücke =======================
+def riegel_unten(s):
+    """Wie V0, Fuß 1 dicker, mit Taschen über den Bodendomen, M3 von oben (vor dem QV montieren)."""
+    c, n = s * S.QX, 'L' if s < 0 else 'R'
+    p = _kopie(V0.riegel(s, False), 'p2RiegelU%s' % n, 'Riegel unten %s (Fuß auf 8 Bodendomen, M3 von oben)' % n)
+    p.add(B(c - K.BOCK_HX, c + K.BOCK_HX, S.WY - K.FUSS_L, S.WY + 0.01, TB + K.FUSS_T - 0.01, TB + K.FUSS_T + FUSS_PLUS))
+    pk = [(x, y) for x, y in RIEGEL_DOM if abs(x - c) < 60]
+    p.cut(*[Cz(x, y, TB - 1, TB + DOM_H + 0.2, DOM_D + DOM_TASCHE) for x, y in pk],
+          *[Cz(x, y, TB - 1, TB + K.FUSS_T + FUSS_PLUS + 1, K.M3) for x, y in pk])
+    return p
+
+
 def riegel_oben(s):
     """Wie V0 (Z 84 .. 106), aber ohne Flansch und Bodenschrauben: hält über die 2 oberen Amboss-Schrauben am QV."""
     c, n = s * S.QX, 'L' if s < 0 else 'R'
@@ -475,7 +497,7 @@ def qv_teile():
     for s, n in ((-1, 'L'), (1, 'R')):
         for q in qv2.teile('qv%s_' % n, s * S.QX, S.QZ, printed=False):
             out.append(_gruppe(drehen(q, I3, (0, S.WY, 0), 'p2QV%s%s' % (n, q.name.split('_', 1)[1]), 'QV %s: %s' % (n, q.label)), 'qv' + n))
-        out.append(_gruppe(_kopie(V0.riegel(s, False), 'p2RiegelU%s' % n), 'riegelU' + n))
+        out.append(_gruppe(riegel_unten(s), 'riegelU' + n))
         out.append(_gruppe(riegel_oben(s), 'riegelO' + n))
     return out
 

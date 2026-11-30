@@ -46,7 +46,11 @@ V0 (`teile/produktkasten.py`, [produktkasten.md](produktkasten.md)) bleibt unver
   - Step-down steht vorn rechts (USB oben) zwischen zwei Leisten.
   - 2 WAGO liegen vorn in flachen Rahmen.
 - **Druck auf dem P1S (Bett 256):**
-  - Die Wanne ist an X 0 geteilt. Die linke Hälfte hat eine Lasche, die 9 über die Naht greift (Boden, Front, Rückwand), mit M3 + Mutter. Druckmaße: links 160 × 212, rechts 151 × 212.
+  - Die Wanne ist an X 0 geteilt. Die linke Hälfte hat eine Lasche, die 9 über die Naht greift (Boden, Front, Rückwand). Wände: M3 + Mutter. Boden: M3 von oben in Einschmelzmuttern. Druckmaße: links 160 × 212, rechts 151 × 212.
+- **Boden geschlossen:** kein Lochraster mehr (spart Druckzeit, steifer).
+  - Riegel unten (8 je QV), OCS-Träger (4) und Bodennaht (5) sitzen auf Domen Ø 8,6 × 3 mit Einschmelzmutter M3 × 4. Sackloch, unten bleiben 1,4 Boden.
+  - Die Füße haben Taschen über den Domen (richten die Teile aus) und werden von oben verschraubt. Riegelfuß 6 statt 5, Trägerfuß 6 statt 4.
+  - Montage: Riegel unten zuerst auf den Boden schrauben, dann die QVs an die Riegel.
   - Der Rahmen ist an X 60 geteilt. Der linke Teil trägt die Mulde und hat eine Lasche unter dem rechten Teil (3 × M3 selbstschneidend). Druckmaße: 223 und 91.
 
 ## Prüfung
@@ -77,3 +81,4 @@ Stand 02.12.: beide Varianten ohne Fehler. Bei 8/14 kommen dieselben Hinweise �
 | 02.12.2026 | Alex' Wunsch: Eingänge hi + lo dicht beieinander links unten, Strom ganz links unten darunter, Ablass bleibt in der Mitte. Doppelblende Eingang (X −101,5, Z 48), DC darunter, lo als Querleitung über den Motoren (Y 26, Z 100). | Zuerst stand die hi-Tüllenwurzel neben dem Wandfenster, und der lo-Winkelblock ragte in die Wand. hi sitzt jetzt 7,5 links der Blendenmitte, der Steg zur Blende liegt nur im Fenster. Danach beide Varianten fehlerfrei. lo-Leitung 304 mm (8/14). |
 | 02.12.2026 | Sync nach Onshape. | Die lo-Querleitung kam als 49 Einzelstücke an (BOOLEAN_INVALID beim Vereinigen aller Zylinder auf einmal). Schrittweise vereinigt klappt es, daher bekommt jeder Schlauchzylinder in V2 eine eigene Stufe. |
 | 02.12.2026 | Schrittweise Vereinigung reichte nicht (Abbruch jetzt bei Stufe 13). | Die schrägen 3D-Bögen der lo-Leitung sind das Problem. Neu: steigt bei Y 44 auf Z 117, quer über die Ablass-Blende, rechts senkrecht runter. Nur Bögen in Achsebenen wie bei den anderen Schläuchen, Länge 362 mm (8/14). Prüfung fehlerfrei. |
+| 02.12.2026 | Alex: Boden ohne Löcher. Lochraster raus, Dome mit Einschmelzmuttern für Riegel unten, Träger und Bodennaht, Füße mit Taschen, Schrauben von oben. | Prüfung beider Varianten fehlerfrei. Ansicht 3,3 statt 5,8 MB (das Raster waren rund 400 Löcher). |
