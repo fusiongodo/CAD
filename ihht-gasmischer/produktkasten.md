@@ -9,7 +9,7 @@ Kompakter Kasten mit denselben Bauteilen wie die Development-Wand: 2 Quetschvent
   (30.11.: `_5` = Deckel + Blenden + Konsolen auf einer Platte für die 300-g-Restspule, Deckel und Konsolen mit eigenen Objekteinstellungen; Böcke und Zwischenboden warten auf NEMA-Maße und Schlauchführung)
   prüft dabei den ganzen Zusammenbau (echte QV-Teile aus `ihht/qv2.py`, OCS-Halter und Pi-/Pico-Träger der Development-Wand) auf Kollisionen
   und ob jede Halterschraube ein Rasterloch trifft.
-- **Ansicht zum Drehen:** `ansicht/produktkasten.html`
+- **Ansicht zum Drehen:** `ansicht/produktkasten.html`, Schlauchkonzept: `ansicht/produktkasten_schlauch.html`
 
 ## Versionen
 
@@ -41,10 +41,31 @@ Höchster Punkt Pi-Dummy Z 150 (Deckel 155).
 4. Blenden von außen: Zapfen ins Fenster, 4 × M3 × 10 + Mutter innen.
 5. Deckel: 4 × M3 × 16 in die Ecksäulen. Unter den Boden Gummifüße ≥ 4 mm.
 
+## Schlauchkonzept 6 × 12 / 8 × 14 (30.11.2026)
+
+`quelle/produktkasten_schlauch.py` → `ansicht/produktkasten_schlauch.html` (Umschalter 6×12 / 8×14). Ein Konzept, noch keine Druckdatei.
+Die V1-Wanne bleibt, wie sie gedruckt ist. Das Skript prüft je Variante Bogenradius (R = 2 × Außen-Ø) und Kollisionen; beide Varianten sind sauber.
+
+| | 6 × 12 | 8 × 14 |
+|---|---|---|
+| Unten (QV, Eingang, Ablass, Steigleitung) | 6/12, R 24 | 8/14, R 28 |
+| Oben (OCS, T, Mix, Patient) | 6/12 | 6/12, weil die OCS-Tüllen 6 mm haben. Je Steigleitung ein Reduzierstück 8 → 6 unter dem Zwischenboden (Z 84–90) |
+| Hinweis | – | Tüllen an den QV-Enden (Ø 10) ragen 11 mm in den Amboss-Einlauf (Fläche dort 24,5 statt 28,5): Einlauf kürzen oder kürzere Tüllen |
+
+Befund: In der V1-Belegung geht es nicht. Am QV-Außenende bleiben 18 mm bis zur Wand, und Bock und QV-Rahmenplatte sperren den Weg nach hinten. Deshalb ändert das Konzept:
+- **QVs auf X ±60** (statt ±65). Außen bleibt eine Gasse X ±105,5…119,5 (Eingangsleitung), innen ein Kanal |X| < 14,5 (Ablass).
+- **Bock → 2 Riegel je QV:** unten mit Fuß (Z bis 40, Rippen hinten), oben unter dem Zwischenboden (ab Z 84, Flansch). Dazwischen bleibt es frei.
+- **Gasweg je Seite:** Eingang hinten → Winkeltülle an der Blende → hinten quer → Gasse nach vorn → **Splitter** am QV-Außenende → beide QV-Schläuche → am Innenende oben **Ablass-Winkel** → Kanal nach hinten → Ablass-Blende, unten **Zufuhr-Winkel** → Steigleitung vorn in der Mitte (X ±7,5 / Y −57) durch den Zwischenboden → OCS.
+- **Obere Etage:** OCS hi und lo um 180° gedreht (Einlass vorn, Y −52,5, Schrauben auf dem Raster), T-Stück mit Nabe 10 bei (−1 / 27,5), Mix quer hinten (Einlass X −1, Auslass X 81), Patientenschlauch nach vorn zur Blende (85 / 120).
+- **Elektronik-Aufsatz 47 hoch** zwischen Wanne und Deckel, eigener Boden mit Raster 10, Kabelschlitz. Pi und Pico passen oben neben den OCS nicht mehr hin. Deckel und Aufsatz mit 4 × M3 × 60 in die Ecksäulen.
+- **Konsolen:** links und rechts bei Y 5 / 45 (statt ±45), vorn und hinten bei X 5. **Zwischenboden:** Durchlass für die Steigleitungen (32 × 17) statt 50 × 24, Ablass-Schlitze hinten bei X ±85.
+- **Blenden:** Eingänge innen mit Winkeltülle, Ablass innen 6/12 bzw. 8/14, Patient innen 6/12.
+- **Neue Formstücke:** 2 Splitter, 2 Ablass-Winkel, 2 Zufuhr-Winkel, 1 T-Stück, bei 8/14 dazu 2 Reduzierstücke. Bisher sind das volle Konzeptkörper ohne Kanäle.
+
+Betroffen (noch nicht gedruckt, Platte 5 vorerst nicht drucken): Böcke, Konsolen, Zwischenboden, Blenden, Deckel (nur wenn der Aufsatz kommt).
+
 ## Offen
 
 - Maße der neuen, größeren NEMAs (Alex gibt sie nach). Der Dummy in `qv2.py` ist noch 40 lang; Tiefe innen 160 lässt hinter dem QV etwa 40 Reserve.
-- Schlauchführung 8/14 im Kasten ist nicht modelliert, nur die Durchlässe. Knapp: Zwischen QV-Ende und Seitenwand sind außen 20 mm frei, innen zwischen den Ventilen 59 mm.
-  Ein 90°-Bogen 8/14 braucht etwa 35 mm. Splitter für 8/14 gibt es noch nicht.
-- OCS-Tüllen sind für 6/12 (Hals Ø 5,5). Für 8/14 braucht es Übergänge.
+- Schlauchvariante festlegen (6 × 12 oder 8 × 14), dann Riegel, Formstücke, Zwischenboden, Aufsatz und Blenden druckfertig machen (Konzept oben).
 - Gummifüße ≥ 4 mm, weil die Schraubenköpfe unten liegen.
