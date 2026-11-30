@@ -21,11 +21,13 @@ V0 (`teile/produktkasten.py`, [produktkasten.md](produktkasten.md)) bleibt unver
 - **QVs:** Lage wie in V0, aber direkt vor der Rückwand (Motor bis Y 48, Rückwand innen Y 56).
   - Riegel unten wie V0.
   - Riegel oben ohne Flansch: Er hält über die zwei oberen Amboss-Schrauben am QV, weil es keinen Zwischenboden mehr gibt.
-- **Anschlüsse hinten ohne Querleitungen:**
-  - Eingang hi (O2) bei X −112,5 und Eingang lo (CPAP) bei X +112,5, je auf Z 60. Die Leitungen laufen gerade durch die Außengassen.
+- **Anschlüsse hinten, alle links unten zusammen:**
+  - Eingänge hi (O2) und lo (CPAP 22) in einer Doppelblende bei X −101,5, Z 48. Die Tüllen sitzen 20 auseinander, hi bei X −109 und lo bei X −89.
+  - DC-Buchse direkt darunter (X −101,5, Z 14).
+  - hi läuft fast gerade durch die linke Gasse nach vorn.
+  - lo hat an der Blende eine Winkeltülle nach oben. Die Leitung steigt auf Z 100, läuft quer hinter den QVs über den Motoren (Y 26, zwischen Getriebeplatte und Ablass-Blende) und schräg hinunter in die rechte Gasse.
   - Ablass hi + lo in einer Doppelblende (X ±7,5, Z 75), gerade durch den Mittelkanal.
-  - DC-Buchse hinten rechts (X 120, Z 100).
-  - Wegen dieser Anordnung rücken die QVs um 30 nach hinten, und vorn entsteht ein Streifen von 78 Tiefe.
+  - Weil keine Querleitung vor den QVs liegt, sitzen die QVs direkt an der Rückwand, und vorn bleibt ein Streifen von 78 Tiefe.
 - **Vorn (Streifen 78 tief):** Alle drei OCS stehen hochkant, Tüllen oben.
   - Mix ist an die Frontwand geschraubt.
   - hi und lo stehen auf einem Träger dahinter (Platte, Fuß aufs Bodenraster, Rippen).
@@ -55,7 +57,7 @@ V0 (`teile/produktkasten.py`, [produktkasten.md](produktkasten.md)) bleibt unver
 - Kollisionen zwischen Baugruppen, mit Klappe zu und offen
 - Netze dicht
 
-Stand 01.12.: beide Varianten ohne Fehler. Bei 8/14 kommen dieselben Hinweise „Tülle im Amboss-Einlauf“ wie in V0.
+Stand 02.12.: beide Varianten ohne Fehler. Bei 8/14 kommen dieselben Hinweise „Tülle im Amboss-Einlauf“ wie in V0.
 
 ## Offen
 
@@ -72,3 +74,4 @@ Stand 01.12.: beide Varianten ohne Fehler. Bei 8/14 kommen dieselben Hinweise �
 | 01.12.2026 | Eingänge durch die Außengassen, Ablässe durch den Mittelkanal, QVs an die Rückwand. | Vorn 78 mm. OCS hochkant (Tüllen oben), Sammler statt T-Stück, Zufuhr-Winkel mit Reduzierung. Prüfung beider Varianten ohne Fehler. |
 | 01.12.2026 | Erste Fassung: Sammler auf Z 52, DC-Buchse X 134. | Schläuche zum Sammler zu kurz (unter 20), DC-Freiraum in der Ecksäule. Sammler auf Z 56, Buchse auf X 120. Danach fehlerfrei. |
 | 01.12.2026 | In Onshape angelegt. | Wannen- und Rahmen-Lasche berührten ihr Teil nur flächig und wurden eigene Körper (Warnung). Laschen 3 mm ins Teil eingebunden, die Front-Lasche hängt über die Bodenlasche (sonst Kollision mit dem Mix-Halter). Prüfung fehlerfrei. |
+| 02.12.2026 | Alex' Wunsch: Eingänge hi + lo dicht beieinander links unten, Strom ganz links unten darunter, Ablass bleibt in der Mitte. Doppelblende Eingang (X −101,5, Z 48), DC darunter, lo als Querleitung über den Motoren (Y 26, Z 100). | Zuerst stand die hi-Tüllenwurzel neben dem Wandfenster, und der lo-Winkelblock ragte in die Wand. hi sitzt jetzt 7,5 links der Blendenmitte, der Steg zur Blende liegt nur im Fenster. Danach beide Varianten fehlerfrei. lo-Leitung 304 mm (8/14). |

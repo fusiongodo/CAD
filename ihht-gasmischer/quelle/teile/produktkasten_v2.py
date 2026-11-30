@@ -3,15 +3,16 @@
 #   V0 (teile/produktkasten.py) bleibt unverändert; Maße, Riegel, QVs, Formstücke und OCS-Dummies werden von dort gelesen.
 #
 #   - QVs wie V0 (X ±60, Achse Y, Koordinaten gleich), aber direkt vor der Rückwand (Motor bis Y 48, Wand innen Y 56).
-#   - Anschlüsse hinten ohne Querleitungen: Eingang hi / lo gerade durch die Außengassen (X ±112,5, Z 60), Ablass hi + lo
-#     gerade durch den Mittelkanal (X ±7,5, Z 75) in eine Doppelblende. Dadurch bleibt vorn ein Streifen 78 tief.
+#   - Anschlüsse hinten: Eingänge hi + lo in einer Doppelblende links unten (X -101,5, Z 48), DC-Buchse darunter. hi fast gerade
+#     durch die linke Gasse, lo hoch und quer hinter den QVs über den Motoren (Y 26, Z 100) in die rechte Gasse. Ablass
+#     hi + lo gerade durch den Mittelkanal (X ±7,5, Z 75) in eine Doppelblende. Vorn bleibt ein Streifen 78 tief.
 #   - Vorn die OCS hochkant (Tüllen oben): Mix an der Frontwand, hi + lo auf einem Träger dahinter. Ein Sammler am Träger
 #     ersetzt T-Stück und Schläuche: drei Tüllen nach unten, senkrecht über hi-Auslass, lo-Auslass und Mix-Einlass.
 #   - Zufuhr-Winkel mit Reduzierung (OCS-Seite immer 6/12): Steigleitung über die Tüllenebene, schräg nach vorn, senkrecht
 #     in den OCS-Einlass. Patient: Mix-Auslass hoch, über die OCS nach links, runter in die Winkeltülle der CPAP-Blende
 #     vorn links unten.
 #   - Display-Klappe vorn links (lange Seite an der Vorderkante), Pi rechts und Pico links stehend an den Seitenwänden,
-#     Step-down vorn rechts, DC-Buchse hinten rechts.
+#     Step-down vorn rechts, DC-Buchse hinten links unten unter den Eingängen.
 #   - Bambu P1S (256): Wanne in 2 Hälften (Naht X 0, Lasche der linken Hälfte überlappt 9), Rahmen in 2 Teilen (Naht X 60).
 #   Ansicht und Prüfung (beide Schlauchvarianten): produktkasten_v2_schlauch.py. Doku: produktkasten_v2.md.
 # Nur numpy (läuft auch im System-Python von build.py).
@@ -50,9 +51,16 @@ BL_Y_VO = Y_VA + K.BL_STECK_T
 EIN_X, EIN_Z, ABL_X, ABL_Z = S.X_GASSE, S.Z_GASSE, S.X_KANAL, S.Z_KANAL
 PAT_X, PAT_Z = -118.0, 30.0                # CPAP-Ausgang vorn links unten (Blende 50 bleibt in der Fläche)
 PAT_WY, PAT_WZ = -142.0, 42.0              # Winkeltülle nach oben: Achse Y, Wurzel Z
-PORTS = [('hinten', 'Eingang hi (O2)', -EIN_X, EIN_Z), ('hinten', 'Ablass hi + lo', 0.0, ABL_Z),
-         ('hinten', 'Eingang lo (CPAP)', EIN_X, EIN_Z), ('vorn', 'Ausgang Patient', PAT_X, PAT_Z)]
-DC = (120.0, 100.0)                        # DC-Buchse hinten rechts (x, z), frei von Ecksäule und Eingangsleitung
+# Eingänge hi + lo (02.12.): eine Doppelblende hinten links unten, DC-Buchse direkt darunter. hi sitzt außen auf der
+# Gassenachse (gerade nach vorn), lo innen daneben mit Winkeltülle nach oben -> Querleitung hinter den QVs über den Motoren.
+EIN_U, EIN_BZ = -101.5, 48.0               # Blendenmitte X, Z
+HI_X, LO_X = EIN_U - 7.5, EIN_U + 12.5     # Abstand 20 (CPAP-Muffe Ø ~30 neben O2-Schlauch). hi -109: Tüllenwurzel (r 7,3)
+                                           # im Wandfenster (±15), danach versetzt auf die Gasse -112,5. lo -89: NEMA ab -81,2
+LO_WY, LO_WZ = 44.0, EIN_BZ + 8.0          # Winkeltülle lo nach oben: Achse Y, Wurzel Z
+Y_QUER, Z_QUER = 26.0, 100.0               # Querleitung lo: hinter Getriebeplatte (Y 8), vor Ablass-Blende (Y 42), über Hohlrad
+PORTS = [('hinten', 'Eingang hi + lo', EIN_U, EIN_BZ), ('hinten', 'Ablass hi + lo', 0.0, ABL_Z),
+         ('vorn', 'Ausgang Patient', PAT_X, PAT_Z)]
+DC = (EIN_U, 14.0)                         # DC-Buchse hinten links ganz unten, unter den Eingängen
 
 # ======================= Innenleben vorn =======================
 Y_TR = -79.5                               # Träger für OCS hi + lo: Vorderseite
@@ -396,7 +404,7 @@ def elektronik():
 
 
 def strom():
-    """Step-down stehend vorn rechts (USB oben), DC-Buchse hinten rechts, 2 WAGO vorn, je mit Freiraum."""
+    """Step-down stehend vorn rechts (USB oben), DC-Buchse hinten links unten, 2 WAGO vorn, je mit Freiraum."""
     x0, y0, z0 = SD
     w = Part('p2Wandler5V', 'Step-down 12 V -> 5 V stehend (%g x %g x %g)' % (STEPDOWN_L, STEPDOWN_W, STEPDOWN_H), (0.2, 0.4, 0.2), printed=False)
     w.add(B(x0, x0 + STEPDOWN_H, y0, y0 + STEPDOWN_W, z0, z0 + STEPDOWN_L))
@@ -466,13 +474,15 @@ def qv_teile():
 
 # ======================= Blenden =======================
 def _blende(name, label, wand, u, z, aussen, innen, xs=(0.0,)):
-    """Wie V0, mehrere Tüllen nebeneinander möglich (xs). innen False: keine Innentülle (Winkel kommt dazu)."""
+    """Wie V0, mehrere Tüllen nebeneinander möglich (xs, lokal). aussen / innen je Tülle als Liste oder für alle gleich.
+    innen False: keine Innentülle (Winkel kommt dazu)."""
     p = Part(name, label, K.GRUEN)
     p.add(xz(rr(K.BL_A / 2, K.BL_A / 2, K.BL_R), -K.BL_T, 0.0), xz(rr(K.BL_STECK / 2, K.BL_STECK / 2, K.FENSTER_R - 0.3), -0.01, K.BL_STECK_T))
-    ta = anschluss(aussen)
-    ba = ta.bohr if hasattr(ta, 'bohr') else 2 * ta.r_innen
+    je = lambda w: list(w) if isinstance(w, (list, tuple)) else [w] * len(xs)
     cut = []
-    for x in xs:
+    for x, aussen, innen in zip(xs, je(aussen), je(innen)):
+        ta = anschluss(aussen)
+        ba = ta.bohr if hasattr(ta, 'bohr') else 2 * ta.r_innen
         p.add(*ta.koerper(x, 0.0, -K.BL_T, -1))
         if innen:
             ti = anschluss(innen)
@@ -496,9 +506,14 @@ def blenden(v):
     for wand, name, u, z in PORTS:
         tag = S._tag(v)
         if name.startswith('Eingang'):
-            n = 'Hi' if u < 0 else 'Lo'
-            p = _blende('p2BlendeEingang%s%s' % (n, tag), 'Blende %s (innen %s)' % (name, v['name']), wand, u, z,
-                        'o2' if u < 0 else 'cpap_pi', v['typ'])
+            # hinten gespiegelt: lokal x = u - X global
+            p = _blende('p2BlendeEingang%s' % tag, 'Doppelblende Eingang hi (O2) + lo (CPAP 22), innen %s, lo als Winkeltülle nach oben' % v['name'],
+                        wand, u, z, ('o2', 'cpap_pi'), (v['typ'], False), xs=(u - HI_X, u - LO_X))
+            h = v['od'] / 2
+            fx = EIN_U + K.FENSTER / 2 - 0.5                     # Steg zur Blende nur im Wandfenster
+            p.add(S.kasten_box((LO_X - h, LO_WY - h, z - h), (LO_X + h, Y_HI - 0.3, LO_WZ)),
+                  S.kasten_box((LO_X - h, Y_HI - 1.0, z - h), (fx, BL_Y_HI + 0.01, LO_WZ)),
+                  S.tuelle((LO_X, LO_WY, LO_WZ), (0, 0, 1), v['bl'], v['bd']))
             p.var = v['name']
         elif name.startswith('Ablass'):
             p = _blende('p2BlendeAblass%s' % tag, 'Doppelblende Ablass hi + lo (innen %s, außen 8/14)' % v['name'], wand, u, z,
@@ -522,7 +537,12 @@ def wege(v):
     o, ot = S.OBEN, V0.OCS_TUELLE
     out = []
     for s, n in ((-1, 'hi'), (1, 'lo')):
-        out.append(('Eingang ' + n, [(s * EIN_X, BL_Y_HI, EIN_Z), (s * EIN_X, S.TY + h, EIN_Z)], R, od, bl, bl, col, False))
+        if s < 0:                                   # hi: gerade durch die linke Gasse, sanft von Z 48 auf 60
+            P = [(HI_X, BL_Y_HI, EIN_BZ), (HI_X, 34.0, EIN_BZ), (-EIN_X, 10.0, EIN_Z), (-EIN_X, S.TY + h, EIN_Z)]
+        else:                                       # lo: hoch, quer hinter den QVs über die Motoren, schräg runter in die rechte Gasse
+            P = [(LO_X, LO_WY, LO_WZ), (LO_X, LO_WY, Z_QUER), (-55.0, Y_QUER, Z_QUER), (EIN_X, Y_QUER, Z_QUER),
+                 (EIN_X, -5.0, EIN_Z), (EIN_X, S.TY + h, EIN_Z)]
+        out.append(('Eingang ' + n, P, R, od, bl, bl, col, False))
         for z, nn in ((S.ZO, 'oben'), (S.ZU, 'unten')):
             out.append(('QV %s %s' % (n, nn), [(s * S.XI, S.TY, z), (s * S.XA, S.TY, z)], R, od, bl, bl, col, False))
         out.append(('Ablass ' + n, [(s * ABL_X, S.TY + h, ABL_Z), (s * ABL_X, BL_Y_HI, ABL_Z)], R, od, bl, bl, col, False))
