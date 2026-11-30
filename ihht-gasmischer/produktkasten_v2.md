@@ -48,7 +48,7 @@ V0 (`teile/produktkasten.py`, [produktkasten.md](produktkasten.md)) bleibt unver
   - Step-down steht vorn rechts (USB oben) zwischen zwei Leisten.
   - 2 WAGO liegen vorn in flachen Rahmen.
 - **Druck auf dem P1S (Bett 256):**
-  - Die Wanne ist an X 0 geteilt. Die linke Hälfte hat eine Lasche, die 9 über die Naht greift (Boden, Front, Rückwand). Wände: M3 + Mutter. Boden: M3 von oben in Einschmelzmuttern. Druckmaße: links 160,6 × 213,2, rechts 151,6 × 213,2.
+  - Die Wanne ist an X 0 geteilt. Die linke Hälfte hat eine Lasche, die 9 über die Naht greift (Boden, Front, Rückwand). Wände: M3 von außen in Einschmelzmuttern der Naht-Rippen. Boden: M3 von oben in Einschmelzmuttern. Druckmaße: links 160,6 × 213,2, rechts 151,6 × 213,2.
 - **Naht-Rippen (Versuch, Schalter `NAHT_RIPPEN`, Rücksprung: Tag `pk-v2-vor-nahtrippen`):** An Front- und Rückwand sitzt über der Naht ein Rippenpaar, 8 tief.
   - Links liegt die Rippe auf der Lasche (X 0..9), rechts direkt daneben eine 4 dicke Rippe an der Wand (X 9..13). Vorn reichen sie bis Z 100, hinten bis Z 52 (darüber die Ablass-Blende).
   - Quer verschraubt: M3 von rechts in Einschmelzmuttern der linken Rippe, vorn auf Z 40 und 78, hinten auf Z 33.
