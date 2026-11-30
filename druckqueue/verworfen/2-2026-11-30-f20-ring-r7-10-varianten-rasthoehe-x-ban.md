@@ -15,7 +15,7 @@ einstellungen:
   gramm:
 drucker:
 gedruckt_am:
-ergebnis:
+ergebnis: verworfen: ersetzt: Griff außen verdickt, Band 0,08er Schichten
 ---
 
 
