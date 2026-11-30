@@ -14,6 +14,12 @@ V0 (`teile/produktkasten.py`, [produktkasten.md](produktkasten.md)) bleibt unver
 
 - **Außenmaß:** 303,2 × 213,2 × 131. Die Wanne ist 128,6 hoch, der Rahmen 2,4. Tiefe : Höhe ≈ φ.
 - **Wand 3,0** (seit 02.12., vorher 2,4): etwa 2× so steif (Dicke hoch drei), nach außen dicker, Innenraum unverändert. Boden bleibt 2,4. Druck: Wand massiv aus Perimetern (Bambu etwa 7 Wandlinien), Infill spielt keine Rolle. Etwa +15 % Material und Zeit an der Wanne.
+- **Wandrippen:** 14 senkrechte Rippen, 3 dick, 8 tief, ohne Support, jeweils mittig in den freien Wandfeldern (Abstand etwa 30–60).
+  - Front X −91 / −46 / 56 / 99, Rückwand X −99 / −66 / −36 / 34 / 66 / 99, links Y −101 / −51, rechts Y −91 / −51.
+  - Lage per Kollisionssuche über alle Teile (beide Varianten, Klappe zu/auf, Freiräume, Wandbohrungen).
+  - Wo unten Teile sitzen (OCS-Mix-Halter, WAGO, DC-Buchse, Motoren), beginnt die Rippe höher und hat unten eine 45°-Schräge.
+  - Oben enden alle unter dem Rahmensaum (Z 119,6), der die Oberkante hält.
+  - Pi und Pico sind dafür auf Y −1 nach hinten gerückt (vorher −17,5 / −15).
 - **Deckel-Rahmen hält die Wandoberkanten:** Innensaum 8 tief, 2,4 dick, 0,2 Luft. Über dem Display liegt die Mulde direkt an der Frontwand. Verschraubt mit 6 Schrauben: 4 Ecksäulen (M3 von oben) und je eine Mittelschraube an den langen Seiten bei X −30, waagerecht von außen (M3 × 12 selbstschneidend) in einen Klotz am Rahmen (vorn unter der Mulde auf Z 104, hinten am Saum auf Z 122).
 - **Blickrichtung:** Der Nutzer steht vor der langen Seite, −Y ist vorn.
 - **Koordinaten:** wie V0 (QV-Achsen X ±60). Der Kasten liegt deshalb außermittig in Y: von −153,6 bis 58,4.
@@ -44,7 +50,7 @@ V0 (`teile/produktkasten.py`, [produktkasten.md](produktkasten.md)) bleibt unver
 - **Display-Klappe:** vorn links, lange Seite an der Vorderkante (Bildmitte X −47,4 / Y −73,1).
   - Technik wie in V0: Mulde, 2 Reibscharniere, offen 90°.
 - **Elektronik:**
-  - Pi steht rechts, Pico links, je auf 5er Bolzen an der Seitenwand.
+  - Pi steht rechts, Pico links, je auf 5er Bolzen an der Seitenwand (Mitte Y −1, davor 2 Wandrippen).
   - Step-down steht vorn rechts (USB oben) zwischen zwei Leisten.
   - 2 WAGO liegen vorn in flachen Rahmen.
 - **Druck auf dem P1S (Bett 256):**
@@ -92,3 +98,4 @@ Stand 02.12.: beide Varianten ohne Fehler. Bei 8/14 kommen dieselben Hinweise �
 | 02.12.2026 | Alex: Boden ohne Löcher. Lochraster raus, Dome mit Einschmelzmuttern für Riegel unten, Träger und Bodennaht, Füße mit Taschen, Schrauben von oben. | Prüfung beider Varianten fehlerfrei. Ansicht 3,3 statt 5,8 MB (das Raster waren rund 400 Löcher). |
 | 02.12.2026 | Naht-Rippen als Versuch (Stand davor: Tag `pk-v2-vor-nahtrippen`, Commit 71900d5). Rippenpaar vorn bis Z 100 und hinten bis Z 52, quer M3 in Einschmelzmuttern. | Prüfung beider Varianten fehlerfrei. Ob die Naht damit steif genug ist, zeigt erst der Druck. |
 | 02.12.2026 | Alex: 2,4 zu weich. Wand 3,0 nach außen, Innensaum am Rahmen 8 tief mit 0,2 Luft, 6 Schrauben (4 Ecken, 2 Mitte lange Seiten bei X −30, waagerecht in Rahmenklötze). lo-Querleitung von Y 44 auf Y 40 für den hinteren Klotz. | Prüfung beider Varianten fehlerfrei. lo 358 mm (8/14). |
+| 02.12.2026 | Alex: Rippen regelmäßig, mittig in den freien Wandfeldern. 14 Wandrippen 3 × 8 (Lage aus Kollisionssuche), Pi/Pico auf Y −1. Steckgriff-Kragen am Hohlrad entfernt (nur Development, nur in V2 gefiltert, Generator unverändert). | Prüfung beider Varianten fehlerfrei. Wannenhälften je etwa 323 cm³. |

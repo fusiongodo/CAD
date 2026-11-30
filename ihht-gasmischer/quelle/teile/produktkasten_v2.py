@@ -62,6 +62,14 @@ NAHT_SCHRAUBEN = dict(boden=(-128.0 if NAHT_RIPPEN else -140.0, -100.0, -60.0, -
 RAHMEN_NAHT = 60.0
 # Boden geschlossen (02.12.): kein Lochraster. Riegel unten, OCS-Träger und Bodennaht sitzen auf Domen mit Einschmelzmutter
 # (von oben eingesetzt, Sackloch), die Füße haben Taschen über den Domen (richten aus) und werden von oben verschraubt.
+# Wandrippen (02.12.): senkrecht, 3 dick, 8 tief, ohne Support. Lage aus einer Kollisionssuche über alle Teile (beide
+# Varianten, Klappe zu/auf, Freiräume, Wandbohrungen): (Wand, Lage entlang der Wand, z unten, z oben). Beginnt eine Rippe
+# über einem Hindernis, hat sie unten eine 45°-Schräge. Oben enden alle unter dem Rahmensaum (Z 119,6).
+RIPPE_D, RIPPE_TIEF = 3.0, 8.0
+WANDRIPPEN = [('vorn', -91.1, None, 77.8), ('vorn', -46.1, 37.9, 106.7), ('vorn', 56.4, 20.1, 119.6), ('vorn', 98.9, None, 119.6),
+              ('hinten', -98.6, 24.0, 119.6), ('hinten', -66.1, 58.2, 119.6), ('hinten', -36.1, None, 115.6),
+              ('hinten', 33.9, None, 119.6), ('hinten', 66.4, 58.2, 119.6), ('hinten', 98.9, None, 119.6),
+              ('links', -101.2, None, 119.6), ('links', -51.2, None, 119.6), ('rechts', -91.2, None, 119.6), ('rechts', -51.2, None, 119.6)]
 DOM_D, DOM_H, DOM_TASCHE = 8.6, 3.0, 0.6      # Dom Ø x Höhe auf dem Boden, Tasche im Fuß Ø + 0,6 / Höhe + 0,2
 INS_D, INS_T = 4.0, 4.0                       # Einschmelzmutter M3 x 4 (kurz): Bohrung Ø 4,0, Tiefe 4 -> Boden darunter 1,4
 FUSS_PLUS = 1.0                               # Riegelfuß 5 -> 6, über der Tasche bleiben 2,8
@@ -136,7 +144,7 @@ def _auf(p, zustand):
 # ======================= Elektronik, Strom =======================
 BOLZEN_H, BOLZEN_D = V0.BOLZEN_H, V0.BOLZEN_D
 PLATINE = V0.PLATINE                       # B x T x H
-PLATZ = {'Pi': (1, -17.5, 45.0), 'Pico': (-1, -15.0, 42.0)}     # Seitenwand (+1 rechts), Mitte Y, Mitte Z
+PLATZ = {'Pi': (1, -1.0, 45.0), 'Pico': (-1, -1.0, 42.0)}     # Seitenwand (+1 rechts), Mitte Y, Mitte Z
 STEPDOWN_L, STEPDOWN_W, STEPDOWN_H = 53.0, 39.0, 21.0           # stehend: Länge in Z, Breite in Y, Höhe in X
 SD = (IX - 2.0 - STEPDOWN_H, -140.0, 20.0)                      # x0, y0, z0 (USB oben, Klemmen unten)
 SD_FREI = (40.0, 15.0)
@@ -259,6 +267,23 @@ def _platine_bolzen():
     return out
 
 
+def _wandrippen():
+    ops, t = [], RIPPE_TIEF + 0.5
+    for wand, c, z0, z1 in WANDRIPPEN:
+        z0 = TB - 0.5 if z0 is None else z0
+        schraeg = z0 > TB
+        w = {'vorn': Y_VI - 0.5, 'hinten': Y_HI + 0.5, 'links': -IX - 0.5, 'rechts': IX + 0.5}[wand]
+        i = w + (t if wand in ('vorn', 'links') else -t)
+        prof = [(w, z0), (w, z1), (i, z1), (i, z0 + t if schraeg else z0)]
+        if sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(prof, prof[1:] + prof[:1])) < 0:
+            prof = prof[::-1]                                  # gegen den Uhrzeigersinn wie die übrigen Profile
+        if wand in ('vorn', 'hinten'):
+            ops.append(yz(prof, c - RIPPE_D / 2, c + RIPPE_D / 2))
+        else:
+            ops.append(xz(prof, c - RIPPE_D / 2, c + RIPPE_D / 2))
+    return ops
+
+
 def _wanne_voll():
     """Wanne in einem Stück (wird für den Druck an X 0 geteilt)."""
     p = Part('tmp', 'tmp', K.BEIGE)
@@ -271,6 +296,7 @@ def _wanne_voll():
     x0, y0, z0 = SD
     p.add(*[B(x0 - 1.0, IX + 0.5, y, y + 4.0, TB - 0.5, z0) for y in (y0 - 2.5, y0 + STEPDOWN_W - 1.5)],
           *[B(x0 - 1.0, IX + 0.5, y, y + 2.5, z0 - 0.01, z0 + 25.0) for y in (y0 - 2.5, y0 + STEPDOWN_W)])
+    p.add(*_wandrippen())
     # WAGO: Rahmen 1,2 hoch je Klemme
     for gx, gy in WAGO:
         bw, bd, _ = WAGO_M
@@ -525,10 +551,25 @@ def formstuecke(v):
     return out
 
 
+def _ohne_griff(q):
+    """Hohlrad ohne Steckgriff-Kragen (Alex 02.12.: Griff war nur fürs Development). Filtert aus den Operationen des
+    gemeinsamen Generators den Kragen (Ø 75,2), seine 45°-Fase, die Innenbohrung (Ø 68,8) und die Schlitze (Ø 6,2)."""
+    from ihht.qv2 import G
+    weg = lambda k, o: ((k == 'add' and o[0] == 'cyl' and abs(o[3] - 2 * G.KR_RA) < 1e-6) or
+                        (k == 'add' and o[0] == 'cone' and abs(o[3] - G.KR_RA) < 1e-6) or
+                        (k == 'cut' and o[0] == 'cyl' and (abs(o[3] - 2 * G.KR_RI) < 1e-6 or abs(o[3] - G.GR_D) < 1e-6)))
+    q.stages = [[k, [o for o in ops if not weg(k, o)]] for k, ops in q.stages]
+    q.stages = [st for st in q.stages if st[1]]
+    q.label = 'QV-Getriebe Hohlrad 65 Zaehne innen, Modul 1 (radial M3x8, ohne Steckgriff-Kragen)'
+    return q
+
+
 def qv_teile():
     out = []
     for s, n in ((-1, 'L'), (1, 'R')):
         for q in qv2.teile('qv%s_' % n, s * S.QX, S.QZ, printed=False):
+            if q.name.endswith('Hohlrad'):
+                q = _ohne_griff(q)
             out.append(_gruppe(drehen(q, I3, (0, S.WY, 0), 'p2QV%s%s' % (n, q.name.split('_', 1)[1]), 'QV %s: %s' % (n, q.label)), 'qv' + n))
         out.append(_gruppe(riegel_unten(s), 'riegelU' + n))
         out.append(_gruppe(riegel_oben(s), 'riegelO' + n))
