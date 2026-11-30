@@ -14,8 +14,8 @@ einstellungen:
   dauer:
   gramm:
 drucker:
-gedruckt_am:
-ergebnis:
+gedruckt_am: 2026-11-30
+ergebnis: bei 65-70 % abgebrochen: Griffe lösten sich/kippten/brachen (Standfläche 4x3), Band 1,12/0,96 zu weich
 ---
 
 
