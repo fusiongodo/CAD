@@ -24,7 +24,15 @@ from ihht.anschluesse import anschluss
 from ihht.wand import OCS_HI, OCS_LO, OCS_MIX, OH
 from teile import produktkasten as V0
 
-rr, in_rr, xy, xz, yz, rohr = V0.rr, V0.in_rr, V0.xy, V0.xz, V0.yz, V0.rohr
+rr, in_rr, xy, xz, yz = V0.rr, V0.in_rr, V0.xy, V0.xz, V0.yz
+
+
+def rohr(name, label, mitte, od, col):
+    """Wie V0, aber jeder Zylinder als eigene Stufe: Onshape vereinigt dann schrittweise. Die lo-Querleitung (49 Zylinder,
+    3D-Bögen) scheitert als Ganzes mit BOOLEAN_INVALID, schrittweise ergibt sie einen sauberen Körper."""
+    p = V0.rohr(name, label, mitte, od, col)
+    p.stages = [['add', [o]] for k, ops in p.stages for o in ops]
+    return p
 I3 = ((1, 0, 0), (0, 1, 0), (0, 0, 1))
 BLAU_S, ORANGE_S = V0.BLAU_S, V0.ORANGE_S
 FREI = (0.75, 0.85, 0.95)
