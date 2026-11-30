@@ -15,7 +15,7 @@ einstellungen:
   gramm: 110
 drucker:
 gedruckt_am:
-ergebnis:
+ergebnis: verworfen: wartet auf Schlauchführung 8/14 (Ausschnitte können sich ändern)
 ---
 
 Innenteile Produktkasten V1.
