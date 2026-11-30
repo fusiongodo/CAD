@@ -8,13 +8,13 @@
 import math
 import numpy as np
 from ihht.geo import Part, B, C, Cy, Cz, G, drehen, grenzen
-from ihht import kasten as K, schlauch as S, qv2
+from ihht import kasten as K, schlauch as S, qv2, display as DSP
 from ihht.anschluesse import anschluss
 from ihht.wand import WT as WAND_T, OCS_HI, OCS_LO, OCS_MIX, OH, TR_MOUNT, TR_POS
 
 RIEGEL_U, RIEGEL_O = 40.0, 84.0        # unterer Riegel bis Z 40, oberer ab Z 84 (bis Unterseite Zwischenboden)
 KONSOLEN = [('rechts', 5.0), ('rechts', 45.0), ('links', 5.0), ('links', 45.0), ('vorn', 5.0), ('hinten', 5.0)]
-ZE0, ZE_T, ZE_H = K.H, 3.0, 47.0       # Elektronik-Aufsatz: Unterkante = Wannenrand, Boden 3, 47 hoch
+ZE0, ZE_T, ZE_H = K.H, 3.0, 60.0       # Elektronik-Aufsatz: Unterkante = Wannenrand, Boden 3, 60 hoch (Display-Rückseite + Stecker über Pi)
 ZE1 = ZE0 + ZE_H
 ZS = K.ZT + 22.0                       # Tüllenebene oben (OCS liegen flach), Z 131
 T_H, YT = 5.0, 27.5                    # T-Stück: Nabe 10; Y: lo braucht ≥ 27,5 (Bogen + Tülle), Mix ≤ 28
@@ -128,12 +128,76 @@ def _kragen(p, z):
           *[Cz(x, y, z - K.DK_KRAGEN - 1, z, 2 * (K.POST_R + 0.6)) for x, y in K.POST])
 
 
-def deckel():
-    p = Part('pkDeckel', 'Deckel (auf dem Aufsatz)', K.BEIGE)
+DOM = [(sx * 60.0, sy * (K.IY - 4.5)) for sx in (-1, 1) for sy in (-1, 1)]   # Deckel-Dome im Aufsatz (Schnittstelle Deckel)
+DOM_D, DOM_T = 9.0, 16.0
+DX, DY = -32.0, 0.0                    # Display-Mitte (Lochbild): links bleibt Platz für die Tasten, rechts für die Stecker
+BUCHSE12 = (102.0, ZE0 + 22.0)         # 12-V-Einbaubuchse Ø 12 in der Aufsatz-Rückwand (x, z)
+WANDLER = (35.0, 90.0, 38.0, 73.0, 22.0)   # Platzhalter 5-V-Wandler 2 x USB: x0, x1, y0, y1, Höhe (Annahme)
+
+
+def _display_z():
+    """Glas-Oberkante = Deckel-Unterseite; Platine vorn / hinten, Bauteile hinten."""
+    pv = ZE1 - DSP.STACK_T
+    return pv, pv - DSP.PCB_T, pv - DSP.PCB_T - DSP.BAUTEIL_T
+
+
+def deckel(mit_display=True):
+    """Tauschteil oben. Hält nur an den 4 Domen des Aufsatzes (M3 x 10). Mit Display: Fenster über der sichtbaren
+    Fläche, Glasführung, 4 Dome für die Display-Laschen (M2,5 selbstschneidend). Druck: Oberseite aufs Bett."""
+    p = Part('pkDeckelDisplay' if mit_display else 'pkDeckel',
+             'Display-Deckel (Tauschteil, Waveshare 7HP-CAPQLED)' if mit_display else 'Deckel blind (Tauschteil)', K.BEIGE)
     p.add(xy(rr(K.AX, K.AY, K.R_AUSSEN), ZE1, ZE1 + K.DK_T))
-    _kragen(p, ZE1)
-    p.cut(*[Cz(x, y, ZE1 - 1, ZE1 + K.DK_T + 1, K.M3) for x, y in K.POST])
+    lu = K.DK_LUFT                                                              # Zentrierkragen innen an der Aufsatzwand
+    p.add(xy(rr(K.IX - lu, K.IY - lu, K.R_AUSSEN - K.T - lu), ZE1 - K.DK_KRAGEN, ZE1 + 0.01))
+    p.cut(xy(rr(K.IX - lu - K.DK_KRAGEN_T, K.IY - lu - K.DK_KRAGEN_T, 1.0), ZE1 - K.DK_KRAGEN - 1, ZE1),
+          *[Cz(x, y, ZE1 - K.DK_KRAGEN - 1, ZE1, 2 * (K.POST_R + 0.6)) for x, y in K.POST],
+          *[Cz(x, y, ZE1 - K.DK_KRAGEN - 1, ZE1, DOM_D + 1.2) for x, y in DOM])
+    if mit_display:
+        pv, _, _ = _display_z()
+        g, w, hz = 0.4, 1.2, DSP.STACK_T - 1.5
+        bx, by = DSP.B_GLAS / 2 + g, DSP.H_GLAS / 2 + g
+        p.add(B(DX - bx + 12, DX + bx - 12, DY + by, DY + by + w, ZE1 - hz, ZE1 + 0.01),          # Glasführung, Ecken offen
+              B(DX - bx + 12, DX + bx - 12, DY - by - w, DY - by, ZE1 - hz, ZE1 + 0.01),
+              B(DX - bx - w, DX - bx, DY - by + 12, DY + by - 12, ZE1 - hz, ZE1 + 0.01),
+              B(DX + bx, DX + bx + w, DY - by + 12, DY + by - 12, ZE1 - hz, ZE1 + 0.01),
+              *[Cz(DX + sx * DSP.LOCH_X / 2, DY + sy * DSP.LOCH_Y / 2, pv, ZE1 + 0.01, DSP.LASCHE_D) for sx in (-1, 1) for sy in (-1, 1)])
+        p.cut(xy(rr(DSP.B_AKTIV / 2 + 1.0, DSP.H_AKTIV / 2 + 1.0, 1.0, DX, DY), ZE1 - 1, ZE1 + K.DK_T + 1),
+              *[Cz(DX + sx * DSP.LOCH_X / 2, DY + sy * DSP.LOCH_Y / 2, pv - 1, ZE1 + K.DK_T - 0.8, 2.2) for sx in (-1, 1) for sy in (-1, 1)])
+    p.cut(*[Cz(x, y, ZE1 - 1, ZE1 + K.DK_T + 1, K.M3) for x, y in DOM])
     return p
+
+
+def display_teile():
+    """Display als Platzhalter (nicht gedruckt) + Steckerzonen rechts (Stecker samt Knick, damit nichts im Weg steht)."""
+    pv, ph, pb = _display_z()
+    d = Part('pkDisplay', 'Waveshare 7HP-CAPQLED (Dummy, Dicke angenommen)', (0.12, 0.12, 0.14), printed=False)
+    d.add(B(DX - DSP.B_GLAS / 2, DX + DSP.B_GLAS / 2, DY - DSP.H_GLAS / 2, DY + DSP.H_GLAS / 2, pv, ZE1),
+          B(DX - DSP.B_PCB / 2, DX + DSP.B_PCB / 2, DY - DSP.H_PCB / 2, DY + DSP.H_PCB / 2, ph, pv + 0.01),
+          B(DX - DSP.B_PCB / 2 + 6, DX + DSP.B_PCB / 2 - 4, DY - DSP.H_PCB / 2 + 4, DY + DSP.H_PCB / 2 - 4, pb, ph + 0.01),
+          B(DX - DSP.B_PCB / 2 - DSP.TASTEN_RAND, DX - DSP.B_PCB / 2 + 0.01, DY - 30, DY + 30, ph - 4, ph + 0.01))   # Tasten links
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            x, y = DX + sx * DSP.LOCH_X / 2, DY + sy * DSP.LOCH_Y / 2
+            d.add(Cz(x, y, ph, pv, DSP.LASCHE_D), B(x - DSP.LASCHE_D / 2, x + DSP.LASCHE_D / 2, min(y, DY + sy * (DSP.H_PCB / 2 - 1)),
+                                                     max(y, DY + sy * (DSP.H_PCB / 2 - 1)), ph, pv))
+    d.cut(*[Cz(DX + sx * DSP.LOCH_X / 2, DY + sy * DSP.LOCH_Y / 2, ph - 1, pv + 1, DSP.LOCH_D) for sx in (-1, 1) for sy in (-1, 1)])
+    st = Part('pkDisplayStecker', 'Display-Stecker HDMI / Touch-USB / Power-USB (Platz für Stecker + Knick)', (0.3, 0.3, 0.3), printed=False)
+    x0 = DX + DSP.B_PCB / 2 - 2.0
+    for name, ab, by_, hz_, lx in DSP.BUCHSEN:
+        y, z = DY + DSP.H_PCB / 2 - ab, ph - DSP.BUCHSE_TIEF
+        st.add(B(x0, x0 + lx, y - by_ / 2, y + by_ / 2, z - hz_ / 2, z + hz_ / 2))
+    return [d, st]
+
+
+def wandler_und_buchse():
+    x0, x1, y0, y1, h = WANDLER
+    w = Part('pkWandler5V', '5-V-Wandler 2 x USB (Platzhalter %g x %g x %g, Pi + Display)' % (x1 - x0, y1 - y0, h), (0.2, 0.4, 0.2), printed=False)
+    z0 = ZE0 + ZE_T
+    w.add(B(x0, x1, y0, y1, z0, z0 + h), B(x0 - 30, x0 + 0.01, y0 + 5, y0 + 30, z0 + 4, z0 + 16))    # USB-Stecker nach links
+    bx, bz = BUCHSE12
+    j = Part('pkBuchse12V', '12-V-Einbaubuchse 5,5/2,1 (Platzhalter, Aufsatz-Rückwand)', (0.15, 0.15, 0.15), printed=False)
+    j.add(Cy(bx, K.IY - 22.0, K.IY, bz, 12.0), B(bx - 4, bx + 4, K.IY - 30.0, K.IY - 21.99, bz - 4, bz + 4))
+    return [w, j]
 
 
 def boden_raster(weg, extra=()):
@@ -145,16 +209,24 @@ def boden_raster(weg, extra=()):
 
 
 def aufsatz():
-    p = Part('pkAufsatz', 'Elektronik-Aufsatz 47 hoch (neu)', AUFSATZ_F)
+    """Elektronik-Etage, wird jetzt gedruckt und bleibt: unten Zentrierkragen in der Wannenfase, 4 x M3 x 25 von oben durch
+    die angesenkten Ecksäulen in die Wannensäulen; oben 4 Dome für den Deckel (Tauschteil). Boden mit Raster 10 für
+    Pi, Pico, 5-V-Wandler, Kabelschlitz zur Wanne. 12-V-Buchse in der Rückwand."""
+    p = Part('pkAufsatz', 'Elektronik-Aufsatz 60 hoch (neu, Deckel tauschbar)', AUFSATZ_F)
     p.add(xy(rr(K.AX, K.AY, K.R_AUSSEN), ZE0, ZE1))
     p.cut(xy(rr(K.IX, K.IY, K.R_AUSSEN - K.T), ZE0 + ZE_T, ZE1 + 1))
     _kragen(p, ZE0)
-    p.add(*[Cz(x, y, ZE0 + 1, ZE1, 2 * K.POST_R) for x, y in K.POST])
+    p.add(*[Cz(x, y, ZE0 + 1, ZE1, 2 * K.POST_R) for x, y in K.POST],
+          *[Cz(x, y, ZE1 - DOM_T, ZE1, DOM_D) for x, y in DOM],
+          *[('cone', (x, y, ZE1 - DOM_T + 0.01), (x, y, ZE1 - DOM_T - DOM_D / 2 + 0.3), DOM_D / 2, 0.3) for x, y in DOM])   # 45° darunter
     p.cut(*aussen_kappen(ZE0 - K.DK_KRAGEN - 1, ZE1 + 1))
     kabel = (30.0, 8.0, 3.0, 0.0, 55.0)
-    p.cut(*[Cz(x, y, ZE0 - 1, ZE1 + 1, K.M3) for x, y in K.POST],               # M3 x 60 durch Deckel + Aufsatz in die Ecksäule
+    p.cut(*[Cz(x, y, ZE0 - K.DK_KRAGEN - 1, ZE0 + 12.0, K.M3) for x, y in K.POST],             # M3 x 25 in die Wannensäule
+          *[Cz(x, y, ZE0 + 12.0, ZE1 + 1, 6.8) for x, y in K.POST],                           # Senkung für Kopf + Schlüssel
+          *[Cz(x, y, ZE1 - DOM_T - 1, ZE1 + 1, K.M3_SELF) for x, y in DOM],                  # Deckel M3 x 10 selbstschneidend
           *[Cz(x, y, ZE0 - 1, ZE0 + ZE_T + 1, K.M3) for x, y in boden_raster([kabel])],
-          xy(rr(*kabel), ZE0 - 1, ZE0 + ZE_T + 1))
+          xy(rr(*kabel), ZE0 - 1, ZE0 + ZE_T + 1),
+          Cy(BUCHSE12[0], K.IY - 1, K.AY + 1, BUCHSE12[1], 12.0))
     return p
 
 
@@ -419,6 +491,8 @@ def _gruppe(p, g):
 def teile():
     """Alle Teile; schlauchabhängige zuerst für die Standardvariante (= erster Enum-Wert in Onshape)."""
     t = [_gruppe(wanne(), 'wanne'), _gruppe(aufsatz(), 'aufsatz'), _gruppe(deckel(), 'deckel')]
+    t += [_gruppe(q, 'display') for q in display_teile()]
+    t += [_gruppe(q, q.name) for q in wandler_und_buchse()]
     for s, n in ((-1, 'L'), (1, 'R')):
         for q in qv2.teile('qv%s_' % n, s * S.QX, S.QZ, printed=False):
             t.append(_gruppe(drehen(q, ((1, 0, 0), (0, 1, 0), (0, 0, 1)), (0, S.WY, 0), 'pkQV%s%s' % (n, q.name.split('_', 1)[1]), 'QV %s: %s' % (n, q.label)), 'qv' + n))

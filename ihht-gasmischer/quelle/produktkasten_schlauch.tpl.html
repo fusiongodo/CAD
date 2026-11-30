@@ -12,8 +12,8 @@ button{margin:2px 2px 2px 0} button.on{background:#4a7bd0;color:#fff}
 <div style="margin-top:4px"><button data-v="iso">Schräg</button><button data-v="front">Vorn</button><button data-v="back">Hinten</button><button data-v="top">Oben</button><button data-v="side">Seite</button></div>
 <b>Gruppen</b>
 <label><input type="checkbox" data-g="wanne" checked> Wanne (halb durchsichtig)</label>
-<label><input type="checkbox" data-g="deckel"> Deckel</label>
-<label><input type="checkbox" data-g="aufsatz"> Elektronik-Aufsatz + Pi/Pico</label>
+<label><input type="checkbox" data-g="deckel"> Display-Deckel + Display</label>
+<label><input type="checkbox" data-g="aufsatz"> Elektronik-Aufsatz + Pi/Pico/5-V-Wandler</label>
 <label><input type="checkbox" data-g="oben" checked> Zwischenboden + OCS</label>
 <label><input type="checkbox" data-g="qv" checked> Quetschventile + Riegel</label>
 <b>Teile</b><div id="list"></div></div>
@@ -30,10 +30,11 @@ const dl = new THREE.DirectionalLight(0xffffff, 0.6); dl.position.set(-200, -400
 const items = []; const list = document.getElementById('list');
 let VAR = '6x12';
 const GRUPPE = m => { const g = m.gruppe || '';
-  return g === 'wanne' ? 'wanne' : g === 'deckel' ? 'deckel' : ['aufsatz', 'pi', 'pico'].includes(g) ? 'aufsatz'
+  return g === 'wanne' ? 'wanne' : (g === 'deckel' || g === 'display') ? 'deckel'
+    : ['aufsatz', 'pi', 'pico', 'pkWandler5V', 'pkBuchse12V'].includes(g) ? 'aufsatz'
     : (g === 'zwischenboden' || g.startsWith('ocs') || g === 'tstueck') ? 'oben'
     : (g.startsWith('qv') || g.startsWith('riegel') || g.startsWith('pkKonsole')) ? 'qv' : null; };
-const AUS = {deckel: true, aufsatz: true};
+const AUS = {};
 for (const m of MODELS) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(m.v, 3)); g.setIndex(m.f); g.computeVertexNormals();

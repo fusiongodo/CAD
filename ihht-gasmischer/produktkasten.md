@@ -4,7 +4,7 @@ Kompakter Kasten mit denselben Bauteilen wie die Development-Wand: 2 Quetschvent
 
 - **Vorlage:** ihht-pi `CAD/produktkasten-skizzen/produkt_kasten_3d.html` (zwei Etagen: unten die QV, darüber OCS, Pi, Pico)
 - **Quelle:** `quelle/ihht/kasten.py` (alle Maße und V1-Druckteile), `quelle/ihht/schlauch.py` (Schlauchparameter, Formstücke), `quelle/teile/produktkasten.py` (ganzer Kasten als Builder-Teile)
-- **Onshape:** Dokument claude_chassis, Feature Studio + Part Studio „Produktkasten (Konzept, Schlauch 6x12 / 8x14)“ (`produktkasten.fs`, über `build.py` + `ihhtSync`). Ein Feature mit dem ganzen Kasten (84 Teile bei 8 × 14, 80 bei 6 × 12), Parameter „Schlauch innen“ im Feature-Dialog. Neu rechnen dauert in Onshape gut eine Minute
+- **Onshape:** Dokument claude_chassis, Feature Studio + Part Studio „Produktkasten (Konzept, Schlauch 6x12 / 8x14)“ (`produktkasten.fs`, über `build.py` + `ihhtSync`). Ein Feature mit dem ganzen Kasten samt Display, Parameter „Schlauch innen“ im Feature-Dialog. Neu rechnen dauert in Onshape gut eine Minute
 - **Wanne:** `quelle/produktkasten_3mf.py` → `druck/produktkasten_v1.3mf`
 - **Innenteile:** `quelle/produktkasten_innen_3mf.py` → `druck/produktkasten_innen_{1_deckel,2_zwischenboden,3_boecke_konsolen,4_blenden,5_deckel_blenden_konsolen}.3mf`,
   (30.11.: `_5` = Deckel + Blenden + Konsolen auf einer Platte für die 300-g-Restspule, Deckel und Konsolen mit eigenen Objekteinstellungen; Böcke und Zwischenboden warten auf NEMA-Maße und Schlauchführung)
@@ -70,8 +70,29 @@ Befund: In der V1-Belegung geht es nicht. Am QV-Außenende bleiben 18 mm bis zur
 
 Betroffen (noch nicht gedruckt, Platte 5 vorerst nicht drucken): Böcke, Konsolen, Zwischenboden, Blenden, Deckel (nur wenn der Aufsatz kommt).
 
+## Display und Modulsystem (30.11.2026)
+
+Waveshare 7HP-CAPQLED (7", 1024 × 600, Touch über USB, HDMI): flach oben im Deckel. Maße aus der Waveshare-Zeichnung, Konstanten in `quelle/ihht/display.py`.
+Außen 164,9 × 124,3 über die Laschen, Löcher 156,9 × 115,0, Glas etwa 166 × 100. Buchsen sitzen hinten am rechten Rand und zeigen nach rechts.
+**Annahmen, am Gerät nachmessen:** Dicke Glas + LCD 6,0, höchstes Bauteil hinten 7,0, Lochdurchmesser 3,2.
+
+Modulsystem: Nur der Deckel hängt vom Display ab. Alles darunter kann jetzt gedruckt werden.
+
+| Schnittstelle | Wie | Schrauben |
+|---|---|---|
+| Wanne ↔ Aufsatz | Zentrierkragen in der Wannenfase, Ecksäulen des Aufsatzes oben angesenkt (Ø 6,8) | 4 × M3 × 25 in die Wannensäulen (Ø 2,6 vorhanden) |
+| Aufsatz ↔ Deckel | 4 Dome Ø 9 im Aufsatz bei X ±60 / Y ±75,6, oben bündig, darunter 45°; Kragen des Deckels innen an der Aufsatzwand | 4 × M3 × 10 selbstschneidend |
+| Deckel ↔ Display | Fenster 156 × 88 über der sichtbaren Fläche, Glasführung (0,4 Luft), 4 Dome Ø 7 auf die Laschen | 4 × M2,5 selbstschneidend (Ø 2,2) |
+
+- **Aufsatz 60 hoch** (statt 47): Display-Rückseite und Stecker liegen über Pi und Pico (Pi-Oberkante bis Display-Unterseite 1,4 mm). Kasten gesamt 217 hoch.
+- **Display** mit Mitte bei X −32: Links bleibt Platz für die Tasten. Rechts reichen die Steckerzonen bis X 94 (HDMI mit Knick 45 lang, 2 × Micro-USB je 32 lang).
+- **Strom:** 12-V-Einbaubuchse Ø 12 in der Aufsatz-Rückwand (X 102, Z 177). Daneben steht hinten rechts der Platzhalter für den 5-V-Wandler mit 2 × USB (55 × 35 × 22, Annahme), ein Ausgang für den Pi und einer für das Display (Power-USB). Touch-USB geht vom Pi zum Display, HDMI vom Pi zum Display.
+- Das 12-V-Loch in der Wanne (hinten X 0 / Z 120) wird nicht mehr gebraucht. Es bleibt Kabeldurchgang oder wird zugestopft. Eine Buchse dort würde mit OCS Mix kollidieren.
+- Ohne Display: `deckel(mit_display=False)`, gleiche Schnittstelle.
+
 ## Offen
 
 - Maße der neuen, größeren NEMAs (Alex gibt sie nach). Der Dummy in `qv2.py` ist noch 40 lang; Tiefe innen 160 lässt hinter dem QV etwa 40 Reserve.
 - Riegel, Formstücke (mit Kanälen), Zwischenboden, Aufsatz und Blenden aus dem Konzept druckfertig machen; die Schlauchgröße bleibt ein Parameter.
 - Gummifüße ≥ 4 mm, weil die Schraubenköpfe unten liegen.
+- Display nachmessen (Dicke, Lochdurchmesser, Lage der Buchsen) und 5-V-Wandler aussuchen, dann den Display-Deckel druckfertig machen.
