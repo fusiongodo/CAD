@@ -158,7 +158,17 @@ PLATTEN = {
                                                   proc(5, 30, 5, 5, 3)),
     'produktkasten_innen_4_blenden.3mf': ([('Blende ' + n[7:], m, 50.0 + 52.0 * (i % 4), 80.0 + 90.0 * (i // 4)) for i, (n, m) in enumerate(blenden)],
                                           proc(5, 40, 4, 5, 3, stuetzen=True)),
+    # 30.11.: Restspule 300 g -> Blenden + Konsolen zusammen (hängen nicht an NEMA-Maßen / Schlauchführung), Deckel extra
+    'produktkasten_innen_5_blenden_konsolen.3mf': ([('Blende ' + n[7:], m, 50.0 + 52.0 * (i % 4), 80.0 + 90.0 * (i // 4)) for i, (n, m) in enumerate(blenden)]
+                                                   + [('Konsole %d' % (i + 1), kon.copy(), 100.0 + 27.0 * (i % 6), 170.0) for i in range(6)],
+                                                   proc(5, 40, 4, 5, 3, stuetzen=True)),
 }
+def _abstand(PRINT):                                                                             # Teile auf dem Bett ≥ 2 mm auseinander
+    r = [(n, x - m.extents[0] / 2, x + m.extents[0] / 2, y - m.extents[1] / 2, y + m.extents[1] / 2) for n, m, x, y in PRINT]
+    for i in range(len(r)):
+        for j in range(i + 1, len(r)):
+            a, b = r[i], r[j]
+            assert a[2] + 2 <= b[1] or b[2] + 2 <= a[1] or a[4] + 2 <= b[3] or b[4] + 2 <= a[3], a[0] + ' / ' + b[0] + ' zu eng'
 for datei, (PRINT, pr) in PLATTEN.items():
     for name, m, x, y in PRINT:
         e = m.extents
@@ -166,6 +176,7 @@ for datei, (PRINT, pr) in PLATTEN.items():
         print('  %-14s %5.1f x %5.1f x %5.1f  Bett x %5.1f..%5.1f  y %5.1f..%5.1f  %5.1f cm³' % (name, *e, x0, x1, y0, y1, m.volume / 1000))
         assert m.is_watertight and abs(m.bounds[0][2]) < 1e-6, name
         assert x0 >= 0 and y0 >= 0 and x1 <= BED and y1 <= BED, name + ': passt nicht aufs Bett'
+    _abstand(PRINT)
     write_3mf(PRINT, os.path.join(DRUCK, datei), pr)
 
 # ---------------- 3D-Ansicht ----------------
