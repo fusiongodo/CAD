@@ -1,5 +1,5 @@
 # Produktkasten V2 "Tandem flach" (01.12.2026) als Builder-Teile -> Onshape-Feature "Produktkasten V2" (produktkasten_v2.fs).
-#   Alex' Favorit aus der Layout-Studie: 302 x 212 x 131 (Tiefe : Höhe = φ). Nutzer steht vor der langen Seite (-Y = vorn).
+#   Alex' Favorit aus der Layout-Studie: 303,2 x 213,2 x 131 (Wand 3,0; Tiefe : Höhe ≈ φ). Nutzer steht vor der langen Seite (-Y = vorn).
 #   V0 (teile/produktkasten.py) bleibt unverändert; Maße, Riegel, QVs, Formstücke und OCS-Dummies werden von dort gelesen.
 #
 #   - QVs wie V0 (X ±60, Achse Y, Koordinaten gleich), aber direkt vor der Rückwand (Motor bis Y 48, Wand innen Y 56).
@@ -38,15 +38,19 @@ BLAU_S, ORANGE_S = V0.BLAU_S, V0.ORANGE_S
 FREI = (0.75, 0.85, 0.95)
 
 # ======================= Gehäuse =======================
-AX, T, TB, R_A = 151.0, 2.4, 2.4, 8.0     # halbe Breite 302, Wand, Boden, Eckradius
-IX = AX - T
-Y_HA = 58.4                                # Rückwand außen (QV-Motor bis 48, Kabel 8)
-Y_HI = Y_HA - T
-Y_VA = Y_HA - 212.0                        # Frontwand außen -153,6
-Y_VI = Y_VA + T
-YM, AY = (Y_HA + Y_VA) / 2, 106.0          # Mitte und halbe Tiefe
-IY = AY - T
+# Innenraum fest (wie bis 02.12. bei Wand 2,4). Wand 3,0 seit 02.12. (2x so steif), nach außen dicker: 303,2 x 213,2.
+IX, IY, R_I = 148.6, 103.6, 5.6            # halbe Innenbreite / -tiefe, Innenradius
+T, TB = 3.0, 2.4                           # Wand, Boden
+AX, AY, R_A = IX + T, IY + T, R_I + T      # außen
+Y_HI = 56.0                                # Rückwand innen (QV-Motor bis 48, Kabel 8)
+Y_HA = Y_HI + T
+Y_VI = Y_HI - 2 * IY                       # Frontwand innen -151,2
+Y_VA = Y_VI - T
+YM = (Y_HA + Y_VA) / 2
 H = 128.6                                  # Wanne; Rahmen 2,4 darauf -> 131
+SAUM_T, SAUM_H, SAUM_LUFT = 2.4, 8.0, 0.2  # Innensaum am Rahmen: Wandoberkanten liegen innen an
+MITTE_X = -30.0                            # Mittelschraube je lange Seite (waagerecht von außen, M3 x 12 selbstschneidend):
+MITTE_Z = dict(vorn=104.0, hinten=122.0)   # vorn in einen Klotz unter der Mulde, hinten in einen Klotz am Saum
 POST_R, POST_IN = 6.5, 4.0
 POST = [(sx * (IX - POST_IN), YM + sy * (IY - POST_IN)) for sx in (-1, 1) for sy in (-1, 1)]
 NAHT_B = 9.0                               # Lasche der linken Wannenhälfte über X 0 .. 9 (Boden, Front, Rückwand)
@@ -76,8 +80,8 @@ PAT_WY, PAT_WZ = -142.0, 42.0              # Winkeltülle nach oben: Achse Y, Wu
 EIN_U, EIN_BZ = -101.5, 48.0               # Blendenmitte X, Z
 HI_X, LO_X = EIN_U - 7.5, EIN_U + 12.5     # Abstand 20 (CPAP-Muffe Ø ~30 neben O2-Schlauch). hi -109: Tüllenwurzel (r 7,3)
                                            # im Wandfenster (±15), danach versetzt auf die Gasse -112,5. lo -89: NEMA ab -81,2
-LO_WY, LO_WZ = 44.0, EIN_BZ + 8.0          # Winkeltülle lo nach oben: Achse Y, Wurzel Z
-Z_QUER = 117.0                             # Querleitung lo auf Y 44: über Ablass-Blende (bis Z 100), rechts senkrecht runter (2 R 28)
+LO_WY, LO_WZ = 40.0, EIN_BZ + 8.0          # Winkeltülle lo nach oben: Achse Y, Wurzel Z (Querleitung Y 33..47, Rahmenklotz ab 47,8)
+Z_QUER = 117.0                             # Querleitung lo auf Y 40: über Ablass-Blende (bis Z 100), rechts senkrecht runter (2 R 28)
 PORTS = [('hinten', 'Eingang hi + lo', EIN_U, EIN_BZ), ('hinten', 'Ablass hi + lo', 0.0, ABL_Z),
          ('vorn', 'Ausgang Patient', PAT_X, PAT_Z)]
 DC = (EIN_U, 14.0)                         # DC-Buchse hinten links ganz unten, unter den Eingängen
@@ -144,7 +148,7 @@ DC_FREI_INNEN, DC_FREI_AUSSEN = V0.DC_FREI_INNEN, V0.DC_FREI_AUSSEN
 
 # ======================= Hilfen =======================
 def aussen_kappen(z0, z1):
-    """Schnitte außerhalb der Außenkontur 302 x 212, R 8."""
+    """Schnitte außerhalb der Außenkontur (303,2 x 213,2, R 8,6)."""
     A, R, y0, y1 = AX, R_A, Y_VA, Y_HA
     ops = [B(A, A + 5, y0 - 5, y1 + 5, z0, z1), B(-A - 5, -A, y0 - 5, y1 + 5, z0, z1),
            B(-A - 5, A + 5, y1, y1 + 5, z0, z1), B(-A - 5, A + 5, y0 - 5, y0, z0, z1)]
@@ -279,6 +283,7 @@ def _wanne_voll():
     for wand, name, u, z in PORTS:
         loch += _blende_fenster(wand, u, z, NAHT_B if abs(u) < 20 else 0.0)
     loch.append(Cy(DC[0], Y_HI - 1, Y_HA + 1, DC[1], DC_LOCH))
+    loch += [wand_y('vorn', MITTE_X, MITTE_Z['vorn'], K.M3), wand_y('hinten', MITTE_X, MITTE_Z['hinten'], K.M3)]
     for key in ('Mix',):
         loch += [wand_y('vorn', x, z, K.M3) for x, _, z in OCS_SCHRAUBEN[key]]
     p.cut(*loch)
@@ -336,25 +341,29 @@ def wanne_haelften():
 # ======================= Rahmen, Klappe, Display =======================
 def _rahmen_voll():
     b0, b1 = _mulde_z()
-    lu = K.DK_LUFT
     x0, x1, y1 = KL_X0 - SPALT, KL_X1 + SPALT, KL_Y1 + SPALT
     p = Part('tmp', 'tmp', K.BEIGE)
     p.add(xy(rr(AX, AY, R_A, 0.0, YM), H, KL_O),
-          xy(rr(IX - lu, IY - lu, R_A - T - lu, 0.0, YM), H - K.DK_KRAGEN, H + 0.01),
+          xy(rr(IX - SAUM_LUFT, IY - SAUM_LUFT, R_I - SAUM_LUFT, 0.0, YM), H - SAUM_H, H + 0.01),
           B(x0 - MW, x1 + MW, M_Y0, y1 + MW, b0, b1),
           B(x0 - MW, x0, M_Y0, y1 + MW, b0, H + 0.01), B(x1, x1 + MW, M_Y0, y1 + MW, b0, H + 0.01),
           B(x0 - MW, x1 + MW, y1, y1 + MW, b0, H + 0.01),
           *[B(DX + o - SCH_B / 2 - 1, DX + o + SCH_B / 2 + 1, M_Y0, AXY - SCH_S / 2, AXZ - SCH_L - 2, AXZ - RN - 0.5) for o in SCH_X],
           *[B(DX + o - 12, DX + o + 12, KL_Y1 - 4, y1 + 0.01, KL_U - 3, KL_U) for o in (-20.0, 20.0)])
-    p.cut(xy(rr(IX - lu - K.DK_KRAGEN_T, IY - lu - K.DK_KRAGEN_T, 1.0, 0.0, YM), H - K.DK_KRAGEN - 1, H),
-          *[Cz(x, y, H - K.DK_KRAGEN - 1, H, 2 * (POST_R + 0.6)) for x, y in POST])
+    p.cut(xy(rr(IX - SAUM_LUFT - SAUM_T, IY - SAUM_LUFT - SAUM_T, 1.0, 0.0, YM), H - SAUM_H - 1, H),
+          *[Cz(x, y, H - SAUM_H - 1, H, 2 * (POST_R + 0.6)) for x, y in POST])
     p.cut(xy(rr((x1 - x0) / 2, (y1 - (AXY - RN - 0.8)) / 2, 3.0, (x0 + x1) / 2, (y1 + AXY - RN - 0.8) / 2), H - 0.5, KL_O + 1),
-          B(x0, x1, Y_VA + 1.0, AXY, H - K.DK_KRAGEN - 1, H + 0.01),
+          B(x0, x1, Y_VA + 1.0, AXY, H - SAUM_H - 1, H + 0.01),
           B(DX - 20, DX + 20, y1 - 1, y1 + 9, KL_O - 1.5, KL_O + 1),
           B(DX + 70, x1 - 1, M_Y0 + 1, AXY + 14, b0 - 1, b1 + 1),
           *[B(DX + o - SCH_B / 2 - 0.5, DX + o + SCH_B / 2 + 0.5, AXY - SCH_S / 2 - 0.3, AXY + SCH_S / 2 + 0.3, b0 - 1, b1 + 1) for o in SCH_X],
           *[Cz(x, y, H - 1, KL_O + 1, K.M3) for x, y in POST],
           *[Cy(DX + o + dx, M_Y0 - 1, AXY, AXZ - SCH_L / 2 - 2, 2.6) for o in SCH_X for dx in (-8, 8)])
+    # Mittelschrauben: Klötze (Druck kopfüber -> stehen nach oben, kein Support)
+    zv, zh = MITTE_Z['vorn'], MITTE_Z['hinten']
+    p.add(B(MITTE_X - 5, MITTE_X + 5, M_Y0, M_Y0 + 8.0, zv - 3.35, b0 + 0.01),
+          B(MITTE_X - 5, MITTE_X + 5, Y_HI - SAUM_LUFT - 8.0, Y_HI - SAUM_LUFT, zh - 5.4, H + 0.01))
+    p.cut(Cy(MITTE_X, M_Y0 - 1, M_Y0 + 7.0, zv, K.M3_SELF), Cy(MITTE_X, Y_HI - SAUM_LUFT - 7.0, Y_HI + 1, zh, K.M3_SELF))
     return p
 
 

@@ -12,7 +12,9 @@ V0 (`teile/produktkasten.py`, [produktkasten.md](produktkasten.md)) bleibt unver
 
 ## Maße und Orientierung
 
-- **Außenmaß:** 302 × 212 × 131. Die Wanne ist 128,6 hoch, der Rahmen 2,4. Tiefe : Höhe ≈ φ.
+- **Außenmaß:** 303,2 × 213,2 × 131. Die Wanne ist 128,6 hoch, der Rahmen 2,4. Tiefe : Höhe ≈ φ.
+- **Wand 3,0** (seit 02.12., vorher 2,4): etwa 2× so steif (Dicke hoch drei), nach außen dicker, Innenraum unverändert. Boden bleibt 2,4. Druck: Wand massiv aus Perimetern (Bambu etwa 7 Wandlinien), Infill spielt keine Rolle. Etwa +15 % Material und Zeit an der Wanne.
+- **Deckel-Rahmen hält die Wandoberkanten:** Innensaum 8 tief, 2,4 dick, 0,2 Luft. Über dem Display liegt die Mulde direkt an der Frontwand. Verschraubt mit 6 Schrauben: 4 Ecksäulen (M3 von oben) und je eine Mittelschraube an den langen Seiten bei X −30, waagerecht von außen (M3 × 12 selbstschneidend) in einen Klotz am Rahmen (vorn unter der Mulde auf Z 104, hinten am Saum auf Z 122).
 - **Blickrichtung:** Der Nutzer steht vor der langen Seite, −Y ist vorn.
 - **Koordinaten:** wie V0 (QV-Achsen X ±60). Der Kasten liegt deshalb außermittig in Y: von −153,6 bis 58,4.
 
@@ -25,7 +27,7 @@ V0 (`teile/produktkasten.py`, [produktkasten.md](produktkasten.md)) bleibt unver
   - Eingänge hi (O2) und lo (CPAP 22) in einer Doppelblende bei X −101,5, Z 48. Die Tüllen sitzen 20 auseinander, hi bei X −109 und lo bei X −89.
   - DC-Buchse direkt darunter (X −101,5, Z 14).
   - hi läuft fast gerade durch die linke Gasse nach vorn.
-  - lo hat an der Blende eine Winkeltülle nach oben. Die Leitung steigt auf Z 117, läuft quer hinter den QVs über die Ablass-Blende (Y 44) und rechts senkrecht hinunter in die Gasse. Alle Bögen liegen in Achsebenen.
+  - lo hat an der Blende eine Winkeltülle nach oben. Die Leitung steigt auf Z 117, läuft quer hinter den QVs über die Ablass-Blende (Y 40) und rechts senkrecht hinunter in die Gasse. Alle Bögen liegen in Achsebenen.
   - Ablass hi + lo in einer Doppelblende (X ±7,5, Z 75), gerade durch den Mittelkanal.
   - Weil keine Querleitung vor den QVs liegt, sitzen die QVs direkt an der Rückwand, und vorn bleibt ein Streifen von 78 Tiefe.
 - **Vorn (Streifen 78 tief):** Alle drei OCS stehen hochkant, Tüllen oben.
@@ -46,7 +48,7 @@ V0 (`teile/produktkasten.py`, [produktkasten.md](produktkasten.md)) bleibt unver
   - Step-down steht vorn rechts (USB oben) zwischen zwei Leisten.
   - 2 WAGO liegen vorn in flachen Rahmen.
 - **Druck auf dem P1S (Bett 256):**
-  - Die Wanne ist an X 0 geteilt. Die linke Hälfte hat eine Lasche, die 9 über die Naht greift (Boden, Front, Rückwand). Wände: M3 + Mutter. Boden: M3 von oben in Einschmelzmuttern. Druckmaße: links 160 × 212, rechts 151 × 212.
+  - Die Wanne ist an X 0 geteilt. Die linke Hälfte hat eine Lasche, die 9 über die Naht greift (Boden, Front, Rückwand). Wände: M3 + Mutter. Boden: M3 von oben in Einschmelzmuttern. Druckmaße: links 160,6 × 213,2, rechts 151,6 × 213,2.
 - **Naht-Rippen (Versuch, Schalter `NAHT_RIPPEN`, Rücksprung: Tag `pk-v2-vor-nahtrippen`):** An Front- und Rückwand sitzt über der Naht ein Rippenpaar, 8 tief.
   - Links liegt die Rippe auf der Lasche (X 0..9), rechts direkt daneben eine 4 dicke Rippe an der Wand (X 9..13). Vorn reichen sie bis Z 100, hinten bis Z 52 (darüber die Ablass-Blende).
   - Quer verschraubt: M3 von rechts in Einschmelzmuttern der linken Rippe, vorn auf Z 40 und 78, hinten auf Z 33.
@@ -57,7 +59,7 @@ V0 (`teile/produktkasten.py`, [produktkasten.md](produktkasten.md)) bleibt unver
   - Riegel unten (8 je QV), OCS-Träger (4) und Bodennaht (5) sitzen auf Domen Ø 8,6 × 3 mit Einschmelzmutter M3 × 4. Sackloch, unten bleiben 1,4 Boden.
   - Die Füße haben Taschen über den Domen (richten die Teile aus) und werden von oben verschraubt. Riegelfuß 6 statt 5, Trägerfuß 6 statt 4.
   - Montage: Riegel unten zuerst auf den Boden schrauben, dann die QVs an die Riegel.
-  - Der Rahmen ist an X 60 geteilt. Der linke Teil trägt die Mulde und hat eine Lasche unter dem rechten Teil (3 × M3 selbstschneidend). Druckmaße: 223 und 91.
+  - Der Rahmen ist an X 60 geteilt. Der linke Teil trägt die Mulde und hat eine Lasche unter dem rechten Teil (3 × M3 selbstschneidend). Druckmaße: 223,6 und 91,6.
 
 ## Prüfung
 
@@ -89,3 +91,4 @@ Stand 02.12.: beide Varianten ohne Fehler. Bei 8/14 kommen dieselben Hinweise �
 | 02.12.2026 | Schrittweise Vereinigung reichte nicht (Abbruch jetzt bei Stufe 13). | Die schrägen 3D-Bögen der lo-Leitung sind das Problem. Neu: steigt bei Y 44 auf Z 117, quer über die Ablass-Blende, rechts senkrecht runter. Nur Bögen in Achsebenen wie bei den anderen Schläuchen, Länge 362 mm (8/14). Prüfung fehlerfrei. |
 | 02.12.2026 | Alex: Boden ohne Löcher. Lochraster raus, Dome mit Einschmelzmuttern für Riegel unten, Träger und Bodennaht, Füße mit Taschen, Schrauben von oben. | Prüfung beider Varianten fehlerfrei. Ansicht 3,3 statt 5,8 MB (das Raster waren rund 400 Löcher). |
 | 02.12.2026 | Naht-Rippen als Versuch (Stand davor: Tag `pk-v2-vor-nahtrippen`, Commit 71900d5). Rippenpaar vorn bis Z 100 und hinten bis Z 52, quer M3 in Einschmelzmuttern. | Prüfung beider Varianten fehlerfrei. Ob die Naht damit steif genug ist, zeigt erst der Druck. |
+| 02.12.2026 | Alex: 2,4 zu weich. Wand 3,0 nach außen, Innensaum am Rahmen 8 tief mit 0,2 Luft, 6 Schrauben (4 Ecken, 2 Mitte lange Seiten bei X −30, waagerecht in Rahmenklötze). lo-Querleitung von Y 44 auf Y 40 für den hinteren Klotz. | Prüfung beider Varianten fehlerfrei. lo 358 mm (8/14). |
