@@ -4,7 +4,7 @@
 #
 #   - QVs wie V0 (X ±60, Achse Y, Koordinaten gleich), aber direkt vor der Rückwand (Motor bis Y 48, Wand innen Y 56).
 #   - Anschlüsse hinten: Eingänge hi + lo in einer Doppelblende links unten (X -101,5, Z 48), DC-Buchse darunter. hi fast gerade
-#     durch die linke Gasse, lo hoch und quer hinter den QVs über den Motoren (Y 26, Z 100) in die rechte Gasse. Ablass
+#     durch die linke Gasse, lo hoch und quer hinter den QVs (Y 44, Z 117) und rechts senkrecht runter in die Gasse. Ablass
 #     hi + lo gerade durch den Mittelkanal (X ±7,5, Z 75) in eine Doppelblende. Vorn bleibt ein Streifen 78 tief.
 #   - Vorn die OCS hochkant (Tüllen oben): Mix an der Frontwand, hi + lo auf einem Träger dahinter. Ein Sammler am Träger
 #     ersetzt T-Stück und Schläuche: drei Tüllen nach unten, senkrecht über hi-Auslass, lo-Auslass und Mix-Einlass.
@@ -65,7 +65,7 @@ EIN_U, EIN_BZ = -101.5, 48.0               # Blendenmitte X, Z
 HI_X, LO_X = EIN_U - 7.5, EIN_U + 12.5     # Abstand 20 (CPAP-Muffe Ø ~30 neben O2-Schlauch). hi -109: Tüllenwurzel (r 7,3)
                                            # im Wandfenster (±15), danach versetzt auf die Gasse -112,5. lo -89: NEMA ab -81,2
 LO_WY, LO_WZ = 44.0, EIN_BZ + 8.0          # Winkeltülle lo nach oben: Achse Y, Wurzel Z
-Y_QUER, Z_QUER = 26.0, 100.0               # Querleitung lo: hinter Getriebeplatte (Y 8), vor Ablass-Blende (Y 42), über Hohlrad
+Z_QUER = 117.0                             # Querleitung lo auf Y 44: über Ablass-Blende (bis Z 100), rechts senkrecht runter (2 R 28)
 PORTS = [('hinten', 'Eingang hi + lo', EIN_U, EIN_BZ), ('hinten', 'Ablass hi + lo', 0.0, ABL_Z),
          ('vorn', 'Ausgang Patient', PAT_X, PAT_Z)]
 DC = (EIN_U, 14.0)                         # DC-Buchse hinten links ganz unten, unter den Eingängen
@@ -547,9 +547,9 @@ def wege(v):
     for s, n in ((-1, 'hi'), (1, 'lo')):
         if s < 0:                                   # hi: gerade durch die linke Gasse, sanft von Z 48 auf 60
             P = [(HI_X, BL_Y_HI, EIN_BZ), (HI_X, 34.0, EIN_BZ), (-EIN_X, 10.0, EIN_Z), (-EIN_X, S.TY + h, EIN_Z)]
-        else:                                       # lo: hoch, quer hinter den QVs über die Motoren, schräg runter in die rechte Gasse
-            P = [(LO_X, LO_WY, LO_WZ), (LO_X, LO_WY, Z_QUER), (-55.0, Y_QUER, Z_QUER), (EIN_X, Y_QUER, Z_QUER),
-                 (EIN_X, -5.0, EIN_Z), (EIN_X, S.TY + h, EIN_Z)]
+        else:                                       # lo: hoch, quer hinter den QVs über die Ablass-Blende, rechts runter in die Gasse
+            P = [(LO_X, LO_WY, LO_WZ), (LO_X, LO_WY, Z_QUER), (EIN_X, LO_WY, Z_QUER), (EIN_X, LO_WY, EIN_Z),
+                 (EIN_X, S.TY + h, EIN_Z)]                  # nur Bögen in Achsebenen (schräge 3D-Bögen: BOOLEAN_INVALID)
         out.append(('Eingang ' + n, P, R, od, bl, bl, col, False))
         for z, nn in ((S.ZO, 'oben'), (S.ZU, 'unten')):
             out.append(('QV %s %s' % (n, nn), [(s * S.XI, S.TY, z), (s * S.XA, S.TY, z)], R, od, bl, bl, col, False))

@@ -25,7 +25,7 @@ V0 (`teile/produktkasten.py`, [produktkasten.md](produktkasten.md)) bleibt unver
   - Eingänge hi (O2) und lo (CPAP 22) in einer Doppelblende bei X −101,5, Z 48. Die Tüllen sitzen 20 auseinander, hi bei X −109 und lo bei X −89.
   - DC-Buchse direkt darunter (X −101,5, Z 14).
   - hi läuft fast gerade durch die linke Gasse nach vorn.
-  - lo hat an der Blende eine Winkeltülle nach oben. Die Leitung steigt auf Z 100, läuft quer hinter den QVs über den Motoren (Y 26, zwischen Getriebeplatte und Ablass-Blende) und schräg hinunter in die rechte Gasse.
+  - lo hat an der Blende eine Winkeltülle nach oben. Die Leitung steigt auf Z 117, läuft quer hinter den QVs über die Ablass-Blende (Y 44) und rechts senkrecht hinunter in die Gasse. Alle Bögen liegen in Achsebenen.
   - Ablass hi + lo in einer Doppelblende (X ±7,5, Z 75), gerade durch den Mittelkanal.
   - Weil keine Querleitung vor den QVs liegt, sitzen die QVs direkt an der Rückwand, und vorn bleibt ein Streifen von 78 Tiefe.
 - **Vorn (Streifen 78 tief):** Alle drei OCS stehen hochkant, Tüllen oben.
@@ -76,3 +76,4 @@ Stand 02.12.: beide Varianten ohne Fehler. Bei 8/14 kommen dieselben Hinweise �
 | 01.12.2026 | In Onshape angelegt. | Wannen- und Rahmen-Lasche berührten ihr Teil nur flächig und wurden eigene Körper (Warnung). Laschen 3 mm ins Teil eingebunden, die Front-Lasche hängt über die Bodenlasche (sonst Kollision mit dem Mix-Halter). Prüfung fehlerfrei. |
 | 02.12.2026 | Alex' Wunsch: Eingänge hi + lo dicht beieinander links unten, Strom ganz links unten darunter, Ablass bleibt in der Mitte. Doppelblende Eingang (X −101,5, Z 48), DC darunter, lo als Querleitung über den Motoren (Y 26, Z 100). | Zuerst stand die hi-Tüllenwurzel neben dem Wandfenster, und der lo-Winkelblock ragte in die Wand. hi sitzt jetzt 7,5 links der Blendenmitte, der Steg zur Blende liegt nur im Fenster. Danach beide Varianten fehlerfrei. lo-Leitung 304 mm (8/14). |
 | 02.12.2026 | Sync nach Onshape. | Die lo-Querleitung kam als 49 Einzelstücke an (BOOLEAN_INVALID beim Vereinigen aller Zylinder auf einmal). Schrittweise vereinigt klappt es, daher bekommt jeder Schlauchzylinder in V2 eine eigene Stufe. |
+| 02.12.2026 | Schrittweise Vereinigung reichte nicht (Abbruch jetzt bei Stufe 13). | Die schrägen 3D-Bögen der lo-Leitung sind das Problem. Neu: steigt bei Y 44 auf Z 117, quer über die Ablass-Blende, rechts senkrecht runter. Nur Bögen in Achsebenen wie bei den anderen Schläuchen, Länge 362 mm (8/14). Prüfung fehlerfrei. |
