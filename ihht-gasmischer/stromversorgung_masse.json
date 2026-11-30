@@ -1,0 +1,38 @@
+{
+  "stand": "2026-11-30",
+  "einheit": "mm",
+  "hinweis": "status 'schaetzung' = nach Lieferung nachmessen; im CAD als Parameter anlegen",
+  "pro_geraet": {"dc_buchse": 1, "step_down": 1, "wago_2273_203": 2},
+  "teile": {
+    "dc_buchse": {
+      "artikel": "goobay 11639, DC-Einbaubuchse 5,5x2,5 mm, Metall, Loetfahnen",
+      "form": "2 koaxiale Zylinder, Achse senkrecht zur Wand",
+      "aussen_bund": {"d": 11, "l": 2.5, "status": "schaetzung"},
+      "innen_koerper": {"d": 8, "l": 20, "status": "schaetzung"},
+      "mutter": {"d": 12, "l": 2, "status": "schaetzung"},
+      "wandbohrung_d": {"wert": 8.2, "status": "schaetzung"},
+      "wand_max": {"wert": 4, "status": "schaetzung"},
+      "freiraum_innen": {"d": 18, "l": 30},
+      "freiraum_aussen": {"d": 14, "l": 45},
+      "werkzeugfreiraum_innen_d": 14
+    },
+    "step_down": {
+      "artikel": "Berrybase REG5V8A, Netzteilmodul 8-35V -> 5V/8A, 4x USB-A + Schraubklemmen",
+      "form": "Quader",
+      "l": 53, "b": 39, "h": 21, "status": "offiziell",
+      "befestigung": {"wert": null, "status": "unbekannt, nachmessen; Wanne +1 mm Spiel + Kabelbinder"},
+      "freiraum": {"usb_seite": 40, "schraubklemmen_seite": 15, "oben": 5}
+    },
+    "wago_2273_203": {
+      "artikel": "WAGO 2273-203 COMPACT Verbindungsdosenklemme, 3 Leiter, starr 0,5-2,5 mm2",
+      "form": "Quader",
+      "b": 14, "h": 5.8, "t": 16.7, "status": "offiziell",
+      "einfuehrung": "alle Leiter von der Stirnseite b x h, Richtung entlang t",
+      "freiraum_einfuehrseite": 15
+    }
+  },
+  "leitungen": {
+    "12v_intern": {"querschnitt_mm2": 1.5, "art": "starr", "aussen_d": 3, "biegeradius_min": 10, "farben": {"plus": "braun", "minus": "blau"}},
+    "5v_pi": "2x Dupont female, Step-down-Schraubklemme -> GPIO Pin 2 (5V), Pin 6 (GND)"
+  }
+}
