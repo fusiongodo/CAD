@@ -75,7 +75,7 @@ Betroffen (noch nicht gedruckt, Platte 5 vorerst nicht drucken): Böcke, Konsole
 Waveshare 7HP-CAPQLED (7", 1024 × 600, Touch über USB, HDMI): flach oben im Deckel. Maße aus der Waveshare-Zeichnung, Konstanten in `quelle/ihht/display.py`.
 Außen 164,9 × 124,3 über die Laschen, Löcher 156,9 × 115,0, Glas etwa 166 × 100. Buchsen sitzen hinten am rechten Rand und zeigen nach rechts.
 
-**Lage wählen:** `quelle/produktkasten_draufsicht.py` → `ansicht/produktkasten_draufsicht.html`: Draufsicht (Top Plane) aus den Modellteilen, Anschlüsse beschriftet, Klappe ziehbar, Goldener Schnitt als Hilfslinien und Vorlagen, Prüfung gegen Mulde, Dome, Säulen, Scharnierlappen und Pi. Mit Klappe machbar: DX −12 … +1, DY −2 … +12,5. Gesetzt: **DX −10,6 / DY +9,1** (Ränder ums Bildfenster links : rechts = 1 : φ, vorn : hinten = φ : 1).
+**Lage wählen:** `quelle/produktkasten_draufsicht.py` → `ansicht/produktkasten_draufsicht.html`: Draufsicht (Top Plane) aus den Modellteilen, Anschlüsse beschriftet, Klappe ziehbar, Goldener Schnitt als Hilfslinien und Vorlagen, Prüfung gegen Mulde, Dome, Säulen, Scharnierlappen und Pi. Mit Klappe machbar: DX −12 … +1, DY −2 … +12,5. Gesetzt: **DX −12 / DY −2** (Ränder ums Bildfenster l/r 32,9/56,9, v/h 36,5/40,5). Alex wollte am 01.12. DX −29 / DY −9,1 (Skizze noch ohne Klappe); mit Klappe stoßen dort links Mulde und Klappe an Rahmendome und Ecksäulen, vorn liegt das Glas auf den Scharnierlappen. −12 / −2 ist die nächste machbare Lage.
 **Annahmen, am Gerät nachmessen:** Dicke Glas + LCD 6,0, höchstes Bauteil hinten 7,0, Lochdurchmesser 3,2.
 
 ### Display-Klappe (30.11.2026)

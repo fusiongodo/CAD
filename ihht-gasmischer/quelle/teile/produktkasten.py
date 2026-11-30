@@ -130,7 +130,7 @@ def _kragen(p, z):
 
 DOM = [(sx * 106.0, sy * 71.0) for sx in (-1, 1) for sy in (-1, 1)]     # Rahmen-Dome im Aufsatz, außerhalb der Mulde
 DOM_D, DOM_T = 9.0, 16.0
-DX, DY = -10.6, 9.1                    # Bildmitte: Ränder links : rechts = 1 : φ, vorn : hinten = φ : 1 (Draufsicht-Skizze)
+DX, DY = -12.0, -2.0                   # Bildmitte: Alex wollte -29 / -9,1 (01.12.), mit Klappe geht nur bis hier (links Dome/Säulen, vorn Scharnierlappen)
 BUCHSE12 = (102.0, ZE0 + 22.0)         # 12-V-Einbaubuchse Ø 12 in der Aufsatz-Rückwand (x, z)
 WANDLER = (35.0, 90.0, 38.0, 73.0, 22.0)   # Platzhalter 5-V-Wandler 2 x USB: x0, x1, y0, y1, Höhe (Annahme)
 
