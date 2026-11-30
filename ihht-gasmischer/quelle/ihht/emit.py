@@ -21,6 +21,11 @@ def emit_any(o, idexpr):
         _, c, pts, x0, x1 = o
         return 'prismXOp(context, %s, vector(%s, %s, %s) * millimeter, [%s], %s);' % (
             idexpr, f(x0), f(c[0]), f(c[1]), ', '.join('[%s, %s]' % (f(a), f(b)) for a, b in pts), f(x1 - x0))
+    if o[0] == 'pg':
+        _, org, ex, ey, pts, d = o
+        return 'pgOp(context, %s, %s, vector(%s, %s, %s), vector(%s, %s, %s), [%s], %s);' % (
+            idexpr, vec(org), f(ex[0]), f(ex[1]), f(ex[2]), f(ey[0]), f(ey[1]), f(ey[2]),
+            ', '.join('[%s, %s]' % (f(a), f(b)) for a, b in pts), f(d))
     if o[0] == 'cone':
         _, p0, p1, r0, r1 = o
         return 'coneOp(context, %s, vector(%s, %s, %s) * millimeter, vector(%s, %s, %s) * millimeter, %s, %s);' % (
@@ -52,22 +57,37 @@ def emit_part(L, p, fn):
     L.append('    finishPart(context, %s, "%s", color(%s, %s, %s));' % (tq(), p.label, f(c[0]), f(c[1]), f(c[2])))
     L.append('}')
     L.append('')
-def emit_feature(L, plist, fnprefix, title, var, nach_teilen=()):
+def emit_feature(L, plist, fnprefix, title, var, nach_teilen=(), variante=None):
     names = []
     for p in plist:
         fn = fnprefix + p.name
         emit_part(L, p, fn)
         names.append((fn, p))
+    enum = None
+    if variante:                                     # (Parametername, [Werte, erster = Standard]): Teile mit p.var filtern
+        enum = var[0].upper() + var[1:] + 'Variante'
+        L.append('export enum %s' % enum)
+        L.append('{')
+        for i, w in enumerate(variante[1]):
+            L.append('    annotation { "Name" : "%s" }' % w.replace('x', ' × '))
+            L.append('    V%s%s' % (w.upper(), ',' if i < len(variante[1]) - 1 else ''))
+        L.append('}')
+        L.append('')
     L.append('annotation { "Feature Type Name" : "%s" }' % title)
     L.append('export const %s = defineFeature(function(context is Context, id is Id, definition is map)' % var)
     L.append('    precondition')
     L.append('    {')
+    if enum:
+        L.append('        annotation { "Name" : "%s" }' % variante[0])
+        L.append('        definition.variante is %s;' % enum)
     L.append('    }')
     L.append('    {')
     L.append('        const prog = new box("");')
     L.append('        var failed = [];')
     L.append('        var okCount = 0;')
     for fn, p in names:
+        if enum and getattr(p, 'var', None):
+            L.append('        if (definition.variante == %s.V%s)' % (enum, p.var.upper()))
         L.append('        try')
         L.append('        {')
         L.append('            %s(context, id, prog);' % fn)
@@ -186,9 +206,27 @@ KOPF += ['function prismXOp(context is Context, id is Id, origin is Vector, pts 
       '    opDeleteBodies(context, id + "del", { "entities" : qCreatedBy(id + "sk", EntityType.BODY) });',
       '}', '']
 
-def fs_text(titel, var, prefix, teile, kommentar=None, extra=(), nach_teilen=()):
+PG = ['function pgOp(context is Context, id is Id, origin is Vector, ex is Vector, ey is Vector, pts is array, depth is number)', '{',
+      '    // Polygon [a, b] in der Ebene origin + a*ex + b*ey, Extrusion um depth entlang ex x ey (gedrehte Prismen, Kastenteile)',
+      '    const n = cross(ex, ey);',
+      '    const sk = newSketchOnPlane(context, id + "sk", { "sketchPlane" : plane(origin, n, ex) });   // Skizzen-y = n x ex = ey',
+      '    const k = size(pts);',
+      '    for (var i = 0; i < k; i += 1)',
+      '    {',
+      '        const a = pts[i];',
+      '        const b = pts[(i + 1) % k];',
+      '        skLineSegment(sk, "l" ~ i, { "start" : vector(a[0], a[1]) * millimeter, "end" : vector(b[0], b[1]) * millimeter });',
+      '    }',
+      '    skSolve(sk);',
+      '    opExtrude(context, id + "ext", { "entities" : qSketchRegion(id + "sk"), "direction" : n, "endBound" : BoundingType.BLIND, "endDepth" : depth * millimeter });',
+      '    opDeleteBodies(context, id + "del", { "entities" : qCreatedBy(id + "sk", EntityType.BODY) });',
+      '}', '']
+
+def fs_text(titel, var, prefix, teile, kommentar=None, extra=(), nach_teilen=(), variante=None):
     L = list(KOPF)
     if kommentar: L.insert(2, kommentar)
+    if any(o[0] == 'pg' for p in teile for _, ops in p.stages for o in ops):
+        L += PG
     L += list(extra)
-    emit_feature(L, teile, prefix, titel, var, nach_teilen)
+    emit_feature(L, teile, prefix, titel, var, nach_teilen, variante)
     return '\n'.join(L) + '\n'

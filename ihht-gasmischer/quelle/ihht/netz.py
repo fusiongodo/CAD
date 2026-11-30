@@ -28,6 +28,14 @@ def _mk(o):
     return trimesh.creation.cylinder(radius=d/2, segment=[p0, p1], sections=48)
 
 def mk(o):
+    if o[0] == 'pg':
+        _, org, ex, ey, pts, d = o
+        m = trimesh.creation.extrude_polygon(Polygon(pts), d)
+        ex, ey = np.array(ex, float), np.array(ey, float)
+        v = m.vertices.copy()
+        m.vertices = np.array(org, float) + np.outer(v[:, 0], ex) + np.outer(v[:, 1], ey) + np.outer(v[:, 2], np.cross(ex, ey))
+        if m.volume < 0: m.invert()
+        return m
     if o[0] == 'prism':
         _, c, pts, y0, y1 = o
         m = trimesh.creation.extrude_polygon(Polygon(pts), y1 - y0)          # Profil in (u, v), Höhe in w

@@ -12,9 +12,12 @@
 #   außen je nach Anschluss O2, CPAP 22 oder 8/14.
 #   Deckel 2,4 mit Zentrierkragen in der Fase, 4 x M3 in die Ecksäulen.
 import numpy as np
-import trimesh
-from shapely.geometry import box as sbox, Point
-from shapely.ops import unary_union
+try:
+    import trimesh
+    from shapely.geometry import box as sbox, Point
+    from shapely.ops import unary_union
+except ImportError:                      # build.py im System-Python braucht nur die Maße (teile/produktkasten.py)
+    trimesh = sbox = Point = unary_union = None
 
 ENG = 'manifold'
 

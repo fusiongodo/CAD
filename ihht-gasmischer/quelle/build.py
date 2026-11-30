@@ -30,6 +30,8 @@ MODULE = [
          teile=['cpap_reservoir']),
     dict(datei='o2_mundstueck.fs', titel='O2-Mundstück mit Reservoirbeutel', var='o2Mundstueck', prefix='o2m_',
          teile=['o2_mundstueck']),
+    dict(datei='produktkasten.fs', titel='Produktkasten (Konzept, Schlauch 6x12 / 8x14)', var='produktkasten', prefix='pk_',
+         teile=['produktkasten'], variante='Schlauch innen'),     # Feature-Parameter: Teile mit p.var je Schlauchgröße
 ]
 OHNE_FS = ['sammler_mix', 'zahnrad', 'dummies']        # nur fuer Ansicht/Pruefung, kein eigenes Feature Studio
 
@@ -47,7 +49,10 @@ def modul_text(m):
     if m.get('kommentar', True):
         komm = '// %s: erzeugt von build.py aus %s (Bibliothek ihht/). Nicht von Hand aendern.' % (
             m['titel'], ', '.join('teile/%s.py' % t for t in m['teile']))
-    return fs_text(m['titel'], m['var'], m['prefix'], parts, komm, extra, nach), parts
+    variante = None
+    if m.get('variante'):
+        variante = (m['variante'], teil(m['teile'][0]).VARIANTEN_REIHE)
+    return fs_text(m['titel'], m['var'], m['prefix'], parts, komm, extra, nach, variante), parts
 
 def alle_teile():
     out = {}
@@ -63,7 +68,10 @@ if __name__ == '__main__':
         z = zuordnung.get(m['datei'])
         assert z and z['var'] == m['var'] and z['name'] == m['titel'], 'onshape.json passt nicht zu Modul ' + m['datei']
     for m in MODULE:
-        text, parts = modul_text(m)
+        try:
+            text, parts = modul_text(m)
+        except ImportError as e:                     # z. B. System-Python ohne Bibliothek: andere Module trotzdem bauen
+            print('%-26s ÜBERSPRUNGEN (%s)' % (m['datei'], e)); continue
         if '--liste' in sys.argv:
             print('%-26s %s' % (m['datei'], ', '.join(p.name for p in parts))); continue
         path = os.path.join(here, m['datei'])
