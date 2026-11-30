@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Produktkasten – Anordnungsstudie</title>
+<style>
+html,body{margin:0;height:100%;background:#eeece6;color:#23262b;font:13px/1.4 system-ui,-apple-system,sans-serif;overflow:hidden}
+#ui{position:absolute;top:10px;left:10px;width:330px;max-height:calc(100vh - 20px);overflow:auto;background:rgba(251,250,247,.94);border:1px solid #ddd9cf;border-radius:8px;padding:12px 14px;box-sizing:border-box}
+h1{font-size:15px;margin:0 0 6px} h2{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#7b7f86;margin:14px 0 5px}
+button{font:inherit;padding:4px 8px;margin:2px 2px 2px 0;border:1px solid #cfcabd;background:#fff;border-radius:5px;cursor:pointer}
+button.on{background:#23262b;color:#fff;border-color:#23262b}
+.mass{font:600 18px ui-monospace,Menlo,monospace;margin:6px 0 2px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums} td{padding:2px 0} td:nth-child(n+2){text-align:right}
+.gut{color:#2f8a4f;font-weight:600} .mittel{color:#b07a14} .weit{color:#c23b2e}
+.idee{color:#4a4e55;margin:4px 0} .klein{color:#7b7f86;font-size:12px}
+label{display:block;cursor:pointer} .leg{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+#tip{position:absolute;pointer-events:none;background:#23262b;color:#fff;padding:3px 7px;border-radius:4px;font-size:12px;display:none}
+.lab{font:600 12px ui-monospace,Menlo,monospace;color:#23262b;background:rgba(255,255,255,.8);padding:1px 5px;border-radius:3px;white-space:nowrap}
+.lab.titel{font:600 13px system-ui;background:none}
+</style></head><body>
+<div id="ui">
+  <h1>Anordnungsstudie Produktkasten</h1>
+  <div class="klein">Vereinfachte Blöcke, Schläuche als Zonen. Ziel: flacher, schmaler, tiefer, näher an φ = 1,618.</div>
+  <h2>Variante</h2><div id="knoepfe"></div>
+  <div id="info"></div>
+  <h2>Anzeige</h2>
+  <label><input type="checkbox" id="huelle" checked> Hülle</label>
+  <label><input type="checkbox" id="zonen" checked> Schlauchzonen, Platten, Reserve</label>
+  <div id="legende" style="margin-top:6px"></div>
+</div>
+<div id="tip"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/renderers/CSS2DRenderer.js"></script>
+<script>
+const DAT = /*DATEN*/[];
+const VS = DAT.v, FARBE = DAT.farbe, PHI = DAT.phi;
+const NAMEN = {qv: 'Quetschventile + Formstücke', ocs: 'OCS + T-Stück', elektronik: 'Pi, Pico', strom: 'Step-down, WAGO, DC-Buchse',
+  anschluss: 'Blenden (Anschlüsse)', display: 'Display-Klappe + Mulde', zone: 'Schlauchzone / Platte', reserve: 'Reserve'};
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xeeece6);
+const cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 1, 20000); cam.up.set(0, 0, 1);
+const ren = new THREE.WebGLRenderer({antialias: true}); ren.setSize(innerWidth, innerHeight); ren.setPixelRatio(devicePixelRatio); document.body.appendChild(ren.domElement);
+const lab = new THREE.CSS2DRenderer(); lab.setSize(innerWidth, innerHeight); Object.assign(lab.domElement.style, {position: 'absolute', top: 0, pointerEvents: 'none'}); document.body.appendChild(lab.domElement);
+const ctl = new THREE.OrbitControls(cam, ren.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x777777, 0.85));
+const dl = new THREE.DirectionalLight(0xffffff, 0.55); dl.position.set(-300, -500, 700); scene.add(dl);
+let welt = new THREE.Group(); scene.add(welt);
+const pick = [];
+
+function quader(lo, hi, farbe, opa, kanten) {
+  const g = new THREE.BoxGeometry(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({color: new THREE.Color(...farbe), roughness: .85, transparent: opa < 1, opacity: opa, depthWrite: opa >= 1}));
+  m.position.set((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2);
+  if (kanten) m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({color: kanten, transparent: true, opacity: .55})));
+  return m;
+}
+function text(t, x, y, z, cls = 'lab') { const d = document.createElement('div'); d.className = cls; d.textContent = t; const o = new THREE.CSS2DObject(d); o.position.set(x, y, z); return o; }
+const f1 = v => (Math.round(v * 10) / 10).toString().replace('.', ',');
+
+function variante(v, ox, nurHuelle) {
+  const g = new THREE.Group(); g.position.x = ox;
+  const c = [-v.W / 2, -v.D / 2, 0];
+  const huelle = quader([c[0], c[1], 0], [c[0] + v.W, c[1] + v.D, v.H], nurHuelle ? [0.9, 0.86, 0.78] : [0.85, 0.82, 0.75], nurHuelle ? 1 : .16, 0x55524a);
+  huelle.userData = {art: 'huelle'}; g.add(huelle);
+  for (const b of v.bloecke) {
+    if (nurHuelle && b.kat !== 'display') continue;
+    const lo = b.lo.map((a, i) => a + c[i]), hi = b.hi.map((a, i) => a + c[i]);
+    if (nurHuelle) { lo[2] = v.H - 1.5; hi[2] = v.H + .6; }
+    const zone = b.kat === 'zone' || b.kat === 'reserve';
+    const m = quader(lo, hi, FARBE[b.kat], zone ? .28 : 1, zone ? 0x8aa4bf : 0x333333);
+    m.userData = {art: zone ? 'zone' : 'block', name: b.name}; g.add(m); pick.push(m);
+  }
+  // Maße
+  g.add(text(f1(v.W), 0, c[1] - 14, 0)); g.add(text(f1(v.D), c[0] + v.W + 14, 0, 0)); g.add(text(f1(v.H), c[0] - 10, c[1] - 10, v.H / 2));
+  if (nurHuelle) g.add(text(v.key + '  ' + v.name, 0, c[1] - 40, 0, 'lab titel'));
+  return g;
+}
+
+function klasse(dev) { const a = Math.abs(dev); return a < 6 ? 'gut' : a < 20 ? 'mittel' : 'weit'; }
+function zeigeInfo(v) {
+  const z = (n, r) => `<tr><td>${n}</td><td>${r[0].toFixed(2).replace('.', ',')}</td><td class="${klasse(r[1])}">${r[1] > 0 ? '+' : ''}${Math.round(r[1])} %</td></tr>`;
+  document.getElementById('info').innerHTML = `<div class="mass">${f1(v.W)} × ${f1(v.D)} × ${f1(v.H)}</div>
+    <div class="klein">Breite × Tiefe × Höhe in mm, ${f1(v.volumen)} l</div><div class="idee">${v.idee}</div>
+    <h2>Seitenverhältnisse (Abstand zu φ)</h2><table>${z('Vorderseite B : H', v.vorn)}${z('Oberseite T : B', v.oben)}${z('Seite T : H', v.seite)}</table>
+    <div class="klein" style="margin-top:6px">${v.fehler.length ? '✕ ' + v.fehler.join('<br>✕ ') : '✓ alle Blöcke in der Hülle, keine Überlappung'}</div>`;
+}
+function vergleichInfo() {
+  let t = '<h2>Alle nebeneinander, gleicher Maßstab</h2><table><tr><td></td><td>B × T × H</td><td>Liter</td></tr>';
+  for (const v of VS) t += `<tr><td>${v.key}</td><td>${f1(v.W)} × ${f1(v.D)} × ${f1(v.H)}</td><td>${f1(v.volumen)}</td></tr>`;
+  document.getElementById('info').innerHTML = t + '</table><div class="klein" style="margin-top:6px">Dunkel auf der Oberseite: Display-Klappe. Vorn ist unten im Bild.</div>';
+}
+
+let modus = 'V3';
+function bauen() {
+  scene.remove(welt); welt = new THREE.Group(); scene.add(welt); pick.length = 0;
+  document.querySelectorAll('.lab').forEach(e => e.remove());
+  if (modus === 'alle') {
+    let x = 0; const gap = 90, breite = VS.reduce((s, v) => s + v.W, 0) + gap * (VS.length - 1);
+    for (const v of VS) { welt.add(variante(v, x - breite / 2 + v.W / 2, true)); x += v.W + gap; }
+    vergleichInfo(); cam.position.set(-150, -1300, 750); ctl.target.set(0, 0, 60);
+  } else {
+    const v = VS.find(q => q.key === modus); welt.add(variante(v, 0, false)); zeigeInfo(v);
+    cam.position.set(-430, -620, 420); ctl.target.set(0, 0, 55);
+  }
+  ctl.update(); sichtbar();
+  document.querySelectorAll('#knoepfe button').forEach(b => b.classList.toggle('on', b.dataset.k === modus));
+}
+function sichtbar() {
+  const h = document.getElementById('huelle').checked, z = document.getElementById('zonen').checked;
+  welt.traverse(o => { if (o.userData.art === 'huelle' && modus !== 'alle') o.visible = h; if (o.userData.art === 'zone') o.visible = z; });
+}
+const kn = document.getElementById('knoepfe');
+for (const v of VS) { const b = document.createElement('button'); b.dataset.k = v.key; b.textContent = v.key + ' ' + v.name; b.onclick = () => { modus = v.key; bauen(); }; kn.append(b); }
+{ const b = document.createElement('button'); b.dataset.k = 'alle'; b.textContent = 'Alle nebeneinander'; b.onclick = () => { modus = 'alle'; bauen(); }; kn.append(b); }
+document.getElementById('huelle').onchange = sichtbar; document.getElementById('zonen').onchange = sichtbar;
+document.getElementById('legende').innerHTML = Object.entries(NAMEN).map(([k, n]) => `<div><span class="leg" style="background:rgb(${FARBE[k].map(c => Math.round(c * 255)).join(',')})"></span>${n}</div>`).join('');
+// Name beim Zeigen
+const ray = new THREE.Raycaster(), mp = new THREE.Vector2(), tip = document.getElementById('tip');
+addEventListener('pointermove', e => {
+  mp.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); ray.setFromCamera(mp, cam);
+  const h = ray.intersectObjects(pick.filter(m => m.visible), false)[0];
+  if (h) { tip.style.display = 'block'; tip.style.left = e.clientX + 12 + 'px'; tip.style.top = e.clientY + 12 + 'px'; tip.textContent = h.object.userData.name; } else tip.style.display = 'none';
+});
+addEventListener('resize', () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); ren.setSize(innerWidth, innerHeight); lab.setSize(innerWidth, innerHeight); });
+bauen();
+(function loop() { requestAnimationFrame(loop); ren.render(scene, cam); lab.render(scene, cam); })();
+</script></body></html>

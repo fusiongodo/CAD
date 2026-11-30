@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Produktkasten – Anordnungsstudie</title>
+<style>
+html,body{margin:0;height:100%;background:#eeece6;color:#23262b;font:13px/1.4 system-ui,-apple-system,sans-serif;overflow:hidden}
+#ui{position:absolute;top:10px;left:10px;width:330px;max-height:calc(100vh - 20px);overflow:auto;background:rgba(251,250,247,.94);border:1px solid #ddd9cf;border-radius:8px;padding:12px 14px;box-sizing:border-box}
+h1{font-size:15px;margin:0 0 6px} h2{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#7b7f86;margin:14px 0 5px}
+button{font:inherit;padding:4px 8px;margin:2px 2px 2px 0;border:1px solid #cfcabd;background:#fff;border-radius:5px;cursor:pointer}
+button.on{background:#23262b;color:#fff;border-color:#23262b}
+.mass{font:600 18px ui-monospace,Menlo,monospace;margin:6px 0 2px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums} td{padding:2px 0} td:nth-child(n+2){text-align:right}
+.gut{color:#2f8a4f;font-weight:600} .mittel{color:#b07a14} .weit{color:#c23b2e}
+.idee{color:#4a4e55;margin:4px 0} .klein{color:#7b7f86;font-size:12px}
+label{display:block;cursor:pointer} .leg{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+#tip{position:absolute;pointer-events:none;background:#23262b;color:#fff;padding:3px 7px;border-radius:4px;font-size:12px;display:none}
+.lab{font:600 12px ui-monospace,Menlo,monospace;color:#23262b;background:rgba(255,255,255,.8);padding:1px 5px;border-radius:3px;white-space:nowrap}
+.lab.titel{font:600 13px system-ui;background:none}
+</style></head><body>
+<div id="ui">
+  <h1>Anordnungsstudie Produktkasten</h1>
+  <div class="klein">Vereinfachte Blöcke, Schläuche als Zonen. Ziel: flacher, schmaler, tiefer, näher an φ = 1,618.</div>
+  <h2>Variante</h2><div id="knoepfe"></div>
+  <div id="info"></div>
+  <h2>Anzeige</h2>
+  <label><input type="checkbox" id="huelle" checked> Hülle</label>
+  <label><input type="checkbox" id="zonen" checked> Schlauchzonen, Platten, Reserve</label>
+  <div id="legende" style="margin-top:6px"></div>
+</div>
+<div id="tip"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/renderers/CSS2DRenderer.js"></script>
+<script>
+const DAT = {"v":[{"key":"V0","name":"Ist (Stand 01.12.)","idee":"QVs nebeneinander, OCS auf dem Zwischenboden dar\u00fcber, Elektronik im Aufsatz, Display-Klappe oben.","W":246.0,"D":165.0,"H":208.4,"volumen":8.458956,"vorn":[1.1804222648752398,-27.04589192299707],"oben":[1.490909090909091,-7.856750768197496],"seite":[1.2630303030303032,-21.940434390619334],"fehler":[],"bloecke":[{"name":"QV hi + Formst\u00fccke","kat":"qv","lo":[3.5,9.900000000000006,2.4],"hi":[122.5,130.5,106.0]},{"name":"QV lo + Formst\u00fccke","kat":"qv","lo":[123.5,9.900000000000006,2.4],"hi":[242.5,130.5,106.0]},{"name":"Zwischenboden","kat":"zone","lo":[9.0,9.0,106.0],"hi":[237.0,156.0,109.0]},{"name":"OCS hi","kat":"ocs","lo":[52.599999999999994,10.700000000000003,109.0],"hi":[84.5,131.3,144.5]},{"name":"OCS lo","kat":"ocs","lo":[162.5,8.5,109.0],"hi":[192.8,87.6,141.7]},{"name":"OCS Mix","kat":"ocs","lo":[102.8,128.0,109.0],"hi":[223.2,162.0,144.5]},{"name":"T-St\u00fcck","kat":"ocs","lo":[105.0,93.0,109.0],"hi":[128.0,127.0,136.0]},{"name":"Pi","kat":"elektronik","lo":[23.0,42.5,158.0],"hi":[108.0,112.5,183.0]},{"name":"Pico","kat":"elektronik","lo":[123.0,45.5,158.0],"hi":[213.0,109.5,175.0]},{"name":"Step-down","kat":"strom","lo":[146.0,112.5,158.0],"hi":[199.0,151.5,179.0]},{"name":"DC-Buchse","kat":"strom","lo":[214.0,132.6,166.0],"hi":[232.0,162.6,184.0]},{"name":"Display-Klappe + Mulde","kat":"display","lo":[24.400000000000006,5.799999999999997,185.4],"hi":[208.0,143.0,208.4]},{"name":"Blende Ablass hi","kat":"anschluss","lo":[13.0,148.8,75.0],"hi":[63.0,162.6,125.0]},{"name":"Blende Eingang hi","kat":"anschluss","lo":[68.0,145.5,35.0],"hi":[118.0,162.6,85.0]},{"name":"Blende Eingang lo","kat":"anschluss","lo":[128.0,145.5,35.0],"hi":[178.0,162.6,85.0]},{"name":"Blende Ablass lo","kat":"anschluss","lo":[183.0,148.8,75.0],"hi":[233.0,162.6,125.0]},{"name":"Blende Patient","kat":"anschluss","lo":[183.0,2.4000000000000057,95.0],"hi":[233.0,14.200000000000003,145.0]}]},{"key":"V1","name":"Flach mit R\u00fcckenschicht","idee":"QVs nebeneinander wie heute, dahinter eine stehende Platte: vorn die 3 OCS \u00fcbereinander und der Pico, hinten Pi, Step-down, WAGO und die Anschl\u00fcsse; Patient rechts. Nur die H\u00f6he sinkt, die Breite bleibt.","W":246.0,"D":233.8,"H":131.0,"volumen":7.534438800000001,"vorn":[1.8778625954198473,16.058291017155835],"oben":[1.052181351582549,-34.97161623931817],"seite":[1.784732824427481,10.302554633378168],"fehler":[],"bloecke":[{"name":"QV hi + Formst\u00fccke","kat":"qv","lo":[2.4,2.4,2.4],"hi":[122.4,123.4,104.4]},{"name":"QV lo + Formst\u00fccke","kat":"qv","lo":[123.6,2.4,2.4],"hi":[243.6,123.4,104.4]},{"name":"Schlauchzone QV -> OCS","kat":"zone","lo":[2.4,123.4,2.4],"hi":[243.6,153.4,104.4]},{"name":"OCS hi","kat":"ocs","lo":[6.4,153.4,6.4],"hi":[128.4,189.4,38.4]},{"name":"OCS lo","kat":"ocs","lo":[6.4,153.4,42.4],"hi":[86.4,186.4,72.4]},{"name":"OCS Mix","kat":"ocs","lo":[6.4,153.4,76.4],"hi":[128.4,189.4,108.4]},{"name":"T-St\u00fcck","kat":"ocs","lo":[92.4,153.4,42.4],"hi":[117.4,188.4,69.4]},{"name":"Pico (stehend)","kat":"elektronik","lo":[130.4,174.4,12.4],"hi":[220.4,191.4,76.4]},{"name":"Blende Patient (rechts)","kat":"anschluss","lo":[208.6,123.4,57.4],"hi":[243.6,173.4,107.4]},{"name":"Platte","kat":"zone","lo":[2.4,192.4,2.4],"hi":[243.6,195.4,128.6]},{"name":"Pi (stehend)","kat":"elektronik","lo":[12.4,195.4,58.4],"hi":[97.4,220.4,128.4]},{"name":"Step-down + Freiraum","kat":"strom","lo":[112.4,195.4,82.4],"hi":[220.4,216.4,121.4]},{"name":"WAGO","kat":"strom","lo":[224.4,195.4,82.4],"hi":[238.4,216.4,99.4]},{"name":"DC-Buchse innen","kat":"strom","lo":[100.4,201.4,60.4],"hi":[118.4,231.4,78.4]},{"name":"Blende 1 hinten","kat":"anschluss","lo":[12.4,196.4,7.4],"hi":[62.4,231.4,57.4]},{"name":"Blende 2 hinten","kat":"anschluss","lo":[69.4,196.4,7.4],"hi":[119.4,231.4,57.4]},{"name":"Blende 3 hinten","kat":"anschluss","lo":[126.4,196.4,7.4],"hi":[176.4,231.4,57.4]},{"name":"Blende 4 hinten","kat":"anschluss","lo":[183.4,196.4,7.4],"hi":[233.4,231.4,57.4]},{"name":"Display-Klappe + Mulde","kat":"display","lo":[27.999999999999993,2.4,107.60000000000001],"hi":[218.0,142.4,128.60000000000002]}]},{"key":"V2","name":"Tandem","idee":"QVs hintereinander links, rechts daneben die OCS (liegend, Mix dar\u00fcber) und dahinter Pi, Pico, Step-down; Anschl\u00fcsse hinten, Patient rechts. Breite nur noch so viel, wie das Display braucht.","W":212.0,"D":302.0,"H":131.0,"volumen":8.387144,"vorn":[1.618320610687023,0.017714209906638523],"oben":[1.4245283018867925,-11.959309149779129],"seite":[2.3053435114503817,42.47806458203682],"fehler":[],"bloecke":[{"name":"QV hi + Formst\u00fccke","kat":"qv","lo":[2.4,2.4,2.4],"hi":[122.4,123.4,104.4]},{"name":"Schlauchzone zwischen den QVs","kat":"zone","lo":[2.4,123.4,2.4],"hi":[122.4,143.4,104.4]},{"name":"QV lo + Formst\u00fccke","kat":"qv","lo":[2.4,143.4,2.4],"hi":[122.4,264.4,104.4]},{"name":"Schlauchkanal Ablass / Zufuhr (innen an den QVs entlang)","kat":"zone","lo":[122.4,2.4,2.4],"hi":[137.4,264.4,104.4]},{"name":"OCS hi","kat":"ocs","lo":[138.4,2.4,2.4],"hi":[170.4,124.4,38.4]},{"name":"OCS lo","kat":"ocs","lo":[174.4,2.4,2.4],"hi":[204.4,82.4,35.4]},{"name":"T-St\u00fcck","kat":"ocs","lo":[177.4,87.4,2.4],"hi":[202.4,122.4,29.4]},{"name":"OCS Mix","kat":"ocs","lo":[138.4,2.4,42.4],"hi":[172.4,123.4,78.4]},{"name":"Blende Patient (rechts)","kat":"anschluss","lo":[174.6,12.4,47.4],"hi":[209.6,62.4,97.4]},{"name":"Schlauchzone OCS -> Elektronik","kat":"zone","lo":[137.4,124.4,2.4],"hi":[209.6,143.4,104.4]},{"name":"Pi (flach)","kat":"elektronik","lo":[138.4,147.4,2.4],"hi":[208.4,232.4,27.4]},{"name":"Pico (\u00fcber dem Pi)","kat":"elektronik","lo":[138.4,147.4,32.4],"hi":[202.4,237.4,49.4]},{"name":"Step-down + Freiraum","kat":"strom","lo":[138.4,147.4,54.4],"hi":[177.4,255.4,80.4]},{"name":"WAGO","kat":"strom","lo":[184.4,152.4,54.4],"hi":[198.4,173.4,71.4]},{"name":"Blende 1 hinten","kat":"anschluss","lo":[3.4,264.4,7.4],"hi":[53.4,299.4,57.4]},{"name":"Blende 2 hinten","kat":"anschluss","lo":[55.4,264.4,7.4],"hi":[105.4,299.4,57.4]},{"name":"Blende 3 hinten","kat":"anschluss","lo":[107.4,264.4,7.4],"hi":[157.4,299.4,57.4]},{"name":"Blende 4 hinten","kat":"anschluss","lo":[159.4,264.4,7.4],"hi":[209.4,299.4,57.4]},{"name":"DC-Buchse innen","kat":"strom","lo":[172.4,269.4,62.4],"hi":[190.4,299.4,80.4]},{"name":"Display-Klappe + Mulde","kat":"display","lo":[10.999999999999995,2.4,107.60000000000001],"hi":[201.0,142.4,128.60000000000002]}]},{"key":"V3","name":"Goldener Quader (Tandem)","idee":"Wie Tandem, Tiefe auf \u03c6 x Breite gestreckt: H\u00f6he : Breite : Tiefe = 1 : \u03c6 : \u03c6\u00b2. Die gewonnenen 41 mm sind Reserve (z. B. Netzteil innen, Schlauchvorrat, Tragegriff).","W":212.0,"D":343.0,"H":131.0,"volumen":9.525796,"vorn":[1.618320610687023,0.017714209906638523],"oben":[1.6179245283018868,-0.006765027729283002],"seite":[2.618320610687023,61.821113084896126],"fehler":[],"bloecke":[{"name":"QV hi + Formst\u00fccke","kat":"qv","lo":[2.4,2.4,2.4],"hi":[122.4,123.4,104.4]},{"name":"Schlauchzone zwischen den QVs","kat":"zone","lo":[2.4,123.4,2.4],"hi":[122.4,143.4,104.4]},{"name":"QV lo + Formst\u00fccke","kat":"qv","lo":[2.4,143.4,2.4],"hi":[122.4,264.4,104.4]},{"name":"Schlauchkanal Ablass / Zufuhr (innen an den QVs entlang)","kat":"zone","lo":[122.4,2.4,2.4],"hi":[137.4,264.4,104.4]},{"name":"OCS hi","kat":"ocs","lo":[138.4,2.4,2.4],"hi":[170.4,124.4,38.4]},{"name":"OCS lo","kat":"ocs","lo":[174.4,2.4,2.4],"hi":[204.4,82.4,35.4]},{"name":"T-St\u00fcck","kat":"ocs","lo":[177.4,87.4,2.4],"hi":[202.4,122.4,29.4]},{"name":"OCS Mix","kat":"ocs","lo":[138.4,2.4,42.4],"hi":[172.4,123.4,78.4]},{"name":"Blende Patient (rechts)","kat":"anschluss","lo":[174.6,12.4,47.4],"hi":[209.6,62.4,97.4]},{"name":"Schlauchzone OCS -> Elektronik","kat":"zone","lo":[137.4,124.4,2.4],"hi":[209.6,143.4,104.4]},{"name":"Pi (flach)","kat":"elektronik","lo":[138.4,147.4,2.4],"hi":[208.4,232.4,27.4]},{"name":"Pico (\u00fcber dem Pi)","kat":"elektronik","lo":[138.4,147.4,32.4],"hi":[202.4,237.4,49.4]},{"name":"Step-down + Freiraum","kat":"strom","lo":[138.4,147.4,54.4],"hi":[177.4,255.4,80.4]},{"name":"WAGO","kat":"strom","lo":[184.4,152.4,54.4],"hi":[198.4,173.4,71.4]},{"name":"Reserve (Netzteil, Schlauchvorrat, Griff)","kat":"reserve","lo":[2.4,264.4,2.4],"hi":[209.6,305.4,104.4]},{"name":"Blende 1 hinten","kat":"anschluss","lo":[3.4,305.4,7.4],"hi":[53.4,340.4,57.4]},{"name":"Blende 2 hinten","kat":"anschluss","lo":[55.4,305.4,7.4],"hi":[105.4,340.4,57.4]},{"name":"Blende 3 hinten","kat":"anschluss","lo":[107.4,305.4,7.4],"hi":[157.4,340.4,57.4]},{"name":"Blende 4 hinten","kat":"anschluss","lo":[159.4,305.4,7.4],"hi":[209.4,340.4,57.4]},{"name":"DC-Buchse innen","kat":"strom","lo":[172.4,310.4,62.4],"hi":[190.4,340.4,80.4]},{"name":"Display-Klappe + Mulde","kat":"display","lo":[10.999999999999995,2.4,107.60000000000001],"hi":[201.0,142.4,128.60000000000002]}]}],"farbe":{"qv":[0.93,0.6,0.25],"ocs":[0.45,0.68,0.92],"elektronik":[0.35,0.62,0.45],"strom":[0.2,0.4,0.25],"anschluss":[0.25,0.55,0.35],"display":[0.15,0.15,0.18],"zone":[0.75,0.85,0.95],"reserve":[0.95,0.9,0.6]},"phi":1.618033988749895};
+const VS = DAT.v, FARBE = DAT.farbe, PHI = DAT.phi;
+const NAMEN = {qv: 'Quetschventile + Formstücke', ocs: 'OCS + T-Stück', elektronik: 'Pi, Pico', strom: 'Step-down, WAGO, DC-Buchse',
+  anschluss: 'Blenden (Anschlüsse)', display: 'Display-Klappe + Mulde', zone: 'Schlauchzone / Platte', reserve: 'Reserve'};
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xeeece6);
+const cam = new THREE.PerspectiveCamera(30, innerWidth / innerHeight, 1, 20000); cam.up.set(0, 0, 1);
+const ren = new THREE.WebGLRenderer({antialias: true}); ren.setSize(innerWidth, innerHeight); ren.setPixelRatio(devicePixelRatio); document.body.appendChild(ren.domElement);
+const lab = new THREE.CSS2DRenderer(); lab.setSize(innerWidth, innerHeight); Object.assign(lab.domElement.style, {position: 'absolute', top: 0, pointerEvents: 'none'}); document.body.appendChild(lab.domElement);
+const ctl = new THREE.OrbitControls(cam, ren.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x777777, 0.85));
+const dl = new THREE.DirectionalLight(0xffffff, 0.55); dl.position.set(-300, -500, 700); scene.add(dl);
+let welt = new THREE.Group(); scene.add(welt);
+const pick = [];
+
+function quader(lo, hi, farbe, opa, kanten) {
+  const g = new THREE.BoxGeometry(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]);
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({color: new THREE.Color(...farbe), roughness: .85, transparent: opa < 1, opacity: opa, depthWrite: opa >= 1}));
+  m.position.set((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2);
+  if (kanten) m.add(new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({color: kanten, transparent: true, opacity: .55})));
+  return m;
+}
+function text(t, x, y, z, cls = 'lab') { const d = document.createElement('div'); d.className = cls; d.textContent = t; const o = new THREE.CSS2DObject(d); o.position.set(x, y, z); return o; }
+const f1 = v => (Math.round(v * 10) / 10).toString().replace('.', ',');
+
+function variante(v, ox, nurHuelle) {
+  const g = new THREE.Group(); g.position.x = ox;
+  const c = [-v.W / 2, -v.D / 2, 0];
+  const huelle = quader([c[0], c[1], 0], [c[0] + v.W, c[1] + v.D, v.H], nurHuelle ? [0.9, 0.86, 0.78] : [0.85, 0.82, 0.75], nurHuelle ? 1 : .16, 0x55524a);
+  huelle.userData = {art: 'huelle'}; g.add(huelle);
+  for (const b of v.bloecke) {
+    if (nurHuelle && b.kat !== 'display') continue;
+    const lo = b.lo.map((a, i) => a + c[i]), hi = b.hi.map((a, i) => a + c[i]);
+    if (nurHuelle) { lo[2] = v.H - 1.5; hi[2] = v.H + .6; }
+    const zone = b.kat === 'zone' || b.kat === 'reserve';
+    const m = quader(lo, hi, FARBE[b.kat], zone ? .28 : 1, zone ? 0x8aa4bf : 0x333333);
+    m.userData = {art: zone ? 'zone' : 'block', name: b.name}; g.add(m); pick.push(m);
+  }
+  // Maße
+  g.add(text(f1(v.W), 0, c[1] - 14, 0)); g.add(text(f1(v.D), c[0] + v.W + 14, 0, 0)); g.add(text(f1(v.H), c[0] - 10, c[1] - 10, v.H / 2));
+  if (nurHuelle) g.add(text(v.key + '  ' + v.name, 0, c[1] - 40, 0, 'lab titel'));
+  return g;
+}
+
+function klasse(dev) { const a = Math.abs(dev); return a < 6 ? 'gut' : a < 20 ? 'mittel' : 'weit'; }
+function zeigeInfo(v) {
+  const z = (n, r) => `<tr><td>${n}</td><td>${r[0].toFixed(2).replace('.', ',')}</td><td class="${klasse(r[1])}">${r[1] > 0 ? '+' : ''}${Math.round(r[1])} %</td></tr>`;
+  document.getElementById('info').innerHTML = `<div class="mass">${f1(v.W)} × ${f1(v.D)} × ${f1(v.H)}</div>
+    <div class="klein">Breite × Tiefe × Höhe in mm, ${f1(v.volumen)} l</div><div class="idee">${v.idee}</div>
+    <h2>Seitenverhältnisse (Abstand zu φ)</h2><table>${z('Vorderseite B : H', v.vorn)}${z('Oberseite T : B', v.oben)}${z('Seite T : H', v.seite)}</table>
+    <div class="klein" style="margin-top:6px">${v.fehler.length ? '✕ ' + v.fehler.join('<br>✕ ') : '✓ alle Blöcke in der Hülle, keine Überlappung'}</div>`;
+}
+function vergleichInfo() {
+  let t = '<h2>Alle nebeneinander, gleicher Maßstab</h2><table><tr><td></td><td>B × T × H</td><td>Liter</td></tr>';
+  for (const v of VS) t += `<tr><td>${v.key}</td><td>${f1(v.W)} × ${f1(v.D)} × ${f1(v.H)}</td><td>${f1(v.volumen)}</td></tr>`;
+  document.getElementById('info').innerHTML = t + '</table><div class="klein" style="margin-top:6px">Dunkel auf der Oberseite: Display-Klappe. Vorn ist unten im Bild.</div>';
+}
+
+let modus = 'V3';
+function bauen() {
+  scene.remove(welt); welt = new THREE.Group(); scene.add(welt); pick.length = 0;
+  document.querySelectorAll('.lab').forEach(e => e.remove());
+  if (modus === 'alle') {
+    let x = 0; const gap = 90, breite = VS.reduce((s, v) => s + v.W, 0) + gap * (VS.length - 1);
+    for (const v of VS) { welt.add(variante(v, x - breite / 2 + v.W / 2, true)); x += v.W + gap; }
+    vergleichInfo(); cam.position.set(-150, -1300, 750); ctl.target.set(0, 0, 60);
+  } else {
+    const v = VS.find(q => q.key === modus); welt.add(variante(v, 0, false)); zeigeInfo(v);
+    cam.position.set(-430, -620, 420); ctl.target.set(0, 0, 55);
+  }
+  ctl.update(); sichtbar();
+  document.querySelectorAll('#knoepfe button').forEach(b => b.classList.toggle('on', b.dataset.k === modus));
+}
+function sichtbar() {
+  const h = document.getElementById('huelle').checked, z = document.getElementById('zonen').checked;
+  welt.traverse(o => { if (o.userData.art === 'huelle' && modus !== 'alle') o.visible = h; if (o.userData.art === 'zone') o.visible = z; });
+}
+const kn = document.getElementById('knoepfe');
+for (const v of VS) { const b = document.createElement('button'); b.dataset.k = v.key; b.textContent = v.key + ' ' + v.name; b.onclick = () => { modus = v.key; bauen(); }; kn.append(b); }
+{ const b = document.createElement('button'); b.dataset.k = 'alle'; b.textContent = 'Alle nebeneinander'; b.onclick = () => { modus = 'alle'; bauen(); }; kn.append(b); }
+document.getElementById('huelle').onchange = sichtbar; document.getElementById('zonen').onchange = sichtbar;
+document.getElementById('legende').innerHTML = Object.entries(NAMEN).map(([k, n]) => `<div><span class="leg" style="background:rgb(${FARBE[k].map(c => Math.round(c * 255)).join(',')})"></span>${n}</div>`).join('');
+// Name beim Zeigen
+const ray = new THREE.Raycaster(), mp = new THREE.Vector2(), tip = document.getElementById('tip');
+addEventListener('pointermove', e => {
+  mp.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); ray.setFromCamera(mp, cam);
+  const h = ray.intersectObjects(pick.filter(m => m.visible), false)[0];
+  if (h) { tip.style.display = 'block'; tip.style.left = e.clientX + 12 + 'px'; tip.style.top = e.clientY + 12 + 'px'; tip.textContent = h.object.userData.name; } else tip.style.display = 'none';
+});
+addEventListener('resize', () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); ren.setSize(innerWidth, innerHeight); lab.setSize(innerWidth, innerHeight); });
+bauen();
+(function loop() { requestAnimationFrame(loop); ren.render(scene, cam); lab.render(scene, cam); })();
+</script></body></html>
