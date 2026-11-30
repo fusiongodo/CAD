@@ -1,5 +1,8 @@
 """Produktkasten V1, Schlauchkonzept (30.11.2026): das Innenleben mit verlegten Schläuchen, Variante 6 x 12 und 8 x 14.
 
+Schlauchgröße ist ein Parameter: SCHLAUCH in ihht/schlauch.py (oder IHHT_SCHLAUCH=6x12). Dieses Skript rechnet und prüft
+trotzdem immer beide Varianten, damit beide möglich bleiben; die Ansicht öffnet auf der eingestellten.
+
 Grundlage ist die gedruckte V1-Wanne (Fenster und Raster bleiben). Alles andere ist Konzept und noch nicht druckfertig:
 Formstücke, Riegel, Zwischenboden, Aufsatz. Die V1-Druckdateien (produktkasten_innen_3mf.py) bleiben unverändert.
 
@@ -26,29 +29,26 @@ import numpy as np
 import trimesh
 from shapely.geometry import box as sbox, Point, Polygon
 from shapely.ops import unary_union
-from ihht import kasten as K, qv2, netz
-from ihht.anschluesse import anschluss
+from ihht import kasten as K, qv2, netz, schlauch as S
 from ihht.netz import mk
 from ihht.wand import WT as WAND_T, OCS_HI, OCS_LO, OCS_MIX, OH, TR_MOUNT, TR_POS
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
-# ======================= Schlauchvarianten =======================
-VAR = {'6x12': dict(od=12.0, R=24.0, typ='qv', bl=12.0, bd=8.0),       # bl/bd: Tülle Länge / Ø (anschluesse.py)
-       '8x14': dict(od=14.0, R=28.0, typ='qv14', bl=14.0, bd=10.0)}
-OBEN = VAR['6x12']                                                     # über dem Zwischenboden immer 6/12
+# ======================= Schlauch: Parameter, Lage, Formstücke in ihht/schlauch.py =======================
+VAR = S.VARIANTEN
+OBEN = S.OBEN
 OCS_TUELLE = 8.0                                                       # Schlauch ganz über die OCS-Tülle (hi 7,5 lang)
+QX, QZ, WY, TY, ZO, ZU, XI, XA = S.QX, S.QZ, S.WY, S.TY, S.ZO, S.ZU, S.XI, S.XA
+X_GASSE, Z_GASSE, X_KANAL, Z_KANAL, Y_HINTEN, Z_RED = S.X_GASSE, S.Z_GASSE, S.X_KANAL, S.Z_KANAL, S.Y_HINTEN, S.Z_RED
+tuelle, kasten_box, splitter, winkel_ablass, winkel_zufuhr, reduzierstueck, blenden = (
+    S.tuelle, S.kasten_box, S.splitter, S.winkel_ablass, S.winkel_zufuhr, S.reduzierstueck, S.blenden)
 
-# ======================= Lage (für 8/14 ausgelegt, 6/12 nutzt dieselben Wege) =======================
-QX, QZ, WY = 60.0, K.QZ, K.WY          # QV-Achsen X ±60 (V1: ±65)
-TY = WY - 22.0                         # Schlauchebene vor dem QV, Y -42
-ZO, ZU = QZ + 24.5, QZ - 24.5          # oberer / unterer QV-Schlauch Z 86,5 / 37,5
-XI, XA = QX - 38.5, QX + 38.5          # Schlauchenden (= Tüllenwurzeln) innen ±21,5 / außen ±98,5
-X_GASSE, Z_GASSE = 112.5, 60.0         # Eingangsleitung außen an der Wand
-X_KANAL, Z_KANAL = 7.5, 75.0           # Ablass durch den Kanal zwischen den Riegeln
-Y_HINTEN = 70.0                        # Eingangsleitung hinten quer
-X_EIN = 38.0                           # Wurzel der Winkeltülle an der Eingangsblende (|X|)
-Z_RED = (84.0, 90.0)                   # Reduzierstück 8 -> 6 in der Steigleitung (nur 8/14)
+
+def y_steig(s):
+    return S.Y_STEIG
+
+
 RIEGEL_U, RIEGEL_O = 40.0, 84.0        # unterer Riegel bis Z 40, oberer ab Z 84 (bis Unterseite Zwischenboden)
 KONSOLEN = [('rechts', 5.0), ('rechts', 45.0), ('links', 5.0), ('links', 45.0), ('vorn', 5.0), ('hinten', 5.0)]
 
@@ -157,95 +157,6 @@ def rohr_netz(P, d, n=20):
     if mesh.volume < 0:
         mesh.invert()
     return mesh
-
-
-# ======================= Formstücke (Konzeptkörper: voll, ohne Kanäle) =======================
-def tuelle(root, richtung, L, d):
-    root = np.array(root, float)
-    return K.cyl(d, root, root + L * np.array(richtung, float), 32)
-
-
-def kasten_box(lo, hi):
-    return K.box(min(lo[0], hi[0]), max(lo[0], hi[0]), min(lo[1], hi[1]), max(lo[1], hi[1]), min(lo[2], hi[2]), max(lo[2], hi[2]))
-
-
-def splitter(s, v):
-    h = v['od'] / 2
-    body = kasten_box((s * XA, TY - h, ZU - h), (s * (X_GASSE + h), TY + h, ZO + h))
-    t = [tuelle((s * XA, TY, z), (-s, 0, 0), v['bl'], v['bd']) for z in (ZO, ZU)]
-    t.append(tuelle((s * X_GASSE, TY + h, Z_GASSE), (0, 1, 0), v['bl'], v['bd']))
-    return K.U([body] + t), (s * X_GASSE, TY + h, Z_GASSE)
-
-
-def winkel_ablass(s, v):
-    h = v['od'] / 2
-    body = kasten_box((s * 0.5, TY - h, Z_KANAL - h), (s * XI, TY + h, ZO + h))
-    t = [tuelle((s * XI, TY, ZO), (s, 0, 0), v['bl'], v['bd']), tuelle((s * X_KANAL, TY + h, Z_KANAL), (0, 1, 0), v['bl'], v['bd'])]
-    return K.U([body] + t), (s * X_KANAL, TY + h, Z_KANAL)
-
-
-Y_STEIG = -57.0                        # Steigleitungen: vor dem Ablass-Winkel (Y ≤ TY - 7 - 8), hinter der Konsole vorn
-
-
-def y_steig(s):
-    return Y_STEIG
-
-
-def winkel_zufuhr(s, v):
-    h = v['od'] / 2
-    ys = y_steig(s)
-    body = kasten_box((s * 0.5, ys - h, ZU - h), (s * XI, TY + h, ZU + h))
-    t = [tuelle((s * XI, TY, ZU), (s, 0, 0), v['bl'], v['bd']), tuelle((s * X_KANAL, ys, ZU + h), (0, 0, 1), v['bl'], v['bd'])]
-    return K.U([body] + t), (s * X_KANAL, ys, ZU + h)
-
-
-def reduzierstueck(s):
-    ys = y_steig(s)
-    x = s * X_KANAL
-    return K.U([K.cyl(14.0, [x, ys, Z_RED[0]], [x, ys, Z_RED[1]], 32),
-                tuelle((x, ys, Z_RED[0]), (0, 0, -1), VAR['8x14']['bl'], VAR['8x14']['bd']),
-                tuelle((x, ys, Z_RED[1]), (0, 0, 1), OBEN['bl'], OBEN['bd'])])
-
-
-def blende_lokal(aussen, innen):
-    """Wie kasten.blende_lokal, Innentülle wählbar (innen=None: keine, für die Winkeltülle)."""
-    platte = K.prism_y(K.rrect(K.BL_A / 2, K.BL_A / 2, K.BL_R), -K.BL_T, 0.0)
-    zapfen = K.prism_y(K.rrect(K.BL_STECK / 2, K.BL_STECK / 2, K.FENSTER_R - 0.3), -0.01, K.BL_STECK_T)
-    ta = anschluss(aussen)
-    koerper = [platte, zapfen] + [mk(o) for o in ta.koerper(0.0, 0.0, -K.BL_T, -1)]
-    ba = ta.bohr if hasattr(ta, 'bohr') else 2 * ta.r_innen
-    cut = [K.cyl(ba, [0, -K.BL_T - ta.laenge - 1, 0], [0, -K.BL_T + 1.0, 0], 48)]
-    if innen:
-        ti = anschluss(innen)
-        koerper += [mk(o) for o in ti.koerper(0.0, 0.0, K.BL_STECK_T, 1)]
-        bi = ti.bohr
-        gross = ba > bi
-        cut = [K.cyl(bi, [0, -K.BL_T - (0.5 if gross else -0.5), 0], [0, K.BL_STECK_T + ti.laenge + 1, 0], 48),
-               K.cyl(ba, [0, -K.BL_T - ta.laenge - 1, 0], [0, -K.BL_T + (0.0 if gross else 1.0), 0], 48)]
-    cut += [K.cyl(K.M3, [x, -K.BL_T - 1, z], [x, 1, z], 24) for x in (-K.BLENDE_LOCH, K.BLENDE_LOCH) for z in (-K.BLENDE_LOCH, K.BLENDE_LOCH)]
-    return K.D(K.U(koerper), cut)
-
-
-def blenden(v):
-    """(name, netz, Tüllenwurzel innen, Richtung). Eingang: Winkeltülle nach außen (zur Gasse)."""
-    out = []
-    y_in = K.AY - K.BL_STECK_T                                         # Zapfen-Innenseite hinten, Y 80,3
-    for wand, name, u, z, art, aussen in K.ANSCHLUSS:
-        if art != 'fenster':
-            continue
-        if name.startswith('Eingang'):
-            s = -1 if u < 0 else 1
-            m = K.transform(blende_lokal(aussen, None), *K.blende_lage(wand, u, z))
-            h = v['od'] / 2
-            body = kasten_box((u - s * h, Y_HINTEN - h, z - h), (s * X_EIN, y_in + 0.01, z + h))
-            m = K.U([m, body, tuelle((s * X_EIN, Y_HINTEN, z), (s, 0, 0), v['bl'], v['bd'])])
-            out.append((name, m, (s * X_EIN, Y_HINTEN, z), (s, 0, 0)))
-        else:
-            innen = OBEN['typ'] if wand == 'vorn' else v['typ']
-            m = K.transform(blende_lokal(aussen, innen), *K.blende_lage(wand, u, z))
-            y = -y_in if wand == 'vorn' else y_in
-            out.append((name, m, (u, y, z), (0, 1 if wand == 'vorn' else -1, 0)))
-    return out
 
 
 # ======================= Riegel, Konsolen, Zwischenboden, Aufsatz =======================
@@ -546,7 +457,7 @@ for n, t in teile.items():
     modelle.append({'name': n, 'label': label, 'col': [round(c, 3) for c in col], 'var': var,
                     'v': np.round(m.vertices, 1).ravel().tolist(), 'f': m.faces.ravel().tolist()})
 tpl = open(os.path.join(HERE, 'produktkasten_schlauch.tpl.html')).read()
-html = tpl.replace('/*MODELS*/[]', json.dumps(modelle, separators=(',', ':')))
+html = tpl.replace('/*MODELS*/[]', json.dumps(modelle, separators=(',', ':'))).replace("let VAR = '6x12'", "let VAR = '%s'" % S.SCHLAUCH)
 out = os.path.join(HERE, '..', 'ansicht', 'produktkasten_schlauch.html')
 open(out, 'w').write(html)
 print('Ansicht', out, '%.1f MB' % (os.path.getsize(out) / 1e6))

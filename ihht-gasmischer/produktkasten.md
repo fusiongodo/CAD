@@ -1,6 +1,6 @@
 # Produktkasten (kompakte Bauweise)
 
-Kompakter Kasten mit denselben Bauteilen wie die Development-Wand: 2 Quetschventile mit M8-Kern (je 90 × 121 × 99 inkl. NEMA, `quelle/ihht/qv2.py`), OCS hi / lo / Mix, T-Stück, Raspberry Pi, SKR Pico, Netzteil. Leitungen innen 8 × 14.
+Kompakter Kasten mit denselben Bauteilen wie die Development-Wand: 2 Quetschventile mit M8-Kern (je 90 × 121 × 99 inkl. NEMA, `quelle/ihht/qv2.py`), OCS hi / lo / Mix, T-Stück, Raspberry Pi, SKR Pico, Netzteil. Schläuche innen 6 × 12 oder 8 × 14 (Parameter, siehe Schlauchkonzept).
 
 - **Vorlage:** ihht-pi `CAD/produktkasten-skizzen/produkt_kasten_3d.html` (zwei Etagen: unten die QV, darüber OCS, Pi, Pico)
 - **Quelle:** `quelle/ihht/kasten.py` (alle Maße und Teile). Noch kein Onshape-Modul.
@@ -43,7 +43,12 @@ Höchster Punkt Pi-Dummy Z 150 (Deckel 155).
 
 ## Schlauchkonzept 6 × 12 / 8 × 14 (30.11.2026)
 
-`quelle/produktkasten_schlauch.py` → `ansicht/produktkasten_schlauch.html` (Umschalter 6×12 / 8×14). Ein Konzept, noch keine Druckdatei.
+**Parameter:** `SCHLAUCH = '8x14'` oder `'6x12'` in `quelle/ihht/schlauch.py`. Einmalig geht es auch ohne Änderung: `IHHT_SCHLAUCH=6x12 <venv>/bin/python <skript>.py`.
+Alles Feste ist für 8/14 mit R 28 ausgelegt und passt deshalb für beide Größen: QV-Lage, Riegel, Konsolen, Zwischenboden, Aufsatz und die Schlauchwege.
+Der Parameter ändert nur, was den Schlauch anfasst: Tüllen der Splitter und Winkel, die Innentüllen der Blenden (`kasten.blende_lokal`, auch für die V1-Blenden) und ob ein Reduzierstück eingesetzt wird.
+Standard ist 8x14; damit bleiben die V1-Druckteile gleich. Kommt der Kasten nach Onshape, wird daraus eine Konfigurationsvariable.
+
+`quelle/produktkasten_schlauch.py` → `ansicht/produktkasten_schlauch.html` rechnet und prüft bei jedem Lauf beide Varianten. Die Ansicht öffnet auf der eingestellten, oben links lässt sie sich umschalten. Ein Konzept, noch keine Druckdatei.
 Die V1-Wanne bleibt, wie sie gedruckt ist. Das Skript prüft je Variante Bogenradius (R = 2 × Außen-Ø) und Kollisionen; beide Varianten sind sauber.
 
 | | 6 × 12 | 8 × 14 |
@@ -67,5 +72,5 @@ Betroffen (noch nicht gedruckt, Platte 5 vorerst nicht drucken): Böcke, Konsole
 ## Offen
 
 - Maße der neuen, größeren NEMAs (Alex gibt sie nach). Der Dummy in `qv2.py` ist noch 40 lang; Tiefe innen 160 lässt hinter dem QV etwa 40 Reserve.
-- Schlauchvariante festlegen (6 × 12 oder 8 × 14), dann Riegel, Formstücke, Zwischenboden, Aufsatz und Blenden druckfertig machen (Konzept oben).
+- Riegel, Formstücke (mit Kanälen), Zwischenboden, Aufsatz und Blenden aus dem Konzept druckfertig machen; die Schlauchgröße bleibt ein Parameter.
 - Gummifüße ≥ 4 mm, weil die Schraubenköpfe unten liegen.

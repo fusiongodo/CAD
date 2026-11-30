@@ -8,7 +8,7 @@ html,body{margin:0;height:100%;background:#1c1d20;color:#ddd;font:13px system-ui
 button{margin:2px 2px 2px 0} button.on{background:#4a7bd0;color:#fff}
 </style></head><body>
 <div id="ui"><b>Produktkasten – Schlauchkonzept</b>
-<button data-var="6x12" class="on">Schlauch 6×12</button><button data-var="8x14">Schlauch 8×14</button>
+<button data-var="6x12">Schlauch 6×12</button><button data-var="8x14">Schlauch 8×14</button>
 <div style="margin-top:4px"><button data-v="iso">Schräg</button><button data-v="front">Vorn</button><button data-v="back">Hinten</button><button data-v="top">Oben</button><button data-v="side">Seite</button></div>
 <b>Gruppen</b>
 <label><input type="checkbox" data-g="wanne" checked> Wanne (halb durchsichtig)</label>
@@ -28,7 +28,7 @@ const ctl = new THREE.OrbitControls(cam, ren.domElement); ctl.target.set(0, 0, 9
 scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 0.9));
 const dl = new THREE.DirectionalLight(0xffffff, 0.6); dl.position.set(-200, -400, 500); scene.add(dl);
 const items = []; const list = document.getElementById('list');
-let VAR = '6x12';
+let VAR = '8x14';
 const GRUPPE = n => n === 'wanne' ? 'wanne' : n === 'deckel' ? 'deckel'
   : (n === 'aufsatz' || /dwPi|dwPico|dwTraeger/.test(n)) ? 'aufsatz'
   : (n === 'zwischenboden' || n.startsWith('dev_') || n === 'tstueck') ? 'oben'
@@ -63,7 +63,7 @@ document.querySelectorAll('button[data-var]').forEach(b => b.onclick = () => {
 const views = {iso: [-330, -430, 380], front: [0, -650, 100], back: [0, 650, 100], top: [0, -1, 750], side: [-650, 0, 100]};
 function setView(v) { cam.position.set(...views[v]); ctl.update(); }
 document.querySelectorAll('button[data-v]').forEach(b => b.onclick = () => setView(b.dataset.v));
-setView('iso'); zeigen();
+setView('iso'); document.querySelectorAll('button[data-var]').forEach(x => x.classList.toggle('on', x.dataset.var === VAR)); zeigen();
 addEventListener('resize', () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); ren.setSize(innerWidth, innerHeight); });
 (function loop() { requestAnimationFrame(loop); ren.render(scene, cam); })();
 </script></body></html>

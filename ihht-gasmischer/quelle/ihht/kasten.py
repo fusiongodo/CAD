@@ -8,7 +8,8 @@
 #   Ambosse und Schläuche vorn. Bock auf dem Bodenraster (Fuß vorn, 2 Rippen, M3 x 8 von unten).
 #   Darüber ein Zwischenboden mit M3-Lochraster 10 auf 6 Konsolen (Wandraster Z 100). Raster des Zwischenbodens = Raster
 #   der Development-Wand -> OCS-Steckhalter Hi / Lo / Mix und Pi-/Pico-Träger von der Wand passen unverändert.
-#   Blenden 50 x 50 für die 5 Fenster: innen Tülle 8/14 ('qv14'), außen je nach Anschluss O2, CPAP 22 oder 8/14.
+#   Blenden 50 x 50 für die 5 Fenster: innen Tülle nach Schlauchparameter (ihht/schlauch.py: 8/14 'qv14' oder 6/12 'qv'),
+#   außen je nach Anschluss O2, CPAP 22 oder 8/14.
 #   Deckel 2,4 mit Zentrierkragen in der Fase, 4 x M3 in die Ecksäulen.
 import numpy as np
 import trimesh
@@ -277,20 +278,28 @@ def zwischenboden():
 
 
 # ======================= Blenden =======================
-def blende_lokal(aussen):
+def blende_lokal(aussen, innen=None):
     """Blende in Lokalkoordinaten: Fenstermitte = Ursprung, Platte außen y -BL_T .. 0, Zapfen y 0 .. BL_STECK_T (ins
-    Fenster), innen Tülle 8/14 nach +y, außen Anschluss nach -y."""
+    Fenster), Innentülle nach +y, außen Anschluss nach -y. innen: Anschlusstyp; None = Schlauchparameter
+    (ihht/schlauch.py, 'qv14' bei 8/14, 'qv' bei 6/12); False = keine Innentülle."""
     from .anschluesse import anschluss
     from .netz import mk
+    if innen is None:
+        from .schlauch import variante
+        innen = variante()['typ']
     platte = prism_y(rrect(BL_A / 2, BL_A / 2, BL_R), -BL_T, 0.0)
     zapfen = prism_y(rrect(BL_STECK / 2, BL_STECK / 2, FENSTER_R - 0.3), -0.01, BL_STECK_T)
-    ti, ta = anschluss('qv14'), anschluss(aussen)
-    koerper = [platte, zapfen] + [mk(o) for o in ti.koerper(0.0, 0.0, BL_STECK_T, 1)] + [mk(o) for o in ta.koerper(0.0, 0.0, -BL_T, -1)]
-    bi = ti.bohr if hasattr(ti, 'bohr') else 2 * ti.r_innen
+    ta = anschluss(aussen)
+    koerper = [platte, zapfen] + [mk(o) for o in ta.koerper(0.0, 0.0, -BL_T, -1)]
     ba = ta.bohr if hasattr(ta, 'bohr') else 2 * ta.r_innen
-    gross = ba > bi                          # CPAP: weite Bohrung endet an der Plattenaußenseite, Platte bleibt voll
-    cut = [cyl(bi, [0, -BL_T - (0.5 if gross else -0.5), 0], [0, BL_STECK_T + ti.laenge + 1, 0], 48),
-           cyl(ba, [0, -BL_T - ta.laenge - 1, 0], [0, -BL_T + (0.0 if gross else 1.0), 0], 48)]
+    cut = [cyl(ba, [0, -BL_T - ta.laenge - 1, 0], [0, -BL_T + 1.0, 0], 48)]
+    if innen:
+        ti = anschluss(innen)
+        koerper += [mk(o) for o in ti.koerper(0.0, 0.0, BL_STECK_T, 1)]
+        bi = ti.bohr if hasattr(ti, 'bohr') else 2 * ti.r_innen
+        gross = ba > bi                      # CPAP: weite Bohrung endet an der Plattenaußenseite, Platte bleibt voll
+        cut = [cyl(bi, [0, -BL_T - (0.5 if gross else -0.5), 0], [0, BL_STECK_T + ti.laenge + 1, 0], 48),
+               cyl(ba, [0, -BL_T - ta.laenge - 1, 0], [0, -BL_T + (0.0 if gross else 1.0), 0], 48)]
     cut += [cyl(M3, [x, -BL_T - 1, z], [x, 1, z], 24) for x in (-BLENDE_LOCH, BLENDE_LOCH) for z in (-BLENDE_LOCH, BLENDE_LOCH)]
     return D(U(koerper), cut)
 
