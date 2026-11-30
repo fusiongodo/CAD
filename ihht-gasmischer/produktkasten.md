@@ -74,6 +74,8 @@ Betroffen (noch nicht gedruckt, Platte 5 vorerst nicht drucken): Böcke, Konsole
 
 Waveshare 7HP-CAPQLED (7", 1024 × 600, Touch über USB, HDMI): flach oben im Deckel. Maße aus der Waveshare-Zeichnung, Konstanten in `quelle/ihht/display.py`.
 Außen 164,9 × 124,3 über die Laschen, Löcher 156,9 × 115,0, Glas etwa 166 × 100. Buchsen sitzen hinten am rechten Rand und zeigen nach rechts.
+
+**Lage wählen:** `quelle/produktkasten_draufsicht.py` → `ansicht/produktkasten_draufsicht.html`: Draufsicht (Top Plane) aus den Modellteilen, Anschlüsse beschriftet, Display ziehbar, Goldener Schnitt als Hilfslinien und Vorlagen, Prüfung gegen Wand, Deckelkragen, Dome, Säulen und Pi. Machbar ist DX von etwa −32,5 bis −5 (links Kragen, rechts HDMI-Stecker an der Wand), DY etwa ±10. φ-Vorlagen: Bildmitte auf der φ-Linie DX −29,0; Ränder links : rechts = 1 : φ DX −10,6; vorn : hinten = φ : 1 DY +9,1. Gewählte Lage in `DX, DY` (teile/produktkasten.py) eintragen, betrifft nur Deckel und Display.
 **Annahmen, am Gerät nachmessen:** Dicke Glas + LCD 6,0, höchstes Bauteil hinten 7,0, Lochdurchmesser 3,2.
 
 Modulsystem: Nur der Deckel hängt vom Display ab. Alles darunter kann jetzt gedruckt werden.

@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Produktkasten – Draufsicht, Display platzieren</title>
+<style>
+:root{--bg:#f4f3ef;--ink:#23262b;--mut:#7b7f86;--gold:#c08a1e;--ok:#2f8a4f;--bad:#c23b2e}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.4 system-ui,-apple-system,sans-serif}
+#app{display:flex;gap:0;min-height:100vh}
+#panel{width:300px;flex:none;padding:14px 16px;border-right:1px solid #ddd9cf;background:#fbfaf7;box-sizing:border-box}
+#bild{flex:1;min-width:0;display:flex;align-items:center;justify-content:center;padding:8px}
+svg{width:100%;height:auto;max-height:calc(100vh - 16px);touch-action:none;user-select:none}
+h1{font-size:15px;margin:0 0 2px} .sub{color:var(--mut);margin-bottom:12px}
+h2{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:16px 0 6px}
+label{display:block;margin:3px 0;cursor:pointer}
+.btns{display:flex;flex-wrap:wrap;gap:4px}
+button{font:inherit;padding:4px 8px;border:1px solid #cfcabd;background:#fff;border-radius:5px;cursor:pointer}
+button:hover{border-color:var(--gold)} button.haupt{background:var(--ink);color:#fff;border-color:var(--ink)}
+.pos{font:600 20px ui-monospace,Menlo,monospace;margin:4px 0}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+td{padding:2px 0} td:last-child{text-align:right}
+.phi{color:var(--gold);font-weight:600}
+#status{margin-top:6px;padding:6px 8px;border-radius:5px;font-size:12px}
+#status.ok{background:#e4f2e8;color:var(--ok)} #status.bad{background:#f8e3e0;color:var(--bad)}
+.hint{color:var(--mut);font-size:12px;margin-top:10px}
+@media (max-width:800px){#app{flex-direction:column}#panel{width:auto;border-right:0;border-bottom:1px solid #ddd9cf}}
+</style></head><body>
+<div id="app">
+<div id="panel">
+  <h1>Draufsicht Produktkasten</h1>
+  <div class="sub">Top Plane, vorn = unten. Display ziehen (oder Pfeiltasten, Shift = 5 mm).</div>
+  <div class="pos" id="pos"></div>
+  <div id="status"></div>
+  <h2>Ränder um das Bildfenster</h2>
+  <table id="raender"></table>
+  <h2>Vorlagen Goldener Schnitt</h2>
+  <div class="btns">
+    <button data-x="phiMitte">Bildmitte auf φ-Linie</button>
+    <button data-x="phiRand">Ränder 1 : φ</button>
+    <button data-x="jetzt">Wie jetzt im Modell</button>
+  </div>
+  <div class="btns" style="margin-top:4px">
+    <button data-y="vorn">Vorn mehr Rand (φ)</button>
+    <button data-y="mitte">Mittig</button>
+    <button data-y="hinten">Hinten mehr Rand (φ)</button>
+  </div>
+  <label style="margin-top:8px"><input type="checkbox" id="snap" checked> An φ-Lagen einrasten</label>
+  <h2>Ebenen</h2>
+  <label><input type="checkbox" data-e="gold" checked> Goldener Schnitt</label>
+  <label><input type="checkbox" data-e="mass" checked> Maße</label>
+  <label><input type="checkbox" data-e="verdeckt" checked> Display verdeckt (Platine, Laschen, Stecker)</label>
+  <label><input type="checkbox" data-e="elektronik" checked> Aufsatz: Pi, Pico, 5-V-Wandler, 12 V</label>
+  <label><input type="checkbox" data-e="anschluss" checked> Anschlüsse an der Wanne</label>
+  <label><input type="checkbox" data-e="innen"> Innenleben (OCS, QVs, Schläuche)</label>
+  <label><input type="checkbox" id="glas" checked> Deckel halb durchsichtig</label>
+  <h2>Übernehmen</h2>
+  <button class="haupt" id="kopie">Lage kopieren</button>
+  <div class="hint">Kopierten Text in den Chat einfügen, dann setze ich das Display im Modell und in Onshape um. Das Bild zeigt in Richtung hinten nach oben; die Stecker sitzen rechts.</div>
+</div>
+<div id="bild"><svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg></div>
+</div>
+<script>
+const D = /*DATEN*/{};
+const K = D.kasten, P = D.dsp, PHI = (1 + Math.sqrt(5)) / 2;
+const svg = document.getElementById('svg');
+const NS = 'http://www.w3.org/2000/svg';
+const RAND = 72, VB = [-K.AX - RAND, -K.AY - RAND, 2 * (K.AX + RAND), 2 * (K.AY + RAND)];
+svg.setAttribute('viewBox', VB.join(' '));
+const el = (tag, at, parent) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); if (parent) parent.appendChild(e); return e; };
+const rgb = c => `rgb(${c.map(v => Math.round(v * 255)).join(',')})`;
+// Welt (y nach hinten) -> SVG (y nach unten): y spiegeln
+const Y = y => -y;
+function rrPfad(hx, hy, r, cx = 0, cy = 0) {
+  return `M${cx - hx + r},${Y(cy - hy)} H${cx + hx - r} A${r},${r} 0 0 0 ${cx + hx},${Y(cy - hy + r)} V${Y(cy + hy - r)} A${r},${r} 0 0 0 ${cx + hx - r},${Y(cy + hy)} H${cx - hx + r} A${r},${r} 0 0 0 ${cx - hx},${Y(cy + hy - r)} V${Y(cy - hy + r)} A${r},${r} 0 0 0 ${cx - hx + r},${Y(cy - hy)} Z`;
+}
+const polyPfad = rings => rings.map(r => 'M' + r.map(p => `${p[0]},${Y(p[1])}`).join('L') + 'Z').join('');
+const ebenen = {};
+const gruppe = name => ebenen[name] = el('g', {id: 'e_' + name}, svg);
+
+// ---------- Innenleben und Elektronik (unter dem Deckel) ----------
+const gInnen = gruppe('innen'), gElek = gruppe('elektronik'), gAnschl = gruppe('anschluss');
+for (const t of D.teile) {
+  const g = {innen: gInnen, elektronik: gElek, anschluss: gAnschl}[t.ebene];
+  if (t.rohr) {
+    el('path', {d: 'M' + t.polys[0].map(p => `${p[0]},${Y(p[1])}`).join('L'), fill: 'none', stroke: rgb(t.col), 'stroke-width': t.rohr, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', opacity: .55}, g);
+    continue;
+  }
+  for (const rings of t.polys)
+    el('path', {d: polyPfad(rings), fill: rgb(t.col), 'fill-rule': 'evenodd', stroke: '#0003', 'stroke-width': .3, opacity: t.ebene === 'innen' ? .55 : .9}, g).appendChild(el('title', {})).textContent = t.label;
+}
+
+// ---------- Kasten: Außenkontur, Deckel, Säulen, Dome ----------
+const gKasten = gruppe('kasten');
+el('path', {d: rrPfad(K.AX, K.AY, K.R), fill: 'none', stroke: '#23262b', 'stroke-width': .8}, gKasten);
+const deckel = el('path', {d: '', fill: '#ded0b0', 'fill-rule': 'evenodd', stroke: 'none'}, gKasten);
+el('path', {d: rrPfad(K.IX, K.IY, K.R - 2.4), fill: 'none', stroke: '#8a8478', 'stroke-width': .35, 'stroke-dasharray': '3 2'}, gKasten);
+el('path', {d: rrPfad(K.AX, K.AY, K.R), fill: 'none', stroke: '#23262b', 'stroke-width': .9}, gKasten);
+for (const [x, y] of K.POST) { el('circle', {cx: x, cy: Y(y), r: K.POST_R, fill: 'none', stroke: '#8a8478', 'stroke-width': .35, 'stroke-dasharray': '2 1.5'}, gKasten); el('circle', {cx: x, cy: Y(y), r: 3.4, fill: '#fff', stroke: '#555', 'stroke-width': .4}, gKasten); }
+for (const [x, y] of K.DOM) { el('circle', {cx: x, cy: Y(y), r: K.DOM_D / 2, fill: 'none', stroke: '#8a8478', 'stroke-width': .35, 'stroke-dasharray': '2 1.5'}, gKasten); el('circle', {cx: x, cy: Y(y), r: 1.7, fill: '#fff', stroke: '#555', 'stroke-width': .4}, gKasten); }
+
+// ---------- Anschluss-Beschriftung ----------
+const gText = gruppe('texte');
+{
+  const reihe = {vorn: [], hinten: []};
+  for (const a of D.anschluesse) reihe[a.wand].push(a);
+  for (const w in reihe) {
+    reihe[w].sort((a, b) => a.x - b.x).forEach((a, i) => {
+      const s = w === 'hinten' ? 1 : -1, y0 = s * (K.AY + 14), y1 = s * (K.AY + 30 + (i % 2) * 16);
+      const g = el('g', {class: 'anschl'}, gText);
+      el('line', {x1: a.x, y1: Y(y0), x2: a.x, y2: Y(y1 - s * 4), stroke: '#555', 'stroke-width': .35}, g);
+      el('circle', {cx: a.x, cy: Y(s * K.AY), r: 1.3, fill: a.art === 'rund12' ? '#c23b2e' : '#2f6f4f'}, g);
+      const t = el('text', {x: a.x, y: Y(y1) + (s > 0 ? 0 : 4), 'text-anchor': 'middle', 'font-size': 6.2, fill: a.name.startsWith('altes') ? '#999' : '#23262b'}, g);
+      t.textContent = a.name;
+    });
+  }
+  const t1 = el('text', {x: 0, y: Y(-K.AY - 62), 'text-anchor': 'middle', 'font-size': 7, 'font-weight': 600, fill: '#7b7f86', 'letter-spacing': 1.5}, gText); t1.textContent = 'VORN';
+  const t2 = el('text', {x: 0, y: Y(K.AY + 66), 'text-anchor': 'middle', 'font-size': 7, 'font-weight': 600, fill: '#7b7f86', 'letter-spacing': 1.5}, gText); t2.textContent = 'HINTEN';
+}
+
+// ---------- Goldener Schnitt ----------
+const gGold = gruppe('gold');
+const GX = [-K.AX + 2 * K.AX / PHI / PHI, -K.AX + 2 * K.AX / PHI], GY = [-K.AY + 2 * K.AY / PHI / PHI, -K.AY + 2 * K.AY / PHI];
+for (const x of GX) el('line', {x1: x, x2: x, y1: Y(-K.AY - 8), y2: Y(K.AY + 8), stroke: '#c08a1e', 'stroke-width': .45, 'stroke-dasharray': '4 2'}, gGold);
+for (const y of GY) el('line', {y1: Y(y), y2: Y(y), x1: -K.AX - 8, x2: K.AX + 8, stroke: '#c08a1e', 'stroke-width': .45, 'stroke-dasharray': '4 2'}, gGold);
+for (const x of GX) { const t = el('text', {x, y: Y(K.AY + 10), 'text-anchor': 'middle', 'font-size': 5.5, fill: '#c08a1e'}, gGold); t.textContent = 'φ'; }
+
+// ---------- Display (verschiebbar) ----------
+const gDsp = gruppe('display'), gVerd = gruppe('verdeckt'), gMass = gruppe('mass');
+gDsp.style.cursor = 'grab';
+const fw = P.B_AKTIV / 2 + 1, fh = P.H_AKTIV / 2 + 1;           // Fenster im Deckel
+const fenster = el('path', {fill: '#14171c', stroke: '#000', 'stroke-width': .4}, gDsp);
+const glanz = el('path', {fill: 'url(#glanz)', stroke: 'none', 'pointer-events': 'none'}, gDsp);
+el('linearGradient', {id: 'glanz', x1: 0, y1: 0, x2: 1, y2: 1}, el('defs', {}, svg)).innerHTML = '<stop offset="0" stop-color="#fff" stop-opacity=".10"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/>';
+const bildText = el('text', {'text-anchor': 'middle', 'font-size': 6, fill: '#5c6470', 'pointer-events': 'none'}, gDsp);
+const pfeil = el('path', {fill: '#5c6470', 'pointer-events': 'none'}, gDsp);
+const fang = el('rect', {fill: 'transparent'}, gDsp);                // große Greiffläche
+const verdeckt = el('path', {fill: 'none', stroke: '#3a5a8a', 'stroke-width': .4, 'stroke-dasharray': '2.5 1.5'}, gVerd);
+const steckerG = el('g', {}, gVerd);
+const massG = gMass;
+
+let DX = P.DX, DY = P.DY;
+const rnd = v => Math.round(v * 2) / 2;
+function kreisRect(cx, cy, r, x0, x1, y0, y1) { const dx = Math.max(x0 - cx, 0, cx - x1), dy = Math.max(y0 - cy, 0, cy - y1); return dx * dx + dy * dy < r * r; }
+function zUeber(a, b) { return a[0] < b[1] && b[0] < a[1]; }
+
+function koerper(dx, dy) {
+  // Display-Körper (x0, x1, y0, y1, z0, z1, Name); Kreise für die Laschen
+  const r = [], c = [];
+  const gx = P.B_GLAS / 2 + 1.6, gy = P.H_GLAS / 2 + 1.6;
+  r.push([dx - gx, dx + gx, dy - gy, dy + gy, K.ZE1 - 4.5, K.ZE1, 'Glas + Glasführung', true]);
+  r.push([dx - P.B_PCB / 2, dx + P.B_PCB / 2, dy - P.H_PCB / 2, dy + P.H_PCB / 2, P.pb, P.pv, 'Platine']);
+  r.push([dx - P.B_PCB / 2 - P.TASTEN, dx - P.B_PCB / 2, dy - 30, dy + 30, P.ph - 4, P.ph, 'Tasten']);
+  const x0 = dx + P.B_PCB / 2 - 2, z = P.ph - P.BUCHSE_TIEF;
+  for (const [n, ab, by, hz, lx] of P.BUCHSEN) { const y = dy + P.H_PCB / 2 - ab; r.push([x0, x0 + lx, y - by / 2, y + by / 2, z - hz / 2, z + hz / 2, 'Stecker ' + n]); }
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) c.push([dx + sx * P.LOCH_X / 2, dy + sy * P.LOCH_Y / 2, P.LASCHE_D / 2, P.pv, K.ZE1, 'Lasche', true]);
+  return {r, c};
+}
+
+function pruefen(dx, dy) {
+  const {r, c} = koerper(dx, dy), f = [];
+  const kx = K.IX - K.KRAGEN, ky = K.IY - K.KRAGEN;
+  for (const [x0, x1, y0, y1, z0, z1, n, oben] of r) {
+    const gx = oben ? kx : K.IX, gy = oben ? ky : K.IY;
+    if (x0 < -gx || x1 > gx || y0 < -gy || y1 > gy) f.push(n + (oben ? ' am Deckelkragen' : ' an der Wand'));
+    for (const [px, py] of K.POST) if (kreisRect(px, py, K.POST_R, x0, x1, y0, y1)) f.push(n + ' an Ecksäule');
+    for (const [px, py] of K.DOM) if (zUeber([z0, z1], K.DOM_Z) && kreisRect(px, py, K.DOM_D / 2, x0, x1, y0, y1)) f.push(n + ' an Deckeldom');
+    if (!oben) for (const t of D.teile) if (t.ebene === 'elektronik' && zUeber([z0, z1], t.z)) {
+      for (const rings of t.polys) { const xs = rings[0].map(p => p[0]), ys = rings[0].map(p => p[1]);
+        if (Math.min(...xs) < x1 && Math.max(...xs) > x0 && Math.min(...ys) < y1 && Math.max(...ys) > y0) { f.push(n + ' über ' + t.label.replace('Aufsatz: ', '').split(' (')[0]); break; } }
+    }
+  }
+  for (const [x, y, rr_, z0, z1, n] of c) {
+    if (Math.abs(x) + rr_ > kx || Math.abs(y) + rr_ > ky) f.push(n + ' am Deckelkragen');
+    for (const [px, py] of K.DOM) if (Math.hypot(x - px, y - py) < rr_ + K.DOM_D / 2 + 0.5) f.push(n + ' an Deckeldom');
+    for (const [px, py] of K.POST) if (Math.hypot(x - px, y - py) < rr_ + K.POST_R + 0.5) f.push(n + ' an Ecksäule');
+  }
+  return [...new Set(f)];
+}
+
+function raender(dx, dy) { return {l: dx - fw + K.AX, r: K.AX - dx - fw, v: dy - fh + K.AY, h: K.AY - dy - fh}; }
+const VORLAGE = {
+  phiMitte: () => GX[0], jetzt: () => P.DX,
+  phiRand: () => -(K.AX - fw) * (PHI - 1) / (PHI + 1),
+  vorn: () => (K.AY - fh) * (PHI - 1) / (PHI + 1), hinten: () => -(K.AY - fh) * (PHI - 1) / (PHI + 1), mitte: () => 0,
+};
+const fangX = () => [VORLAGE.phiMitte(), VORLAGE.phiRand(), P.DX, GX[1] - fw, GX[0] + fw], fangY = () => [0, VORLAGE.vorn(), VORLAGE.hinten()];
+
+function massLinie(x1, y1, x2, y2, txt, g) {
+  el('line', {x1, y1: Y(y1), x2, y2: Y(y2), stroke: '#7b7f86', 'stroke-width': .3, 'marker-start': 'url(#pf)', 'marker-end': 'url(#pf)'}, g);
+  const t = el('text', {x: (x1 + x2) / 2 + (x1 === x2 ? 2 : 0), y: Y((y1 + y2) / 2) + (x1 === x2 ? 2 : -1.5), 'font-size': 5.2, fill: '#555', 'text-anchor': x1 === x2 ? 'start' : 'middle'}, g);
+  t.textContent = txt;
+}
+el('marker', {id: 'pf', viewBox: '0 0 6 6', refX: 3, refY: 3, markerWidth: 4, markerHeight: 4, orient: 'auto-start-reverse'}, svg.querySelector('defs')).innerHTML = '<path d="M0,0 L6,3 L0,6 z" fill="#7b7f86"/>';
+
+function zeichnen() {
+  // Deckel mit Fenster
+  deckel.setAttribute('d', rrPfad(K.AX, K.AY, K.R) + rrPfad(fw, fh, 1, DX, DY));
+  fenster.setAttribute('d', rrPfad(fw, fh, 1, DX, DY)); glanz.setAttribute('d', rrPfad(fw, fh, 1, DX, DY));
+  fang.setAttribute('x', DX - P.B_PCB / 2); fang.setAttribute('y', Y(DY + P.H_PCB / 2)); fang.setAttribute('width', P.B_PCB); fang.setAttribute('height', P.H_PCB);
+  bildText.setAttribute('x', DX); bildText.setAttribute('y', Y(DY) + 2); bildText.textContent = '7"  1024 × 600';
+  pfeil.setAttribute('d', `M${DX - 3},${Y(DY + 12)} L${DX + 3},${Y(DY + 12)} L${DX},${Y(DY + 17)} Z`);
+  // verdeckte Kanten
+  const {r, c} = koerper(DX, DY);
+  const gl = P.B_GLAS / 2, gh = P.H_GLAS / 2;
+  let d = rrPfad(gl, gh, .5, DX, DY) + rrPfad(P.B_PCB / 2, P.H_PCB / 2, .5, DX, DY);
+  for (const [x, y, rr_] of c) d += `M${x + rr_},${Y(y)} A${rr_},${rr_} 0 1 0 ${x - rr_},${Y(y)} A${rr_},${rr_} 0 1 0 ${x + rr_},${Y(y)} Z M${x + 1.25},${Y(y)} A1.25,1.25 0 1 0 ${x - 1.25},${Y(y)} A1.25,1.25 0 1 0 ${x + 1.25},${Y(y)} Z`;
+  verdeckt.setAttribute('d', d);
+  steckerG.innerHTML = '';
+  for (const [x0, x1, y0, y1, , , n] of r.slice(2)) {
+    el('rect', {x: x0, y: Y(y1), width: x1 - x0, height: y1 - y0, fill: '#3a5a8a22', stroke: '#3a5a8a', 'stroke-width': .35, 'stroke-dasharray': '2 1.2'}, steckerG);
+    if (n !== 'Tasten') { const t = el('text', {x: x1 - 1.5, y: Y((y0 + y1) / 2) + 1.8, 'text-anchor': 'end', 'font-size': 4.6, fill: '#3a5a8a'}, steckerG); t.textContent = n.replace('Stecker ', ''); }
+  }
+  // Maße
+  massG.innerHTML = '';
+  const m = raender(DX, DY), f1 = v => v.toFixed(1).replace('.', ',');
+  massLinie(-K.AX, DY, DX - fw, DY, f1(m.l), massG); massLinie(DX + fw, DY, K.AX, DY, f1(m.r), massG);
+  massLinie(DX, -K.AY, DX, DY - fh, f1(m.v), massG); massLinie(DX, DY + fh, DX, K.AY, f1(m.h), massG);
+  massLinie(-K.AX, -K.AY - 46, K.AX, -K.AY - 46, f1(2 * K.AX), massG);
+  massLinie(K.AX + 22, -K.AY, K.AX + 22, K.AY, f1(2 * K.AY), massG);
+  // Panel
+  document.getElementById('pos').textContent = `DX ${f1(DX)}   DY ${f1(DY)}`;
+  const q = (a, b) => { const v = Math.max(a, b) / Math.min(a, b); return `${v.toFixed(3).replace('.', ',')}${Math.abs(v - PHI) < .03 ? ' <span class="phi">≈ φ</span>' : Math.abs(v - 1) < .02 ? ' (gleich)' : ''}`; };
+  document.getElementById('raender').innerHTML =
+    `<tr><td>links / rechts</td><td>${f1(m.l)} / ${f1(m.r)} mm</td></tr><tr><td>Verhältnis</td><td>${q(m.l, m.r)}</td></tr>` +
+    `<tr><td>vorn / hinten</td><td>${f1(m.v)} / ${f1(m.h)} mm</td></tr><tr><td>Verhältnis</td><td>${q(m.v, m.h)}</td></tr>` +
+    `<tr><td>Bildmitte ab links</td><td>${q(DX + K.AX, K.AX - DX)}</td></tr>`;
+  const f = pruefen(DX, DY), st = document.getElementById('status');
+  st.className = f.length ? 'bad' : 'ok';
+  st.innerHTML = f.length ? '✕ ' + f.join('<br>✕ ') : '✓ passt: Wand, Kragen, Dome, Säulen, Stecker frei';
+}
+
+// Ziehen
+let zug = null;
+const welt = e => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; const w = p.matrixTransform(svg.getScreenCTM().inverse()); return [w.x, -w.y]; };
+const fangen = (v, liste) => { if (!document.getElementById('snap').checked) return v; for (const s of liste) if (Math.abs(v - s) < 2.5) return Math.round(s * 10) / 10; return rnd(v); };
+gDsp.addEventListener('pointerdown', e => { const [x, y] = welt(e); zug = [x - DX, y - DY]; gDsp.setPointerCapture(e.pointerId); gDsp.style.cursor = 'grabbing'; });
+gDsp.addEventListener('pointermove', e => { if (!zug) return; const [x, y] = welt(e); DX = fangen(x - zug[0], fangX()); DY = fangen(y - zug[1], fangY()); zeichnen(); });
+gDsp.addEventListener('pointerup', () => { zug = null; gDsp.style.cursor = 'grab'; });
+addEventListener('keydown', e => {
+  const s = e.shiftKey ? 5 : .5, k = {ArrowLeft: [-s, 0], ArrowRight: [s, 0], ArrowUp: [0, s], ArrowDown: [0, -s]}[e.key];
+  if (k) { DX = rnd(DX + k[0]); DY = rnd(DY + k[1]); zeichnen(); e.preventDefault(); }
+});
+document.querySelectorAll('button[data-x]').forEach(b => b.onclick = () => { DX = Math.round(VORLAGE[b.dataset.x]() * 10) / 10; zeichnen(); });
+document.querySelectorAll('button[data-y]').forEach(b => b.onclick = () => { DY = Math.round(VORLAGE[b.dataset.y]() * 10) / 10; zeichnen(); });
+document.querySelectorAll('input[data-e]').forEach(c => { const f = () => ebenen[c.dataset.e].style.display = c.checked ? '' : 'none'; c.onchange = f; f(); });
+const glas = document.getElementById('glas'); const gf = () => deckel.setAttribute('fill-opacity', glas.checked ? .55 : 1); glas.onchange = gf; gf();
+document.getElementById('kopie').onclick = async () => {
+  const m = raender(DX, DY), t = `Display: DX = ${DX.toFixed(1)}, DY = ${DY.toFixed(1)} (Ränder l/r ${m.l.toFixed(1)}/${m.r.toFixed(1)}, v/h ${m.v.toFixed(1)}/${m.h.toFixed(1)})`;
+  try { await navigator.clipboard.writeText(t); document.getElementById('kopie').textContent = 'Kopiert ✓'; } catch { prompt('Kopieren:', t); }
+  setTimeout(() => document.getElementById('kopie').textContent = 'Lage kopieren', 1500);
+};
+// Reihenfolge: innen, Elektronik unter dem Deckel; Display, verdeckt, Maße, Gold, Texte darüber
+for (const n of ['innen', 'elektronik', 'kasten', 'anschluss', 'display', 'verdeckt', 'gold', 'mass', 'texte']) svg.appendChild(ebenen[n]);
+zeichnen();
+</script></body></html>
