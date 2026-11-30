@@ -1,5 +1,6 @@
 # Bambu-3MF aus trimesh-Netzen (eine Druckplatte), übernommen aus quetschventil_v3_3mf.py.
-# PRINT = [(name, netz in Drucklage, x, y)], Druckeinstellungen über proc (Vorgabe PROC).
+# PRINT = [(name, netz in Drucklage, x, y[, {einstellung: wert}])], Druckeinstellungen über proc (Vorgabe PROC);
+# das optionale Dict überschreibt sie nur für dieses Objekt (Bambu-Objekteinstellungen, z. B. wall_loops, enable_support).
 import json, os, uuid, zipfile
 
 TEMPLATE = os.environ.get('BAMBU_VORLAGE', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'druck', 'passungsraster.3mf'))
@@ -19,8 +20,9 @@ def write_3mf(PRINT, out3, proc=None, template=TEMPLATE):
                 '  <object id="%d" p:UUID="%s" type="model">\n   <mesh>\n    <vertices>\n%s\n    </vertices>\n    <triangles>\n%s\n    </triangles>\n   </mesh>\n  </object>\n </resources>\n <build/>\n</model>\n') % (NS, oid, uuid.uuid4(), vv, tt)
 
     zin = zipfile.ZipFile(template)
-    files, objs = {}, []
-    for i, (name, m, x, y) in enumerate(PRINT):
+    files, objs, ov = {}, [], {}
+    for i, (name, m, x, y, *rest) in enumerate(PRINT):
+        ov[2 * i + 2] = rest[0] if rest else {}
         files['3D/Objects/part_%d.model' % i] = mesh_xml(m, 2 * i + 1)
         objs.append((2 * i + 2, i, x, y, name, len(m.faces)))
     tpl = zin.read('3D/3dmodel.model').decode()
@@ -36,8 +38,9 @@ def write_3mf(PRINT, out3, proc=None, template=TEMPLATE):
                                             '\n'.join(' <Relationship Target="/3D/Objects/part_%d.model" Id="rel-%d" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>' % (i, i + 1) for i in range(len(PRINT))) + '\n</Relationships>\n')
     ms = ['<?xml version="1.0" encoding="UTF-8"?>', '<config>']
     for o, vi, x, y, name, nf in objs:
-        ms += ['  <object id="%d">' % o, '    <metadata key="name" value="%s"/>' % name, '    <metadata key="extruder" value="1"/>', '    <metadata face_count="%d"/>' % nf,
-               '    <part id="1" subtype="normal_part" uuid="%s">' % uuid.uuid4(), '      <metadata key="name" value="%s"/>' % name,
+        ms += ['  <object id="%d">' % o, '    <metadata key="name" value="%s"/>' % name, '    <metadata key="extruder" value="1"/>', '    <metadata face_count="%d"/>' % nf]
+        ms += ['    <metadata key="%s" value="%s"/>' % kv for kv in ov[o].items()]
+        ms += ['    <part id="1" subtype="normal_part" uuid="%s">' % uuid.uuid4(), '      <metadata key="name" value="%s"/>' % name,
                '      <metadata key="matrix" value="1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1"/>',
                '      <mesh_stat face_count="%d" edges_fixed="0" degenerate_facets="0" facets_removed="0" facets_reversed="0" backwards_edges="0"/>' % nf,
                '    </part>', '  </object>']

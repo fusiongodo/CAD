@@ -5,8 +5,8 @@ Kompakter Kasten mit denselben Bauteilen wie die Development-Wand: 2 Quetschvent
 - **Vorlage:** ihht-pi `CAD/produktkasten-skizzen/produkt_kasten_3d.html` (zwei Etagen: unten die QV, darüber OCS, Pi, Pico)
 - **Quelle:** `quelle/ihht/kasten.py` (alle Maße und Teile). Noch kein Onshape-Modul.
 - **Wanne:** `quelle/produktkasten_3mf.py` → `druck/produktkasten_v1.3mf`
-- **Innenteile:** `quelle/produktkasten_innen_3mf.py` → `druck/produktkasten_innen_{1_deckel,2_zwischenboden,3_boecke_konsolen,4_blenden,5_blenden_konsolen}.3mf`,
-  (30.11.: `_5` = Blenden + Konsolen für die 300-g-Restspule; Böcke und Zwischenboden warten auf NEMA-Maße und Schlauchführung)
+- **Innenteile:** `quelle/produktkasten_innen_3mf.py` → `druck/produktkasten_innen_{1_deckel,2_zwischenboden,3_boecke_konsolen,4_blenden,5_deckel_blenden_konsolen}.3mf`,
+  (30.11.: `_5` = Deckel + Blenden + Konsolen auf einer Platte für die 300-g-Restspule, Deckel und Konsolen mit eigenen Objekteinstellungen; Böcke und Zwischenboden warten auf NEMA-Maße und Schlauchführung)
   prüft dabei den ganzen Zusammenbau (echte QV-Teile aus `ihht/qv2.py`, OCS-Halter und Pi-/Pico-Träger der Development-Wand) auf Kollisionen
   und ob jede Halterschraube ein Rasterloch trifft.
 - **Ansicht zum Drehen:** `ansicht/produktkasten.html`

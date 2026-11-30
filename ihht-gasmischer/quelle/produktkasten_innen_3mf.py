@@ -5,7 +5,8 @@ Development-Wand die OCS-Steckhalter Hi / Lo / Mix samt OCS-Dummies und die Pi-/
 Zwischenboden gelegt (Raster 10 wie an der Wand, Schrauben treffen Rasterlöcher).
 
 <venv>/bin/python produktkasten_innen_3mf.py
-  -> ../druck/produktkasten_innen_1_deckel.3mf, _2_zwischenboden.3mf, _3_boecke_konsolen.3mf, _4_blenden.3mf
+  -> ../druck/produktkasten_innen_1_deckel.3mf, _2_zwischenboden.3mf, _3_boecke_konsolen.3mf, _4_blenden.3mf,
+     _5_deckel_blenden_konsolen.3mf (eine Platte für die 300-g-Restspule)
   -> ../ansicht/produktkasten.html (Zusammenbau zum Drehen)
 """
 import json, os, sys
@@ -150,6 +151,11 @@ bl, br = flach(K.transform(teile['bockL'][1], R_BOCK, [0, 0, 0])), flach(K.trans
 kon = flach(K.transform(K.konsole_lokal(), [[1, 0, 0], [0, 0, -1], [0, 1, 0]], [0, 0, 0]))       # auf der Seite liegend
 blenden = [(n, flach(m)) for n, (lab, m, c, p, g) in teile.items() if n.startswith('blende')]  # stehend, Tüllen waagerecht
 
+def quer(m):                                                                                    # 90° um Z
+    return flach(K.transform(m, [[0, -1, 0], [1, 0, 0], [0, 0, 1]], [0, 0, 0]))
+
+DECKEL_OV = dict(wall_loops='4', sparse_infill_density='15%', bottom_shell_layers='6', top_shell_layers='6', enable_support='0', brim_width='3')
+KONSOLE_OV = dict(sparse_infill_density='30%', enable_support='0')
 PLATTEN = {
     'produktkasten_innen_1_deckel.3mf': ([('Deckel', dk, 128.0, 128.0)], proc(4, 15, 6, 6, 5)),
     'produktkasten_innen_2_zwischenboden.3mf': ([('Zwischenboden', zb, 128.0, 128.0)], proc(4, 15, 8, 8, 5)),
@@ -158,19 +164,23 @@ PLATTEN = {
                                                   proc(5, 30, 5, 5, 3)),
     'produktkasten_innen_4_blenden.3mf': ([('Blende ' + n[7:], m, 50.0 + 52.0 * (i % 4), 80.0 + 90.0 * (i // 4)) for i, (n, m) in enumerate(blenden)],
                                           proc(5, 40, 4, 5, 3, stuetzen=True)),
-    # 30.11.: Restspule 300 g -> Blenden + Konsolen zusammen (hängen nicht an NEMA-Maßen / Schlauchführung), Deckel extra
-    'produktkasten_innen_5_blenden_konsolen.3mf': ([('Blende ' + n[7:], m, 50.0 + 52.0 * (i % 4), 80.0 + 90.0 * (i // 4)) for i, (n, m) in enumerate(blenden)]
-                                                   + [('Konsole %d' % (i + 1), kon.copy(), 100.0 + 27.0 * (i % 6), 170.0) for i in range(6)],
-                                                   proc(5, 40, 4, 5, 3, stuetzen=True)),
+    # 30.11.: Restspule 300 g -> alles, was nicht an NEMA-Maßen / Schlauchführung hängt, auf eine Platte.
+    # Platte = Blenden-Einstellungen (5 Wände, 40 %, Baumstützen); Deckel und Konsolen per Objekt überschrieben.
+    # Deckel hinten (Brim 3), Blenden quer davor (Tüllen in Y), Konsolen vorn in einer Reihe; vorn links 18 x 28 frei.
+    'produktkasten_innen_5_deckel_blenden_konsolen.3mf': (
+        [('Deckel', dk, 128.0, 169.5, DECKEL_OV)]
+        + [('Blende ' + n[7:], quer(m), 40.0 + 44.0 * i, 53.5) for i, (n, m) in enumerate(blenden)]
+        + [('Konsole %d' % (i + 1), quer(kon), 35.0 + 27.0 * i, 12.0, KONSOLE_OV) for i in range(6)],
+        proc(5, 40, 4, 5, 3, stuetzen=True)),
 }
 def _abstand(PRINT):                                                                             # Teile auf dem Bett ≥ 2 mm auseinander
-    r = [(n, x - m.extents[0] / 2, x + m.extents[0] / 2, y - m.extents[1] / 2, y + m.extents[1] / 2) for n, m, x, y in PRINT]
+    r = [(n, x - m.extents[0] / 2, x + m.extents[0] / 2, y - m.extents[1] / 2, y + m.extents[1] / 2) for n, m, x, y, *_ in PRINT]
     for i in range(len(r)):
         for j in range(i + 1, len(r)):
             a, b = r[i], r[j]
             assert a[2] + 2 <= b[1] or b[2] + 2 <= a[1] or a[4] + 2 <= b[3] or b[4] + 2 <= a[3], a[0] + ' / ' + b[0] + ' zu eng'
 for datei, (PRINT, pr) in PLATTEN.items():
-    for name, m, x, y in PRINT:
+    for name, m, x, y, *_ in PRINT:
         e = m.extents
         x0, x1, y0, y1 = x - e[0] / 2, x + e[0] / 2, y - e[1] / 2, y + e[1] / 2
         print('  %-14s %5.1f x %5.1f x %5.1f  Bett x %5.1f..%5.1f  y %5.1f..%5.1f  %5.1f cm³' % (name, *e, x0, x1, y0, y1, m.volume / 1000))
