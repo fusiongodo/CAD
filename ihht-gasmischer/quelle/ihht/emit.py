@@ -69,7 +69,7 @@ def emit_feature(L, plist, fnprefix, title, var, nach_teilen=(), variante=None):
         L.append('export enum %s' % enum)
         L.append('{')
         for i, w in enumerate(variante[1]):
-            L.append('    annotation { "Name" : "%s" }' % w.replace('x', ' × '))
+            L.append('    annotation { "Name" : "%s" }' % w.replace('x', ' x '))   # nur ASCII: '×' bricht die Precondition-Analyse
             L.append('    V%s%s' % (w.upper(), ',' if i < len(variante[1]) - 1 else ''))
         L.append('}')
         L.append('')

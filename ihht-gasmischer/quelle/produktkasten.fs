@@ -3902,9 +3902,9 @@ function pk_pkSchlauchSteigleitungLoV6x12(context is Context, id is Id, prog is 
 
 export enum ProduktkastenVariante
 {
-    annotation { "Name" : "8 × 14" }
+    annotation { "Name" : "8 x 14" }
     V8X14,
-    annotation { "Name" : "6 × 12" }
+    annotation { "Name" : "6 x 12" }
     V6X12
 }
 
