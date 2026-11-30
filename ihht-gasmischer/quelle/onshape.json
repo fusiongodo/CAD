@@ -12,6 +12,6 @@
     "cpap_reservoir.fs":       {"name": "CPAP-Inline-Reservoir-Adapter (Einwegventil)", "var": "cpapReservoir", "featureStudio": "0bcce45512b6ac53b8a46896", "partStudios": ["aee75640abeaf133528c3d25"]},
     "o2_mundstueck.fs":        {"name": "O2-Mundstück mit Reservoirbeutel", "var": "o2Mundstueck", "featureStudio": "fc47efd8eafe033e8c6ebce8", "partStudios": ["5b80e8873223fd772c374d8b"]},
     "produktkasten.fs":        {"name": "Produktkasten (Konzept, Schlauch 6x12 / 8x14)", "var": "produktkasten", "featureStudio": "29a642928adf002b313d667d", "partStudios": ["6e8a73213f88af51671c6ffd"]},
-    "produktkasten_v2.fs":     {"name": "Produktkasten V2 Tandem flach (Schlauch 6x12 / 8x14)", "var": "produktkastenV2", "featureStudio": null, "partStudios": []}
+    "produktkasten_v2.fs":     {"name": "Produktkasten V2 Tandem flach (Schlauch 6x12 / 8x14)", "var": "produktkastenV2", "featureStudio": "4d74b8458f0bf5c789df3045", "partStudios": ["7bdaae7956a6d9fb5f859d1b"]}
   }
 }

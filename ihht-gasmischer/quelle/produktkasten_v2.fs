@@ -803,9 +803,9 @@ function p2_p2WanneL(context is Context, id is Id, prog is box)
     cutAll(context, id + "p2WanneL_x5", qUnion([qCreatedBy(A0, EntityType.BODY), qCreatedBy(A2, EntityType.BODY), qCreatedBy(A4, EntityType.BODY)]), qCreatedBy(C5, EntityType.BODY));
     prog[] = "Körper Stufe 6";
     const A6 = id + "p2WanneL_a6";
-    fCuboid(context, A6 + "s0", { "corner1" : vector(-0.01, -151.2, 2.39) * millimeter, "corner2" : vector(9, 56, 4.8) * millimeter });
-    fCuboid(context, A6 + "s1", { "corner1" : vector(-0.01, -151.21, 2.4) * millimeter, "corner2" : vector(9, -148.8, 100) * millimeter });
-    fCuboid(context, A6 + "s2", { "corner1" : vector(-0.01, 53.6, 2.4) * millimeter, "corner2" : vector(9, 56.01, 52) * millimeter });
+    fCuboid(context, A6 + "s0", { "corner1" : vector(-3, -151.2, 1.9) * millimeter, "corner2" : vector(9, 56, 4.8) * millimeter });
+    fCuboid(context, A6 + "s1", { "corner1" : vector(-0.01, -151.7, 2.4) * millimeter, "corner2" : vector(9, -148.8, 100) * millimeter });
+    fCuboid(context, A6 + "s2", { "corner1" : vector(-3, 53.6, 2.4) * millimeter, "corner2" : vector(9, 56.5, 52) * millimeter });
     prog[] = "Vereinigen Stufe 6";
     unionAll(context, id + "p2WanneL_u6", qUnion([qCreatedBy(A0, EntityType.BODY), qCreatedBy(A2, EntityType.BODY), qCreatedBy(A4, EntityType.BODY), qCreatedBy(A6, EntityType.BODY)]));
     prog[] = "Schnittkörper Stufe 7";
@@ -1560,7 +1560,8 @@ function p2_p2RahmenL(context is Context, id is Id, prog is box)
     cutAll(context, id + "p2RahmenL_x1", qUnion([qCreatedBy(A0, EntityType.BODY)]), qCreatedBy(C1, EntityType.BODY));
     prog[] = "Körper Stufe 2";
     const A2 = id + "p2RahmenL_a2";
-    fCuboid(context, A2 + "s0", { "corner1" : vector(59.99, -150.6, 125.6) * millimeter, "corner2" : vector(72, 55.4, 128.6) * millimeter });
+    fCuboid(context, A2 + "s0", { "corner1" : vector(57, -150.6, 125.6) * millimeter, "corner2" : vector(72, 55.4, 128.6) * millimeter });
+    fCuboid(context, A2 + "s1", { "corner1" : vector(57, -150.6, 128.59) * millimeter, "corner2" : vector(60, 55.4, 129.6) * millimeter });
     prog[] = "Vereinigen Stufe 2";
     unionAll(context, id + "p2RahmenL_u2", qUnion([qCreatedBy(A0, EntityType.BODY), qCreatedBy(A2, EntityType.BODY)]));
     prog[] = "Schnittkörper Stufe 3";
@@ -2963,7 +2964,7 @@ function p2_p2Traeger(context is Context, id is Id, prog is box)
     unionAll(context, id + "p2Traeger_u0", qUnion([qCreatedBy(A0, EntityType.BODY)]));
     prog[] = "Schnittkörper Stufe 1";
     const C1 = id + "p2Traeger_c1";
-    fCuboid(context, C1 + "o0", { "corner1" : vector(-0.5, -80.5, 1.4) * millimeter, "corner2" : vector(9.5, -66.5, 5.2) * millimeter });
+    fCuboid(context, C1 + "o0", { "corner1" : vector(-3.5, -80.5, 1.4) * millimeter, "corner2" : vector(9.5, -66.5, 5.2) * millimeter });
     fCylinder(context, C1 + "o1", { "bottomCenter" : vector(-105, -75, 1.4) * millimeter, "topCenter" : vector(-105, -75, 7.4) * millimeter, "radius" : 1.3 * millimeter });
     fCylinder(context, C1 + "o2", { "bottomCenter" : vector(-55, -75, 1.4) * millimeter, "topCenter" : vector(-55, -75, 7.4) * millimeter, "radius" : 1.3 * millimeter });
     fCylinder(context, C1 + "o3", { "bottomCenter" : vector(25, -75, 1.4) * millimeter, "topCenter" : vector(25, -75, 7.4) * millimeter, "radius" : 1.3 * millimeter });

@@ -184,7 +184,7 @@ def traeger():
           B(x0, x1, Y_TR + 2.99, Y_TR + 12.0, TB, TB + 4.0),
           *[yz([(Y_TR + 2.99, TB + 3.99), (Y_TR + 12.0, TB + 3.99), (Y_TR + 2.99, 30.0)], x - 2.0, x + 2.0) for x in (-90.0, -40.0, 40.0)],
           *[B(x - 5.0, x + 5.0, SA_Y - SA_H, Y_TR + 0.01, SA_Z0 - 6.0, SA_Z0) for x in TR_ARME])
-    cut = [B(-0.5, NAHT_B + 0.5, Y_TR - 1.0, Y_TR + 13.0, TB - 1, TB + T + 0.4)]          # Nahtlasche der Wanne
+    cut = [B(-3.5, NAHT_B + 0.5, Y_TR - 1.0, Y_TR + 13.0, TB - 1, TB + T + 0.4)]          # Nahtlasche der Wanne
     cut += [Cz(x, -75.0, TB - 1, TB + 5, K.M3_SELF) for x in (-105.0, -55.0, 25.0, 65.0)]
     for key in ('Hi', 'Lo'):
         cut += [Cy(x, Y_TR - 1, Y_TR + 4, z, K.M3) for x, _, z in OCS_SCHRAUBEN[key]]
@@ -266,9 +266,9 @@ def wanne_haelften():
     L = Part('p2WanneL', 'Wanne links (Druck 1 von 2, Lasche über die Naht)', K.BEIGE)
     L.stages = [[k, list(ops)] for k, ops in voll.stages]
     L.cut(gross(0.0, AX + 20))
-    L.add(B(-0.01, NAHT_B, Y_VI, Y_HI, TB - 0.01, TB + T),
-          B(-0.01, NAHT_B, Y_VI - 0.01, Y_VI + T, TB, 100.0),
-          B(-0.01, NAHT_B, Y_HI - T, Y_HI + 0.01, TB, 52.0))
+    L.add(B(-3.0, NAHT_B, Y_VI, Y_HI, TB - 0.5, TB + T),                 # 3 ins eigene Material, sonst eigener Körper
+          B(-0.01, NAHT_B, Y_VI - 0.5, Y_VI + T, TB, 100.0),             # hängt über die Bodenlasche (Mix-Halter bei X -1)
+          B(-3.0, NAHT_B, Y_HI - T, Y_HI + 0.5, TB, 52.0))
     R_ = Part('p2WanneR', 'Wanne rechts (Druck 2 von 2)', K.BEIGE)
     R_.stages = [[k, list(ops)] for k, ops in voll.stages]
     R_.cut(gross(-AX - 20, 0.0))
@@ -316,7 +316,8 @@ def rahmen_teile():
     L = Part('p2RahmenL', 'Deckel-Rahmen links mit Mulde (Display-Klappe, Druck 1 von 2)', K.BEIGE)
     L.stages = [[k, list(ops)] for k, ops in voll.stages]
     L.cut(gross(RAHMEN_NAHT, AX + 20))
-    L.add(B(RAHMEN_NAHT - 0.01, RAHMEN_NAHT + 12.0, Y_VI + 0.6, Y_HI - 0.6, H - 3.0, H))
+    L.add(B(RAHMEN_NAHT - 3.0, RAHMEN_NAHT + 12.0, Y_VI + 0.6, Y_HI - 0.6, H - 3.0, H),
+          B(RAHMEN_NAHT - 3.0, RAHMEN_NAHT, Y_VI + 0.6, Y_HI - 0.6, H - 0.01, H + 1.0))       # mit der Platte verbunden
     L.cut(*[Cz(RAHMEN_NAHT + 6.0, y, H - 3.5, H + 0.01, K.M3_SELF) for y in ys])
     R_ = Part('p2RahmenR', 'Deckel-Rahmen rechts (Druck 2 von 2)', K.BEIGE)
     R_.stages = [[k, list(ops)] for k, ops in voll.stages]
