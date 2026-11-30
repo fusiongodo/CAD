@@ -132,7 +132,7 @@ modelle = []
 for p in TEILE:
     m = netze[p.name]
     modelle.append({'name': p.name, 'gruppe': p.gruppe, 'label': p.label, 'col': [round(float(c), 3) for c in p.col[:3]],
-                    'var': getattr(p, 'var', None), 'v': np.round(m.vertices, 1).ravel().tolist(), 'f': m.faces.ravel().tolist()})
+                    'var': getattr(p, 'var', None), 'zustand': getattr(p, 'zustand', None), 'v': np.round(m.vertices, 1).ravel().tolist(), 'f': m.faces.ravel().tolist()})
 tpl = open(os.path.join(HERE, 'produktkasten_schlauch.tpl.html')).read()
 html = tpl.replace('/*MODELS*/[]', json.dumps(modelle, separators=(',', ':'))).replace("let VAR = '6x12'", "let VAR = '%s'" % S.SCHLAUCH)
 out = os.path.join(HERE, '..', 'ansicht', 'produktkasten_schlauch.html')

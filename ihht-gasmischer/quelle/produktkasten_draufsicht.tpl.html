@@ -26,7 +26,7 @@ td{padding:2px 0} td:last-child{text-align:right}
 <div id="app">
 <div id="panel">
   <h1>Draufsicht Produktkasten</h1>
-  <div class="sub">Top Plane, vorn = unten. Display ziehen (oder Pfeiltasten, Shift = 5 mm).</div>
+  <div class="sub">Top Plane, vorn = unten. Display-Klappe ziehen (oder Pfeiltasten, Shift = 5 mm); sie klappt vorn an der Achse hoch.</div>
   <div class="pos" id="pos"></div>
   <div id="status"></div>
   <h2>Ränder um das Bildfenster</h2>
@@ -53,13 +53,13 @@ td{padding:2px 0} td:last-child{text-align:right}
   <label><input type="checkbox" id="glas" checked> Deckel halb durchsichtig</label>
   <h2>Übernehmen</h2>
   <button class="haupt" id="kopie">Lage kopieren</button>
-  <div class="hint">Kopierten Text in den Chat einfügen, dann setze ich das Display im Modell und in Onshape um. Das Bild zeigt in Richtung hinten nach oben; die Stecker sitzen rechts.</div>
+  <div class="hint">Kopierten Text in den Chat einfügen, dann setze ich das Display im Modell und in Onshape um. Die Bild-Oberkante zeigt nach hinten (aufgeklappt nach oben); die Stecker sitzen rechts.</div>
 </div>
 <div id="bild"><svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg></div>
 </div>
 <script>
 const D = /*DATEN*/{};
-const K = D.kasten, P = D.dsp, PHI = (1 + Math.sqrt(5)) / 2;
+const K = D.kasten, P = D.dsp, KL = D.klappe, PHI = (1 + Math.sqrt(5)) / 2;
 const svg = document.getElementById('svg');
 const NS = 'http://www.w3.org/2000/svg';
 const RAND = 72, VB = [-K.AX - RAND, -K.AY - RAND, 2 * (K.AX + RAND), 2 * (K.AY + RAND)];
@@ -126,6 +126,8 @@ for (const x of GX) { const t = el('text', {x, y: Y(K.AY + 10), 'text-anchor': '
 const gDsp = gruppe('display'), gVerd = gruppe('verdeckt'), gMass = gruppe('mass');
 gDsp.style.cursor = 'grab';
 const fw = P.B_AKTIV / 2 + 1, fh = P.H_AKTIV / 2 + 1;           // Fenster im Deckel
+const klappeP = el('path', {fill: '#ece5d6', 'fill-rule': 'evenodd', stroke: '#6d675c', 'stroke-width': .45}, gDsp);
+const rollen = el('g', {}, gDsp);
 const fenster = el('path', {fill: '#14171c', stroke: '#000', 'stroke-width': .4}, gDsp);
 const glanz = el('path', {fill: 'url(#glanz)', stroke: 'none', 'pointer-events': 'none'}, gDsp);
 el('linearGradient', {id: 'glanz', x1: 0, y1: 0, x2: 1, y2: 1}, el('defs', {}, svg)).innerHTML = '<stop offset="0" stop-color="#fff" stop-opacity=".10"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/>';
@@ -175,6 +177,16 @@ function pruefen(dx, dy) {
   return [...new Set(f)];
 }
 
+function oeffnung(dx, dy) { return {x0: dx + KL.x0 - KL.SPALT, x1: dx + KL.x1 + KL.SPALT, y0: KL.AXY - KL.RN - .8, y1: dy + KL.y1 + KL.SPALT}; }
+function pruefenKlappe(dx, dy) {
+  const f = [], o = oeffnung(dx, dy), m = [o.x0 - KL.MW, o.x1 + KL.MW, o.y0, o.y1 + KL.MW];
+  for (const [px, py] of K.DOM) if (kreisRect(px, py, K.DOM_D / 2 + .3, ...m)) f.push('Mulde an Rahmendom');
+  for (const [px, py] of K.POST) if (kreisRect(px, py, K.POST_R + .3, ...m)) f.push('Mulde an Ecksäule');
+  if (m[0] < -(K.IX - .4) || m[1] > K.IX - .4) f.push('Mulde an der Seitenwand');
+  if (m[3] > K.IY - K.KRAGEN) f.push('Mulde hinten am Kragen');
+  if (dy - P.H_GLAS / 2 - 1.6 < KL.PAD_Y1 + .5) f.push('Glas vorn auf den Scharnierlappen');
+  return f;
+}
 function raender(dx, dy) { return {l: dx - fw + K.AX, r: K.AX - dx - fw, v: dy - fh + K.AY, h: K.AY - dy - fh}; }
 const VORLAGE = {
   phiMitte: () => GX[0], jetzt: () => P.DX,
@@ -192,7 +204,14 @@ el('marker', {id: 'pf', viewBox: '0 0 6 6', refX: 3, refY: 3, markerWidth: 4, ma
 
 function zeichnen() {
   // Deckel mit Fenster
-  deckel.setAttribute('d', rrPfad(K.AX, K.AY, K.R) + rrPfad(fw, fh, 1, DX, DY));
+  const o = oeffnung(DX, DY);
+  deckel.setAttribute('d', rrPfad(K.AX, K.AY, K.R) + rrPfad((o.x1 - o.x0) / 2, (o.y1 - o.y0) / 2, 3, (o.x0 + o.x1) / 2, (o.y0 + o.y1) / 2));
+  const k0 = DX + KL.x0, k1 = DX + KL.x1, ky1 = DY + KL.y1, ky0 = KL.AXY - KL.RN * .78;
+  klappeP.setAttribute('d', rrPfad((k1 - k0) / 2, (ky1 - ky0) / 2, 3, (k0 + k1) / 2, (ky1 + ky0) / 2) + rrPfad(fw, fh, 1, DX, DY));
+  rollen.innerHTML = '';
+  for (const s of KL.SCH_X) el('rect', {x: DX + s - KL.SCH_B / 2, y: Y(KL.AXY + KL.SCH_D / 2), width: KL.SCH_B, height: KL.SCH_D, fill: 'none', stroke: '#3a5a8a', 'stroke-width': .4, 'stroke-dasharray': '2 1.2'}, rollen);
+  el('line', {x1: k0, x2: k1, y1: Y(KL.AXY), y2: Y(KL.AXY), stroke: '#3a5a8a', 'stroke-width': .3, 'stroke-dasharray': '6 1.5 1 1.5'}, rollen);
+  const tt = el('text', {x: k0 + 2, y: Y(KL.AXY) - 1.5, 'font-size': 4.4, fill: '#3a5a8a'}, rollen); tt.textContent = 'Klappachse (Reibscharniere)';
   fenster.setAttribute('d', rrPfad(fw, fh, 1, DX, DY)); glanz.setAttribute('d', rrPfad(fw, fh, 1, DX, DY));
   fang.setAttribute('x', DX - P.B_PCB / 2); fang.setAttribute('y', Y(DY + P.H_PCB / 2)); fang.setAttribute('width', P.B_PCB); fang.setAttribute('height', P.H_PCB);
   bildText.setAttribute('x', DX); bildText.setAttribute('y', Y(DY) + 2); bildText.textContent = '7"  1024 × 600';
@@ -222,9 +241,9 @@ function zeichnen() {
     `<tr><td>links / rechts</td><td>${f1(m.l)} / ${f1(m.r)} mm</td></tr><tr><td>Verhältnis</td><td>${q(m.l, m.r)}</td></tr>` +
     `<tr><td>vorn / hinten</td><td>${f1(m.v)} / ${f1(m.h)} mm</td></tr><tr><td>Verhältnis</td><td>${q(m.v, m.h)}</td></tr>` +
     `<tr><td>Bildmitte ab links</td><td>${q(DX + K.AX, K.AX - DX)}</td></tr>`;
-  const f = pruefen(DX, DY), st = document.getElementById('status');
+  const f = [...pruefen(DX, DY), ...pruefenKlappe(DX, DY)], st = document.getElementById('status');
   st.className = f.length ? 'bad' : 'ok';
-  st.innerHTML = f.length ? '✕ ' + f.join('<br>✕ ') : '✓ passt: Wand, Kragen, Dome, Säulen, Stecker frei';
+  st.innerHTML = f.length ? '✕ ' + f.join('<br>✕ ') : '✓ passt: Mulde, Scharniere, Dome, Säulen, Stecker frei';
 }
 
 // Ziehen

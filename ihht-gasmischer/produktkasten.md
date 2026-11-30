@@ -75,26 +75,50 @@ Betroffen (noch nicht gedruckt, Platte 5 vorerst nicht drucken): Böcke, Konsole
 Waveshare 7HP-CAPQLED (7", 1024 × 600, Touch über USB, HDMI): flach oben im Deckel. Maße aus der Waveshare-Zeichnung, Konstanten in `quelle/ihht/display.py`.
 Außen 164,9 × 124,3 über die Laschen, Löcher 156,9 × 115,0, Glas etwa 166 × 100. Buchsen sitzen hinten am rechten Rand und zeigen nach rechts.
 
-**Lage wählen:** `quelle/produktkasten_draufsicht.py` → `ansicht/produktkasten_draufsicht.html`: Draufsicht (Top Plane) aus den Modellteilen, Anschlüsse beschriftet, Display ziehbar, Goldener Schnitt als Hilfslinien und Vorlagen, Prüfung gegen Wand, Deckelkragen, Dome, Säulen und Pi. Machbar ist DX von etwa −32,5 bis −5 (links Kragen, rechts HDMI-Stecker an der Wand), DY etwa ±10. φ-Vorlagen: Bildmitte auf der φ-Linie DX −29,0; Ränder links : rechts = 1 : φ DX −10,6; vorn : hinten = φ : 1 DY +9,1. Gewählte Lage in `DX, DY` (teile/produktkasten.py) eintragen, betrifft nur Deckel und Display.
+**Lage wählen:** `quelle/produktkasten_draufsicht.py` → `ansicht/produktkasten_draufsicht.html`: Draufsicht (Top Plane) aus den Modellteilen, Anschlüsse beschriftet, Klappe ziehbar, Goldener Schnitt als Hilfslinien und Vorlagen, Prüfung gegen Mulde, Dome, Säulen, Scharnierlappen und Pi. Mit Klappe machbar: DX −12 … +1, DY −2 … +12,5. Gesetzt: **DX −10,6 / DY +9,1** (Ränder ums Bildfenster links : rechts = 1 : φ, vorn : hinten = φ : 1).
 **Annahmen, am Gerät nachmessen:** Dicke Glas + LCD 6,0, höchstes Bauteil hinten 7,0, Lochdurchmesser 3,2.
 
-Modulsystem: Nur der Deckel hängt vom Display ab. Alles darunter kann jetzt gedruckt werden.
+### Display-Klappe (30.11.2026)
+
+Das Display sitzt in einer Klappe, die vorn an einer Achse quer zum Kasten hängt. Zu liegt sie bündig im Deckel-Rahmen, das Display ist auch so bedienbar. Zum Arbeiten wird sie hinten angehoben und bis 90° aufgestellt, das Bild zeigt dann zum Nutzer. Sie hält in jeder Lage nur durch zwei gekaufte Reibscharniere (Konstantmoment), ohne Raste und ohne Riegel. Kunststoff allein könnte das Moment nicht dauerhaft halten.
+
+**Haltemoment** (Achse bis Bild-Oberkante 142 mm):
+
+| Last | Moment |
+|---|---|
+| Tippen, ungeschickt: 5 N (≈ 500 g) an der Oberkante, mit 0,2 m Hebel gerechnet | 1,0 Nm |
+| Eigengewicht Klappe + Display ≈ 0,38 kg (Display ≈ 0,3 kg angenommen), Schwerpunkt 80 mm vor der Achse; am größten fast flach, bei 75° nur 0,08 Nm | 0,30 Nm |
+| zusammen, Sicherheit 1,5 | ≈ 1,7 Nm |
+
+→ **2 Scharniere mit je 1,0–1,5 Nm** (10–15 kgf·cm). Ideal asymmetrisch: in Schließrichtung hoch (≥ 1 Nm je Stück), beim Öffnen leichter (≈ 0,5 Nm), sonst braucht das Öffnen an der Oberkante etwa 20 N.
+Kippen: Ein Druck von 5 N an der Oberkante der stehenden Klappe kippt den Kasten nach hinten, wenn er unter ≈ 2,2 kg wiegt (Hebel 0,36 m über dem Boden gegen halbe Kastentiefe). Normales Tippen (1–2 N) ist unkritisch. Gummifüße helfen gegen Rutschen, nicht gegen Kippen.
+
+**Aufbau** (`teile/produktkasten.py`, Abschnitt Display-Klappe):
+- **Rahmen** `pkRahmen` (Tauschteil): Deckelplatte mit Öffnung, darunter eine **Mulde** (Boden + 3 Wände), damit die Elektronik bei offener Klappe zu bleibt. Vorn 2 Blöcke für die festen Scharnierlappen (je 2 × M3 waagrecht), hinten 2 Auflagen und eine Griffmulde, rechts vorn ein Kabeldurchlass im Muldenboden. Hält an 4 Domen Ø 9 im Aufsatz bei X ±106 / Y ±71 (außerhalb der Mulde), 4 × M3 × 10.
+- **Klappe** `pkKlappe` (Druckteil, 3 dick): Fenster 156 × 88, Glasführung, 4 Dome Ø 7 für die Display-Laschen (M2,5), Nase R 8 um die Achse, 2 Aufdopplungen 4 mm für die beweglichen Lappen (je 2 × M3-Einschmelzmutter).
+- **Scharniere** `pkScharnier1/2`: Platzhalter Rolle Ø 10 × 30, Lappen 15 ab Achse, 2 dick, bei X DX ± 50. Fester Lappen senkrecht nach unten, beweglicher waagrecht unter der Klappe; zu 90° zueinander, offen gestreckt. Nach dem Kauf `SCH_*` anpassen.
+- **Achse** Y −70,5, 5,6 unter der Oberseite. Die Klappe dreht sich in einem Kreis R 8; davor bleiben 0,8 mm zum Rahmen.
+- **Stecker** mit 90°-Winkeladaptern, die nach vorn zum Scharnier abgehen (HDMI 15, USB 12 statt 45 / 32 mit Knick). Kabel laufen am rechten Rand zur Achse und durch den Durchlass nach unten; flexibles, dünnes HDMI-Kabel nötig.
+- **Aufsatz 67 hoch** (statt 60): Muldenboden 2 mm über der Pi-Oberkante. Kasten gesamt 224,4 hoch.
+- Prüfung (`produktkasten_schlauch.py`): beide Schlauchvarianten, Klappe zu und offen, ohne Kollision. Die Ansicht schaltet zwischen zu und offen um; Onshape zeigt die Klappe offen (`KLAPPE_ONSHAPE`).
+
+**Annahmen:** Display-Masse 0,3 kg, Scharniermaße (Platzhalter), Steckerlängen mit Winkeladaptern.
+
+Modulsystem: Nur Rahmen und Klappe hängen vom Display und den Scharnieren ab. Alles darunter kann jetzt gedruckt werden.
 
 | Schnittstelle | Wie | Schrauben |
 |---|---|---|
 | Wanne ↔ Aufsatz | Zentrierkragen in der Wannenfase, Ecksäulen des Aufsatzes oben angesenkt (Ø 6,8) | 4 × M3 × 25 in die Wannensäulen (Ø 2,6 vorhanden) |
-| Aufsatz ↔ Deckel | 4 Dome Ø 9 im Aufsatz bei X ±60 / Y ±75,6, oben bündig, darunter 45°; Kragen des Deckels innen an der Aufsatzwand | 4 × M3 × 10 selbstschneidend |
-| Deckel ↔ Display | Fenster 156 × 88 über der sichtbaren Fläche, Glasführung (0,4 Luft), 4 Dome Ø 7 auf die Laschen | 4 × M2,5 selbstschneidend (Ø 2,2) |
+| Aufsatz ↔ Rahmen | 4 Dome Ø 9 im Aufsatz bei X ±106 / Y ±71, oben bündig, darunter 45°; Kragen des Rahmens innen an der Aufsatzwand (vorn im Schwenkbereich offen) | 4 × M3 × 10 selbstschneidend |
+| Rahmen ↔ Scharnier ↔ Klappe | fester Lappen am Muldenblock, beweglicher an der Aufdopplung der Klappe | je 2 × M3 + 2 × M3 in Einschmelzmuttern |
+| Klappe ↔ Display | Fenster 156 × 88 über der sichtbaren Fläche, Glasführung (0,4 Luft), 4 Dome Ø 7 auf die Laschen | 4 × M2,5 selbstschneidend (Ø 2,2) |
 
-- **Aufsatz 60 hoch** (statt 47): Display-Rückseite und Stecker liegen über Pi und Pico (Pi-Oberkante bis Display-Unterseite 1,4 mm). Kasten gesamt 217 hoch.
-- **Display** mit Mitte bei X −32: Links bleibt Platz für die Tasten. Rechts reichen die Steckerzonen bis X 94 (HDMI mit Knick 45 lang, 2 × Micro-USB je 32 lang).
 - **Strom:** 12-V-Einbaubuchse Ø 12 in der Aufsatz-Rückwand (X 102, Z 177). Daneben steht hinten rechts der Platzhalter für den 5-V-Wandler mit 2 × USB (55 × 35 × 22, Annahme), ein Ausgang für den Pi und einer für das Display (Power-USB). Touch-USB geht vom Pi zum Display, HDMI vom Pi zum Display.
 - Das 12-V-Loch in der Wanne (hinten X 0 / Z 120) wird nicht mehr gebraucht. Es bleibt Kabeldurchgang oder wird zugestopft. Eine Buchse dort würde mit OCS Mix kollidieren.
-- Ohne Display: `deckel(mit_display=False)`, gleiche Schnittstelle.
 
 ## Offen
 
 - Maße der neuen, größeren NEMAs (Alex gibt sie nach). Der Dummy in `qv2.py` ist noch 40 lang; Tiefe innen 160 lässt hinter dem QV etwa 40 Reserve.
 - Riegel, Formstücke (mit Kanälen), Zwischenboden, Aufsatz und Blenden aus dem Konzept druckfertig machen; die Schlauchgröße bleibt ein Parameter.
 - Gummifüße ≥ 4 mm, weil die Schraubenköpfe unten liegen.
-- Display nachmessen (Dicke, Lochdurchmesser, Lage der Buchsen) und 5-V-Wandler aussuchen, dann den Display-Deckel druckfertig machen.
+- Display nachmessen (Dicke, Lochdurchmesser, Lage der Buchsen, Masse), Reibscharniere, Winkeladapter, flexibles HDMI-Kabel und 5-V-Wandler kaufen (Handoff im Chat 30.11.), dann `SCH_*` anpassen und Rahmen + Klappe druckfertig machen.

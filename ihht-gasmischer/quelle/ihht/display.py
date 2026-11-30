@@ -13,8 +13,9 @@ STACK_T = 6.0                            # Annahme: Glas + LCD bis Platinen-Vord
 PCB_T = 1.6
 BAUTEIL_T = 7.0                          # Annahme: höchstes Bauteil hinten (HDMI-Buchse)
 TASTEN_RAND = 3.0                        # Tasten ragen links so weit über die Platine
-# Buchsen am rechten Rand: (Name, Mitte ab Platinen-Oberkante, Steckerbreite y, Steckerhöhe z, Stecker + Knick nach rechts x)
-BUCHSEN = [('HDMI', 17.0, 22.0, 12.0, 45.0),
-           ('Touch USB', 36.0, 11.0, 8.0, 32.0),
-           ('Power USB', 51.0, 11.0, 8.0, 32.0)]
+# Buchsen am rechten Rand: (Name, Mitte ab Platinen-Oberkante, Breite y, Höhe z, Länge nach rechts x). Mit 90°-Winkelsteckern,
+# die nach vorn zum Scharnier abgehen (Klappe, 30.11.2026); gerade Stecker + Knick bräuchten 45 / 32.
+BUCHSEN = [('HDMI', 17.0, 22.0, 12.0, 15.0),
+           ('Touch USB', 36.0, 11.0, 8.0, 12.0),
+           ('Power USB', 51.0, 11.0, 8.0, 12.0)]
 BUCHSE_TIEF = 3.25                       # Buchsenmitte unter der Platinen-Rückseite

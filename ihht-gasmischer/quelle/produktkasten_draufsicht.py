@@ -1,4 +1,4 @@
-"""Produktkasten: Draufsicht (Top Plane) mit Anschlüssen, Display frei verschiebbar (30.11.2026).
+"""Produktkasten: Draufsicht (Top Plane) mit Anschlüssen, Display-Klappe frei verschiebbar (30.11.2026).
 
 Umrisse aus denselben Teilen wie Onshape (teile/produktkasten.py), von oben projiziert. Das Display zeichnet die Seite
 selbst aus ihht/display.py, damit es sich ziehen lässt; sie prüft dabei Wand, Kragen, Dome, Säulen und die Stecker gegen
@@ -34,7 +34,7 @@ def silhouette(p):
 
 def ebene(p):
     g = p.gruppe
-    if g in ('wanne', 'deckel', 'display', 'aufsatz'):
+    if g in ('wanne', 'deckel', 'display', 'klappe', 'aufsatz'):
         return None
     if g in ('pi', 'pico', 'pkWandler5V', 'pkBuchse12V'):
         return 'elektronik'
@@ -69,6 +69,8 @@ daten = dict(
     dsp=dict(B_GLAS=DSP.B_GLAS, H_GLAS=DSP.H_GLAS, B_PCB=DSP.B_PCB, H_PCB=DSP.H_PCB, B_AKTIV=DSP.B_AKTIV, H_AKTIV=DSP.H_AKTIV,
              LOCH_X=DSP.LOCH_X, LOCH_Y=DSP.LOCH_Y, LASCHE_D=DSP.LASCHE_D, TASTEN=DSP.TASTEN_RAND, BUCHSEN=DSP.BUCHSEN,
              BUCHSE_TIEF=DSP.BUCHSE_TIEF, pv=pv, ph=ph, pb=pb, DX=PK.DX, DY=PK.DY),
+    klappe=dict(x0=PK.KL_X0 - PK.DX, x1=PK.KL_X1 - PK.DX, y1=PK.KL_Y1 - PK.DY, AXY=PK.AXY, RN=PK.RN, SPALT=PK.SPALT, MW=PK.MW,
+                SCH_X=PK.SCH_X, SCH_B=PK.SCH_B, SCH_D=PK.SCH_D, PAD_Y1=PK.AXY + PK.SCH_L + 1),
     teile=teile, anschluesse=anschluesse)
 tpl = open(os.path.join(HERE, 'produktkasten_draufsicht.tpl.html')).read()
 out = os.path.join(HERE, '..', 'ansicht', 'produktkasten_draufsicht.html')

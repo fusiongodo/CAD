@@ -9,10 +9,11 @@ button{margin:2px 2px 2px 0} button.on{background:#4a7bd0;color:#fff}
 </style></head><body>
 <div id="ui"><b>Produktkasten – Schlauchkonzept</b>
 <button data-var="6x12">Schlauch 6×12</button><button data-var="8x14">Schlauch 8×14</button>
+<div style="margin-top:4px"><button data-zu="zu">Display zu</button><button data-zu="auf">Display offen 90°</button></div>
 <div style="margin-top:4px"><button data-v="iso">Schräg</button><button data-v="front">Vorn</button><button data-v="back">Hinten</button><button data-v="top">Oben</button><button data-v="side">Seite</button></div>
 <b>Gruppen</b>
 <label><input type="checkbox" data-g="wanne" checked> Wanne (halb durchsichtig)</label>
-<label><input type="checkbox" data-g="deckel"> Display-Deckel + Display</label>
+<label><input type="checkbox" data-g="deckel" checked> Deckel-Rahmen + Display-Klappe</label>
 <label><input type="checkbox" data-g="aufsatz"> Elektronik-Aufsatz + Pi/Pico/5-V-Wandler</label>
 <label><input type="checkbox" data-g="oben" checked> Zwischenboden + OCS</label>
 <label><input type="checkbox" data-g="qv" checked> Quetschventile + Riegel</label>
@@ -24,13 +25,13 @@ const MODELS = /*MODELS*/[];
 const scene = new THREE.Scene();
 const cam = new THREE.PerspectiveCamera(35, innerWidth / innerHeight, 1, 5000); cam.up.set(0, 0, 1);
 const ren = new THREE.WebGLRenderer({antialias: true}); ren.setSize(innerWidth, innerHeight); ren.setPixelRatio(devicePixelRatio); document.body.appendChild(ren.domElement);
-const ctl = new THREE.OrbitControls(cam, ren.domElement); ctl.target.set(0, 0, 90);
+const ctl = new THREE.OrbitControls(cam, ren.domElement); ctl.target.set(0, 0, 130);
 scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 0.9));
 const dl = new THREE.DirectionalLight(0xffffff, 0.6); dl.position.set(-200, -400, 500); scene.add(dl);
 const items = []; const list = document.getElementById('list');
-let VAR = '6x12';
+let VAR = '6x12', ZU = 'auf';
 const GRUPPE = m => { const g = m.gruppe || '';
-  return g === 'wanne' ? 'wanne' : (g === 'deckel' || g === 'display') ? 'deckel'
+  return g === 'wanne' ? 'wanne' : (g === 'deckel' || g === 'klappe') ? 'deckel'
     : ['aufsatz', 'pi', 'pico', 'pkWandler5V', 'pkBuchse12V'].includes(g) ? 'aufsatz'
     : (g === 'zwischenboden' || g.startsWith('ocs') || g === 'tstueck') ? 'oben'
     : (g.startsWith('qv') || g.startsWith('riegel') || g.startsWith('pkKonsole')) ? 'qv' : null; };
@@ -49,7 +50,7 @@ for (const m of MODELS) {
 }
 function zeigen() {
   for (const it of items) {
-    const passt = !it.m.var || it.m.var === VAR;
+    const passt = (!it.m.var || it.m.var === VAR) && (!it.m.zustand || it.m.zustand === ZU);
     it.l.style.display = passt ? '' : 'none';
     it.mesh.visible = passt && it.an;
   }
@@ -61,7 +62,11 @@ document.querySelectorAll('input[data-g]').forEach(c => {
 document.querySelectorAll('button[data-var]').forEach(b => b.onclick = () => {
   VAR = b.dataset.var; document.querySelectorAll('button[data-var]').forEach(x => x.classList.toggle('on', x === b)); zeigen();
 });
-const views = {iso: [-330, -430, 380], front: [0, -650, 100], back: [0, 650, 100], top: [0, -1, 750], side: [-650, 0, 100]};
+document.querySelectorAll('button[data-zu]').forEach(b => b.onclick = () => {
+  ZU = b.dataset.zu; document.querySelectorAll('button[data-zu]').forEach(x => x.classList.toggle('on', x === b)); zeigen();
+});
+document.querySelectorAll('button[data-zu]').forEach(x => x.classList.toggle('on', x.dataset.zu === ZU));
+const views = {iso: [-360, -520, 420], front: [0, -750, 150], back: [0, 750, 150], top: [0, -1, 850], side: [-750, 0, 150]};
 function setView(v) { cam.position.set(...views[v]); ctl.update(); }
 document.querySelectorAll('button[data-v]').forEach(b => b.onclick = () => setView(b.dataset.v));
 setView('iso'); document.querySelectorAll('button[data-var]').forEach(x => x.classList.toggle('on', x.dataset.var === VAR)); zeigen();

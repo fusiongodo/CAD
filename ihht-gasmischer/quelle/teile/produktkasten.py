@@ -1,5 +1,5 @@
 # Produktkasten komplett (Konzept 30.11.2026) als Builder-Teile -> Onshape-Feature "Produktkasten" (produktkasten.fs).
-#   Wanne V1 (wie gedruckt), Elektronik-Aufsatz 47 hoch mit Deckel, QVs auf X ±60 auf je 2 Riegeln, 6 Konsolen,
+#   Wanne V1 (wie gedruckt), Elektronik-Aufsatz 67 hoch, Deckel-Rahmen mit Display-Klappe, QVs auf X ±60 auf je 2 Riegeln, 6 Konsolen,
 #   Zwischenboden, OCS hi / lo / Mix auf dem Zwischenboden, T-Stück, Pi und Pico im Aufsatz, Blenden, Formstücke, Schläuche.
 #   Schlauchabhängige Teile gibt es je Variante (Attribut var); im Onshape-Feature wählt der Parameter "Schlauch innen"
 #   (Standard = SCHLAUCH aus ihht/schlauch.py). Maße: ihht/kasten.py, Schlauch-Lage und Formstücke: ihht/schlauch.py.
@@ -14,7 +14,7 @@ from ihht.wand import WT as WAND_T, OCS_HI, OCS_LO, OCS_MIX, OH, TR_MOUNT, TR_PO
 
 RIEGEL_U, RIEGEL_O = 40.0, 84.0        # unterer Riegel bis Z 40, oberer ab Z 84 (bis Unterseite Zwischenboden)
 KONSOLEN = [('rechts', 5.0), ('rechts', 45.0), ('links', 5.0), ('links', 45.0), ('vorn', 5.0), ('hinten', 5.0)]
-ZE0, ZE_T, ZE_H = K.H, 3.0, 60.0       # Elektronik-Aufsatz: Unterkante = Wannenrand, Boden 3, 60 hoch (Display-Rückseite + Stecker über Pi)
+ZE0, ZE_T, ZE_H = K.H, 3.0, 67.0       # Elektronik-Aufsatz: Unterkante = Wannenrand, Boden 3, 67 hoch (Mulde der Display-Klappe über Pi)
 ZE1 = ZE0 + ZE_H
 ZS = K.ZT + 22.0                       # Tüllenebene oben (OCS liegen flach), Z 131
 T_H, YT = 5.0, 27.5                    # T-Stück: Nabe 10; Y: lo braucht ≥ 27,5 (Bogen + Tülle), Mix ≤ 28
@@ -128,50 +128,124 @@ def _kragen(p, z):
           *[Cz(x, y, z - K.DK_KRAGEN - 1, z, 2 * (K.POST_R + 0.6)) for x, y in K.POST])
 
 
-DOM = [(sx * 60.0, sy * (K.IY - 4.5)) for sx in (-1, 1) for sy in (-1, 1)]   # Deckel-Dome im Aufsatz (Schnittstelle Deckel)
+DOM = [(sx * 106.0, sy * 71.0) for sx in (-1, 1) for sy in (-1, 1)]     # Rahmen-Dome im Aufsatz, außerhalb der Mulde
 DOM_D, DOM_T = 9.0, 16.0
-DX, DY = -32.0, 0.0                    # Display-Mitte (Lochbild): links bleibt Platz für die Tasten, rechts für die Stecker
+DX, DY = -10.6, 9.1                    # Bildmitte: Ränder links : rechts = 1 : φ, vorn : hinten = φ : 1 (Draufsicht-Skizze)
 BUCHSE12 = (102.0, ZE0 + 22.0)         # 12-V-Einbaubuchse Ø 12 in der Aufsatz-Rückwand (x, z)
 WANDLER = (35.0, 90.0, 38.0, 73.0, 22.0)   # Platzhalter 5-V-Wandler 2 x USB: x0, x1, y0, y1, Höhe (Annahme)
 
+# ======================= Display-Klappe (30.11.2026) =======================
+# Klappe mit Display, vorn an 2 Reibscharnieren (Konstantmoment, gekauft), klappt bis 90° hoch, Bild zum Nutzer.
+# Hält in jeder Lage durch das Scharniermoment, keine Raste. Zu: bündig im Rahmen, Display auch zu bedienbar.
+# Rahmen (Tauschteil) mit Mulde: schützt die Elektronik, wenn die Klappe offen ist. Scharnier-Maße sind Platzhalter
+# (SCH_*), nach dem Kauf anpassen. Moment: produktkasten.md, "Display-Klappe".
+KL_T = 3.0                              # Klappe dick, Oberseite bündig mit dem Rahmen
+KL_O = ZE1 + K.DK_T                     # Oberseite Rahmen und Klappe
+KL_U = KL_O - KL_T                      # Unterseite Klappe = Glas-Oberkante
+SCH_D, SCH_B, SCH_L, SCH_S = 10.0, 30.0, 15.0, 2.0     # Scharnier: Rolle Ø, Länge, Lappen ab Achse, Lappen dick (Platzhalter)
+SCH_X = (-50.0, 50.0)                   # Scharniere relativ zur Bildmitte (zwischen den Display-Laschen)
+PAD = 4.0                               # Aufdopplung unter der Klappe für den Lappen (M3-Einschmelzmuttern)
+AXY = -70.5                             # Drehachse Y (vorn)
+AXZ = KL_U - PAD - SCH_S / 2            # Drehachse Z, Lappen mittig zur Achse
+RN = KL_O - AXZ                         # Nasenradius der Klappe um die Achse (8)
+KL_X0, KL_X1 = DX - 86.6, DX + 97.0     # Klappe links / rechts (rechts deckt die Winkelstecker)
+KL_Y1 = DY + 62.5                       # Klappe hinten (hinter den Laschen)
+SPALT, MW = 0.6, 2.0                    # Spalt Klappe / Rahmen, Muldenwand
+M_Y0 = -(K.IY - 0.4)                    # Mulde vorn bis an die Aufsatzwand
+
 
 def _display_z():
-    """Glas-Oberkante = Deckel-Unterseite; Platine vorn / hinten, Bauteile hinten."""
-    pv = ZE1 - DSP.STACK_T
+    """Glas-Oberkante = Klappen-Unterseite; Platine vorn / hinten, Bauteile hinten."""
+    pv = KL_U - DSP.STACK_T
     return pv, pv - DSP.PCB_T, pv - DSP.PCB_T - DSP.BAUTEIL_T
 
 
-def deckel(mit_display=True):
-    """Tauschteil oben. Hält nur an den 4 Domen des Aufsatzes (M3 x 10). Mit Display: Fenster über der sichtbaren
-    Fläche, Glasführung, 4 Dome für die Display-Laschen (M2,5 selbstschneidend). Druck: Oberseite aufs Bett."""
-    p = Part('pkDeckelDisplay' if mit_display else 'pkDeckel',
-             'Display-Deckel (Tauschteil, Waveshare 7HP-CAPQLED)' if mit_display else 'Deckel blind (Tauschteil)', K.BEIGE)
-    p.add(xy(rr(K.AX, K.AY, K.R_AUSSEN), ZE1, ZE1 + K.DK_T))
-    lu = K.DK_LUFT                                                              # Zentrierkragen innen an der Aufsatzwand
-    p.add(xy(rr(K.IX - lu, K.IY - lu, K.R_AUSSEN - K.T - lu), ZE1 - K.DK_KRAGEN, ZE1 + 0.01))
+def _mulde_z():
+    _, ph, _ = _display_z()
+    unten = ph - DSP.BUCHSE_TIEF - max(b[3] for b in DSP.BUCHSEN) / 2
+    return unten - 1.5 - 2.0, unten - 1.5          # Boden 2 dick, 1,5 Luft unter den Steckern
+
+
+AUF = ((1, 0, 0), (0, 0, -1), (0, 1, 0))       # 90° um X: hinten -> oben, Bild zum Nutzer
+AUF_T = (0.0, AXY + AXZ, AXZ - AXY)            # Drehung um die Scharnierachse
+
+
+def _auf(p, zustand):
+    if zustand == 'zu':
+        p.zustand = 'zu'
+        return p
+    q = drehen(p, AUF, AUF_T, p.name + 'Auf', p.label + ' (offen 90°)')
+    q.zustand = 'auf'
+    return q
+
+
+def rahmen():
+    """Tauschteil oben: Platte mit Öffnung für die Klappe, Mulde (Boden + 3 Wände), Blöcke für die festen
+    Scharnierlappen, Griffmulde hinten. Hält an den 4 Domen des Aufsatzes (M3 x 10). Druck: Oberseite aufs Bett."""
+    p = Part('pkRahmen', 'Deckel-Rahmen mit Mulde (Tauschteil, Display-Klappe)', K.BEIGE)
+    b0, b1 = _mulde_z()
+    lu = K.DK_LUFT
+    x0, x1, y1 = KL_X0 - SPALT, KL_X1 + SPALT, KL_Y1 + SPALT                  # Mulde innen
+    p.add(xy(rr(K.AX, K.AY, K.R_AUSSEN), ZE1, KL_O),
+          xy(rr(K.IX - lu, K.IY - lu, K.R_AUSSEN - K.T - lu), ZE1 - K.DK_KRAGEN, ZE1 + 0.01),
+          B(x0 - MW, x1 + MW, M_Y0, y1 + MW, b0, b1),                                      # Boden
+          B(x0 - MW, x0, M_Y0, y1 + MW, b0, ZE1 + 0.01), B(x1, x1 + MW, M_Y0, y1 + MW, b0, ZE1 + 0.01),
+          B(x0 - MW, x1 + MW, y1, y1 + MW, b0, ZE1 + 0.01),
+          *[B(DX + o - SCH_B / 2 - 1, DX + o + SCH_B / 2 + 1, M_Y0, AXY - SCH_S / 2, AXZ - SCH_L - 2, AXZ - RN - 0.5) for o in SCH_X],   # unter dem Schwenkkreis der Nase
+          *[B(DX + o - 12, DX + o + 12, KL_Y1 - 4, y1 + 0.01, KL_U - 3, KL_U) for o in (-20.0, 20.0)])   # Auflage hinten
     p.cut(xy(rr(K.IX - lu - K.DK_KRAGEN_T, K.IY - lu - K.DK_KRAGEN_T, 1.0), ZE1 - K.DK_KRAGEN - 1, ZE1),
-          *[Cz(x, y, ZE1 - K.DK_KRAGEN - 1, ZE1, 2 * (K.POST_R + 0.6)) for x, y in K.POST],
-          *[Cz(x, y, ZE1 - K.DK_KRAGEN - 1, ZE1, DOM_D + 1.2) for x, y in DOM])
-    if mit_display:
-        pv, _, _ = _display_z()
-        g, w, hz = 0.4, 1.2, DSP.STACK_T - 1.5
-        bx, by = DSP.B_GLAS / 2 + g, DSP.H_GLAS / 2 + g
-        p.add(B(DX - bx + 12, DX + bx - 12, DY + by, DY + by + w, ZE1 - hz, ZE1 + 0.01),          # Glasführung, Ecken offen
-              B(DX - bx + 12, DX + bx - 12, DY - by - w, DY - by, ZE1 - hz, ZE1 + 0.01),
-              B(DX - bx - w, DX - bx, DY - by + 12, DY + by - 12, ZE1 - hz, ZE1 + 0.01),
-              B(DX + bx, DX + bx + w, DY - by + 12, DY + by - 12, ZE1 - hz, ZE1 + 0.01),
-              *[Cz(DX + sx * DSP.LOCH_X / 2, DY + sy * DSP.LOCH_Y / 2, pv, ZE1 + 0.01, DSP.LASCHE_D) for sx in (-1, 1) for sy in (-1, 1)])
-        p.cut(xy(rr(DSP.B_AKTIV / 2 + 1.0, DSP.H_AKTIV / 2 + 1.0, 1.0, DX, DY), ZE1 - 1, ZE1 + K.DK_T + 1),
-              *[Cz(DX + sx * DSP.LOCH_X / 2, DY + sy * DSP.LOCH_Y / 2, pv - 1, ZE1 + K.DK_T - 0.8, 2.2) for sx in (-1, 1) for sy in (-1, 1)])
-    p.cut(*[Cz(x, y, ZE1 - 1, ZE1 + K.DK_T + 1, K.M3) for x, y in DOM])
+          *[Cz(x, y, ZE1 - K.DK_KRAGEN - 1, ZE1, 2 * (K.POST_R + 0.6)) for x, y in K.POST])
+    p.cut(xy(rr((x1 - x0) / 2, (y1 - (AXY - RN - 0.8)) / 2, 3.0, (x0 + x1) / 2, (y1 + AXY - RN - 0.8) / 2), ZE1 - 0.5, KL_O + 1),
+          B(x0, x1, -K.AY + 1.0, AXY, ZE1 - K.DK_KRAGEN - 1, ZE1 + 0.01),                   # Kragen vorn weg (Schwenkbereich)
+          B(DX - 20, DX + 20, y1 - 1, y1 + 9, KL_O - 1.5, KL_O + 1),                         # Griffmulde
+          B(DX + 70, x1 - 1, M_Y0 + 1, AXY + 14, b0 - 1, b1 + 1),                            # Kabeldurchlass rechts vorn
+          *[B(DX + o - SCH_B / 2 - 0.5, DX + o + SCH_B / 2 + 0.5, AXY - SCH_S / 2 - 0.3, AXY + SCH_S / 2 + 0.3, b0 - 1, b1 + 1) for o in SCH_X],   # Schlitz fester Lappen
+          *[Cz(x, y, ZE1 - 1, KL_O + 1, K.M3) for x, y in DOM],
+          *[Cy(DX + o + dx, M_Y0 - 1, AXY, AXZ - SCH_L / 2 - 2, 2.6) for o in SCH_X for dx in (-8, 8)])
     return p
 
 
+def klappe():
+    """Klappe (Druckteil): Platte mit Fenster, Nase R 8 um die Achse, Glasführung, Laschen-Dome M2,5, Aufdopplungen
+    für die Scharnierlappen. Druck: Oberseite aufs Bett."""
+    pv, _, _ = _display_z()
+    p = Part('pkKlappe', 'Display-Klappe (Druckteil, Waveshare 7HP-CAPQLED)', (0.93, 0.90, 0.84))
+    p.add(xy(rr((KL_X1 - KL_X0) / 2, (KL_Y1 - AXY) / 2, 3.0, (KL_X0 + KL_X1) / 2, (KL_Y1 + AXY) / 2), KL_U, KL_O),
+          C((KL_X0 + 3, AXY, AXZ), (KL_X1 - 3, AXY, AXZ), 2 * RN))
+    p.cut(B(KL_X0 - 1, KL_X1 + 1, AXY - RN - 1, AXY + RN + 1, AXZ - RN - 1, KL_U))            # Nase nur oben (Rolle darunter)
+    g, w, hz = 0.4, 1.2, DSP.STACK_T - 1.5
+    bx, by = DSP.B_GLAS / 2 + g, DSP.H_GLAS / 2 + g
+    p.add(B(DX - bx + 12, DX + bx - 12, DY + by, DY + by + w, KL_U - hz, KL_U + 0.01),
+          B(DX - bx + 12, DX + bx - 12, DY - by - w, DY - by, KL_U - hz, KL_U + 0.01),
+          B(DX - bx - w, DX - bx, DY - by + 12, DY + by - 12, KL_U - hz, KL_U + 0.01),
+          B(DX + bx, DX + bx + w, DY - by + 12, DY + by - 12, KL_U - hz, KL_U + 0.01),
+          *[Cz(DX + sx * DSP.LOCH_X / 2, DY + sy * DSP.LOCH_Y / 2, pv, KL_U + 0.01, DSP.LASCHE_D) for sx in (-1, 1) for sy in (-1, 1)],
+          *[B(DX + o - SCH_B / 2, DX + o + SCH_B / 2, AXY + SCH_D / 2 + 0.5, AXY + SCH_L + 1, AXZ + SCH_S / 2, KL_U + 0.01) for o in SCH_X])
+    p.cut(xy(rr(DSP.B_AKTIV / 2 + 1.0, DSP.H_AKTIV / 2 + 1.0, 1.0, DX, DY), KL_U - 1, KL_O + 1),
+          *[Cz(DX + sx * DSP.LOCH_X / 2, DY + sy * DSP.LOCH_Y / 2, pv - 1, KL_O - 0.8, 2.2) for sx in (-1, 1) for sy in (-1, 1)],
+          *[Cz(DX + o + dx, AXY + SCH_L / 2 + 4, AXZ, KL_U - 0.6, 4.0) for o in SCH_X for dx in (-8, 8)])
+    return p
+
+
+def scharniere():
+    """Platzhalter Reibscharnier: Rolle + fester Lappen (senkrecht am Rahmenblock) + beweglicher Lappen (unter der
+    Klappe). Zu: Lappen im Winkel 90°, offen: gestreckt 180°."""
+    out = []
+    for i, o in enumerate(SCH_X):
+        x0, x1 = DX + o - SCH_B / 2, DX + o + SCH_B / 2
+        p = Part('pkScharnier%d' % (i + 1), 'Reibscharnier %d (Platzhalter, Konstantmoment, gekauft)' % (i + 1), (0.55, 0.57, 0.6), printed=False)
+        p.add(C((x0, AXY, AXZ), (x1, AXY, AXZ), SCH_D),
+              B(x0, x1, AXY - SCH_S / 2, AXY + SCH_S / 2, AXZ - SCH_L, AXZ),
+              B(x0, x1, AXY, AXY + SCH_L, AXZ - SCH_S / 2, AXZ + SCH_S / 2))
+        out.append(p)
+    return out
+
+
 def display_teile():
-    """Display als Platzhalter (nicht gedruckt) + Steckerzonen rechts (Stecker samt Knick, damit nichts im Weg steht)."""
+    """Display als Platzhalter (nicht gedruckt) + Steckerzonen rechts (90°-Winkelstecker Richtung Scharnier)."""
     pv, ph, pb = _display_z()
     d = Part('pkDisplay', 'Waveshare 7HP-CAPQLED (Dummy, Dicke angenommen)', (0.12, 0.12, 0.14), printed=False)
-    d.add(B(DX - DSP.B_GLAS / 2, DX + DSP.B_GLAS / 2, DY - DSP.H_GLAS / 2, DY + DSP.H_GLAS / 2, pv, ZE1),
+    d.add(B(DX - DSP.B_GLAS / 2, DX + DSP.B_GLAS / 2, DY - DSP.H_GLAS / 2, DY + DSP.H_GLAS / 2, pv, KL_U),
           B(DX - DSP.B_PCB / 2, DX + DSP.B_PCB / 2, DY - DSP.H_PCB / 2, DY + DSP.H_PCB / 2, ph, pv + 0.01),
           B(DX - DSP.B_PCB / 2 + 6, DX + DSP.B_PCB / 2 - 4, DY - DSP.H_PCB / 2 + 4, DY + DSP.H_PCB / 2 - 4, pb, ph + 0.01),
           B(DX - DSP.B_PCB / 2 - DSP.TASTEN_RAND, DX - DSP.B_PCB / 2 + 0.01, DY - 30, DY + 30, ph - 4, ph + 0.01))   # Tasten links
@@ -181,12 +255,16 @@ def display_teile():
             d.add(Cz(x, y, ph, pv, DSP.LASCHE_D), B(x - DSP.LASCHE_D / 2, x + DSP.LASCHE_D / 2, min(y, DY + sy * (DSP.H_PCB / 2 - 1)),
                                                      max(y, DY + sy * (DSP.H_PCB / 2 - 1)), ph, pv))
     d.cut(*[Cz(DX + sx * DSP.LOCH_X / 2, DY + sy * DSP.LOCH_Y / 2, ph - 1, pv + 1, DSP.LOCH_D) for sx in (-1, 1) for sy in (-1, 1)])
-    st = Part('pkDisplayStecker', 'Display-Stecker HDMI / Touch-USB / Power-USB (Platz für Stecker + Knick)', (0.3, 0.3, 0.3), printed=False)
+    st = Part('pkDisplayStecker', 'Display-Stecker HDMI / Touch-USB / Power-USB, 90° gewinkelt nach vorn', (0.3, 0.3, 0.3), printed=False)
     x0 = DX + DSP.B_PCB / 2 - 2.0
     for name, ab, by_, hz_, lx in DSP.BUCHSEN:
         y, z = DY + DSP.H_PCB / 2 - ab, ph - DSP.BUCHSE_TIEF
         st.add(B(x0, x0 + lx, y - by_ / 2, y + by_ / 2, z - hz_ / 2, z + hz_ / 2))
     return [d, st]
+
+
+def klappe_teile(zustand):
+    return [_auf(q, zustand) for q in [klappe()] + scharniere() + display_teile()]
 
 
 def wandler_und_buchse():
@@ -212,7 +290,7 @@ def aufsatz():
     """Elektronik-Etage, wird jetzt gedruckt und bleibt: unten Zentrierkragen in der Wannenfase, 4 x M3 x 25 von oben durch
     die angesenkten Ecksäulen in die Wannensäulen; oben 4 Dome für den Deckel (Tauschteil). Boden mit Raster 10 für
     Pi, Pico, 5-V-Wandler, Kabelschlitz zur Wanne. 12-V-Buchse in der Rückwand."""
-    p = Part('pkAufsatz', 'Elektronik-Aufsatz 60 hoch (neu, Deckel tauschbar)', AUFSATZ_F)
+    p = Part('pkAufsatz', 'Elektronik-Aufsatz 67 hoch (neu, Deckel-Rahmen tauschbar)', AUFSATZ_F)
     p.add(xy(rr(K.AX, K.AY, K.R_AUSSEN), ZE0, ZE1))
     p.cut(xy(rr(K.IX, K.IY, K.R_AUSSEN - K.T), ZE0 + ZE_T, ZE1 + 1))
     _kragen(p, ZE0)
@@ -490,8 +568,8 @@ def _gruppe(p, g):
 
 def teile():
     """Alle Teile; schlauchabhängige zuerst für die Standardvariante (= erster Enum-Wert in Onshape)."""
-    t = [_gruppe(wanne(), 'wanne'), _gruppe(aufsatz(), 'aufsatz'), _gruppe(deckel(), 'deckel')]
-    t += [_gruppe(q, 'display') for q in display_teile()]
+    t = [_gruppe(wanne(), 'wanne'), _gruppe(aufsatz(), 'aufsatz'), _gruppe(rahmen(), 'deckel')]
+    t += [_gruppe(q, 'klappe') for z in ZUSTAENDE for q in klappe_teile(z)]
     t += [_gruppe(q, q.name) for q in wandler_und_buchse()]
     for s, n in ((-1, 'L'), (1, 'R')):
         for q in qv2.teile('qv%s_' % n, s * S.QX, S.QZ, printed=False):
@@ -527,5 +605,9 @@ def teile():
 VARIANTEN_REIHE = [S.SCHLAUCH] + [w for w in S.VARIANTEN if w != S.SCHLAUCH]
 
 
+ZUSTAENDE = ('zu', 'auf')
+KLAPPE_ONSHAPE = 'auf'                 # Onshape zeigt die Klappe offen (90°), die Ansicht beide
+
+
 def bauen():
-    return teile()
+    return [p for p in teile() if getattr(p, 'zustand', None) in (None, KLAPPE_ONSHAPE)]
