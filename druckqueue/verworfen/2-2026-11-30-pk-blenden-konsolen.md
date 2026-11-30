@@ -15,7 +15,7 @@ einstellungen:
   gramm:
 drucker:
 gedruckt_am:
-ergebnis:
+ergebnis: verworfen: zusammengelegt mit Deckel auf eine Platte (pk-deckel-blenden-konsolen)
 ---
 
 Blenden für die 5 Wandfenster (O2, 2 × CPAP 22, 2 × 8/14) und die 6 Konsolen für den Zwischenboden. Zusammen mit dem Deckel für die 300-g-Restspule; hängt nicht an NEMA-Maßen oder Schlauchführung.
