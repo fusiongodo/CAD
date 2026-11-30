@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="504" height="694" font-family="system-ui,sans-serif">
+<rect width="100%" height="100%" fill="#f4f3ef"/>
+<rect x="219.2" y="357.2" width="240.0" height="40.0" fill="rgb(191,217,242)" fill-opacity="0.30" stroke="#222" stroke-width="1"/>
+<rect x="189.2" y="115.2" width="30.0" height="524.0" fill="rgb(191,217,242)" fill-opacity="0.30" stroke="#222" stroke-width="1"/>
+<rect x="44.8" y="357.2" width="144.4" height="38.0" fill="rgb(191,217,242)" fill-opacity="0.30" stroke="#222" stroke-width="1"/>
+<rect x="219.2" y="397.2" width="240.0" height="242.0" fill="rgb(237,153,64)" fill-opacity="1.00" stroke="#222" stroke-width="1"/>
+<text x="339.2" y="578.2" font-size="13" text-anchor="middle">QV hi</text>
+<rect x="219.2" y="115.2" width="240.0" height="242.0" fill="rgb(237,153,64)" fill-opacity="1.00" stroke="#222" stroke-width="1"/>
+<text x="339.2" y="296.2" font-size="13" text-anchor="middle">QV lo</text>
+<rect x="120.8" y="395.2" width="64.0" height="244.0" fill="rgb(115,173,235)" fill-opacity="1.00" stroke="#222" stroke-width="1"/>
+<rect x="48.8" y="399.2" width="60.0" height="160.0" fill="rgb(115,173,235)" fill-opacity="1.00" stroke="#222" stroke-width="1"/>
+<rect x="48.8" y="397.2" width="68.0" height="242.0" fill="rgb(115,173,235)" fill-opacity="1.00" stroke="#222" stroke-width="1"/>
+<rect x="124.8" y="569.2" width="50.0" height="70.0" fill="rgb(115,173,235)" fill-opacity="1.00" stroke="#222" stroke-width="1"/>
+<rect x="46.8" y="179.2" width="140.0" height="170.0" fill="rgb(89,158,115)" fill-opacity="1.00" stroke="#222" stroke-width="1"/>
+<rect x="52.8" y="169.2" width="128.0" height="180.0" fill="rgb(89,158,115)" fill-opacity="1.00" stroke="#222" stroke-width="1"/>
+<rect x="46.8" y="133.2" width="78.0" height="216.0" fill="rgb(51,102,64)" fill-opacity="1.00" stroke="#222" stroke-width="1"/>
+<rect x="136.8" y="297.2" width="28.0" height="42.0" fill="rgb(51,102,64)" fill-opacity="1.00" stroke="#222" stroke-width="1"/>
+<rect x="384.8" y="45.2" width="36.0" height="60.0" fill="rgb(51,102,64)" fill-opacity="1.00" stroke="#222" stroke-width="1"/>
+<rect x="82.8" y="569.2" width="32.0" height="70.0" fill="rgb(64,140,89)" fill-opacity="1.00" stroke="#222" stroke-width="1"/>
+<rect x="46.8" y="45.2" width="100.0" height="70.0" fill="rgb(64,140,89)" fill-opacity="1.00" stroke="#222" stroke-width="1"/>
+<rect x="150.8" y="45.2" width="100.0" height="70.0" fill="rgb(64,140,89)" fill-opacity="1.00" stroke="#222" stroke-width="1"/>
+<rect x="254.8" y="45.2" width="100.0" height="70.0" fill="rgb(64,140,89)" fill-opacity="1.00" stroke="#222" stroke-width="1"/>
+<rect x="358.8" y="45.2" width="100.0" height="70.0" fill="rgb(64,140,89)" fill-opacity="1.00" stroke="#222" stroke-width="1"/>
+<rect x="48.8" y="644.0" width="100.0" height="6.0" fill="rgb(64,140,89)" fill-opacity="1.00" stroke="#222" stroke-width="1"/>
+<rect x="46.8" y="34.0" width="100.0" height="6.0" fill="rgb(64,140,89)" fill-opacity="1.00" stroke="#222" stroke-width="1"/>
+<rect x="150.8" y="34.0" width="100.0" height="6.0" fill="rgb(64,140,89)" fill-opacity="1.00" stroke="#222" stroke-width="1"/>
+<rect x="254.8" y="34.0" width="100.0" height="6.0" fill="rgb(64,140,89)" fill-opacity="1.00" stroke="#222" stroke-width="1"/>
+<rect x="358.8" y="34.0" width="100.0" height="6.0" fill="rgb(64,140,89)" fill-opacity="1.00" stroke="#222" stroke-width="1"/>
+<rect x="388.8" y="34.0" width="28.0" height="6.0" fill="rgb(64,140,89)" fill-opacity="1.00" stroke="#222" stroke-width="1"/>
+<rect x="48.8" y="255.2" width="280.0" height="380.0" fill="rgb(38,38,46)" fill-opacity="0.85" stroke="#222" stroke-width="1"/>
+<text x="188.8" y="445.2" fill="#fff" font-size="16" font-weight="600" text-anchor="middle">DISPLAY 140 × 190</text>
+<rect x="40" y="40" width="424.0" height="604.0" fill="none" stroke="#000" stroke-width="2.5"/>
+<text x="252.0" y="672" font-size="15" font-weight="700" text-anchor="middle">VORN (212)  –  CPAP links unten</text>
+<text x="252.0" y="26" font-size="15" font-weight="700" text-anchor="middle">HINTEN: Ablässe, Eingänge, 12 V</text>
+<text x="18" y="342.0" font-size="15" font-weight="700" text-anchor="middle" transform="rotate(-90 18 342.0)">lange Seite 302</text>
+</svg>
