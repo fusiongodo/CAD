@@ -54,6 +54,7 @@ MITTE_Z = dict(vorn=104.0, hinten=122.0)   # vorn in einen Klotz unter der Mulde
 POST_R, POST_IN = 6.5, 4.0
 POST = [(sx * (IX - POST_IN), YM + sy * (IY - POST_IN)) for sx in (-1, 1) for sy in (-1, 1)]
 NAHT_B = 9.0                               # Lasche der linken Wannenhälfte über X 0 .. 9 (Boden, Front, Rückwand)
+NAHT_LUFT = 0.3                                       # Luft rechts um die Laschen der linken Hälfte
 NAHT_RIPPEN = True                         # 02.12. Versuch: Rippenpaar an Front- und Rückwand über der Naht (False = Stand 71900d5)
 RIPPE_T, RIPPE_R = 8.0, 4.0                # Rippentiefe ab Lasche, Dicke der rechten Rippe (X 9..13)
 RIPPE_Z = dict(vorn=100.0, hinten=52.0)    # hinten nur bis zur Ablass-Blende
@@ -355,8 +356,15 @@ def wanne_haelften():
     L.add(*[Cz(xn, y, TB + T - 0.01, TB + DOM_H + 2.8, DOM_D + 2.0) for y in NAHT_SCHRAUBEN['boden']])
     L.cut(*[Cz(xn, y, TB - 1, TB + DOM_H + 0.2, DOM_D + DOM_TASCHE) for y in NAHT_SCHRAUBEN['boden']],
           *[Cz(xn, y, TB - 1, TB + DOM_H + 4, K.M3) for y in NAHT_SCHRAUBEN['boden']])
+    # Die Laschen links liegen 0,5 tiefer bzw. weiter außen als die Innenflächen rechts (Boden Z 1,9, Wände 0,5 in die
+    # Wand). Links ist so gedruckt (01.12.), darum rechts Aussparungen mit NAHT_LUFT; die Bodendome bleiben stehen.
+    lu, xa = NAHT_LUFT, NAHT_B + NAHT_LUFT
+    R_.cut(B(-1.0, xa, Y_VI - 0.5 - lu, Y_HI + 0.5 + lu, TB - 0.5 - lu, TB + 0.01),
+           B(-1.0, xa, Y_VI - 0.5 - lu, Y_VI + 0.01, TB - 0.01, 100.0 + lu),
+           B(-1.0, xa, Y_HI - 0.01, Y_HI + 0.5 + lu, TB - 0.01, 52.0 + lu))
+    R_.add(*[Cz(xn, y, TB - 1.0, TB + 0.02, DOM_D) for y in NAHT_SCHRAUBEN['boden']])
     R_.cut(*[Cz(xn, y, TB + DOM_H - INS_T, TB + DOM_H + 1, INS_D) for y in NAHT_SCHRAUBEN['boden']])
-    naht = [wand_y('vorn', xn, z, K.M3, lasche=T) for z in NAHT_SCHRAUBEN['vorn']]
+    naht =[wand_y('vorn', xn, z, K.M3, lasche=T) for z in NAHT_SCHRAUBEN['vorn']]
     naht += [wand_y('hinten', xn, z, K.M3, lasche=T) for z in NAHT_SCHRAUBEN['hinten']]
     naht += _blende_fenster('hinten', 0.0, ABL_Z, T)
     for q in (L, R_):

@@ -63,6 +63,8 @@ Ohne das wissen wir in 2 Wochen nicht mehr, was gedruckt wurde, und drucken alle
 
 | Datum | Datei | Teile / Variante | gedruckt | eingebaut | Ergebnis |
 |---|---|---|---|---|---|
+| 30.11./01.12. nachts | `druck/produktkasten_v2_wanne_links.3mf` | Wanne links V2, weiß | ja | – | Alex: wunderschön. Bambu Studio hat trotz `enable_support = 0` in der Datei Baumstützen gedruckt (eigenes Prozessprofil). Dichte Stützen unter der Bodenlasche (1,9 hoch, 9 breit) kaum zu entfernen, mit der Zange ein Loch ins Teil gerissen. Lasche lag 0,5 zu tief → rechte Hälfte angepasst |
+| 01.12. | `druck/produktkasten_v2_wanne_rechts.3mf` | Wanne rechts V2 mit Aussparungen für die Laschen der linken Hälfte (0,3 Luft), weiß | übergeben, noch nicht gedruckt (6 h 54, 401 g) | – | – |
 | 25.11. abends | ihht-pi `welle_zapfen_6200_e3_5.3mf` | Welle mit Zapfen e 3,5 + Distanzring (V9), 1 Stück | ja | noch nicht (Alex fragte nach dem Ring) | – |
 | 28.11. | `druck/cpap_cpap_adapter.3mf` | Adapter CPAP-Schlauch auf CPAP-Schlauch, gerade, 1 Stück | übergeben, noch nicht gedruckt (20 min, 5 g) | – | Alex: eilig, ein Stück |
 | 28.11. | `druck/cpap_o2_adapter.3mf` | Adapter CPAP-Schlauch (22 mm) auf dünne Tülle Ø 7, gerade 1:1, 1 Stück | übergeben, noch nicht gedruckt (19 min, 3,5 g) | – | Alex: CPAP-Schlauch an den Ausgang des Mischers anschließen. Wie die Splitter, aber ohne Verzweigung |
