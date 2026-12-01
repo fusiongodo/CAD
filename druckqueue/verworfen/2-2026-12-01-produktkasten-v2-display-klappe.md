@@ -15,7 +15,7 @@ einstellungen:
   gramm:
 drucker:
 gedruckt_am:
-ergebnis:
+ergebnis: verworfen: ersetzt: Klappe + 2 Getriebeplatten
 ---
 
 
