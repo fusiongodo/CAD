@@ -15,7 +15,7 @@ einstellungen:
   gramm: 540
 drucker:
 gedruckt_am:
-ergebnis:
+ergebnis: verworfen: ersetzt durch Produktkasten V2 (Wanne L/R gedruckt 01.12.)
 ---
 
 Außenwanne Produktkasten V1, 246 × 165 × 155. Für die Nacht.
