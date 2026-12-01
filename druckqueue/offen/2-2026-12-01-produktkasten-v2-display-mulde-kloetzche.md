@@ -1,0 +1,21 @@
+---
+titel: Produktkasten V2 Display-Mulde + Klötzchen
+projekt: ihht-gasmischer
+prio: 2
+angelegt: 2026-12-01
+datei: druckqueue/dateien/2-2026-12-01-produktkasten-v2-display-mulde-kloetzche/produktkasten_v2_mulde.3mf
+quelle: fusiongodo/CAD ihht-gasmischer/druck/produktkasten_v2_mulde.3mf @ 5746ddb
+einstellungen:
+  schicht:
+  waende:
+  infill:
+  stuetzen:
+  material:
+  dauer:
+  gramm:
+drucker:
+gedruckt_am:
+ergebnis:
+---
+
+
