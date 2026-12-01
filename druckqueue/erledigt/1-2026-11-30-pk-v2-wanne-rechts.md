@@ -14,8 +14,8 @@ einstellungen:
   dauer: 6 h 53
   gramm: 404
 drucker:
-gedruckt_am:
-ergebnis:
+gedruckt_am: 2026-12-01
+ergebnis: gedruckt (Alex 01.12.)
 ---
 
 Wannenhälfte rechts des Produktkastens V2 (Wand 3,0, 14 Wandrippen, Boden geschlossen mit Domen für Einschmelzmuttern M3 x 4). Boden aufs Bett, Brim 5.
