@@ -15,7 +15,7 @@ einstellungen:
   gramm:
 drucker:
 gedruckt_am:
-ergebnis:
+ergebnis: verworfen: zusammengelegt auf Platte produktkasten_v2_tag.3mf (Alex: weniger Platten)
 ---
 
 Zwischen neuem Motor und Getriebeplatte (Schaftspitze sonst nur 0,4 Luft). Evtl. schon mit qv_neue_motoren.3mf gedruckt: vorher prüfen.
