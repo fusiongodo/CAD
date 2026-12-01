@@ -445,7 +445,7 @@ function q2_q2Getriebeplatte(context is Context, id is Id, prog is box)
 {
     prog[] = "Körper Stufe 0";
     const A0 = id + "q2Getriebeplatte_a0";
-    fCuboid(context, A0 + "s0", { "corner1" : vector(-45, 24, -48.5) * millimeter, "corner2" : vector(45, 28, 20) * millimeter });
+    fCuboid(context, A0 + "s0", { "corner1" : vector(-45, 24, -48.5) * millimeter, "corner2" : vector(45, 30, 20) * millimeter });
     fCylinder(context, A0 + "s1", { "bottomCenter" : vector(0, 24.01, 0) * millimeter, "topCenter" : vector(0, 21, 0) * millimeter, "radius" : 11 * millimeter });
     fCylinder(context, A0 + "s2", { "bottomCenter" : vector(-40, 24.01, -15) * millimeter, "topCenter" : vector(-40, 0, -15) * millimeter, "radius" : 4.5 * millimeter });
     fCylinder(context, A0 + "s3", { "bottomCenter" : vector(-40, 24.01, 15) * millimeter, "topCenter" : vector(-40, 0, 15) * millimeter, "radius" : 4.5 * millimeter });
@@ -455,15 +455,15 @@ function q2_q2Getriebeplatte(context is Context, id is Id, prog is box)
     unionAll(context, id + "q2Getriebeplatte_u0", qUnion([qCreatedBy(A0, EntityType.BODY)]));
     prog[] = "Schnittkörper Stufe 1";
     const C1 = id + "q2Getriebeplatte_c1";
-    fCylinder(context, C1 + "o0", { "bottomCenter" : vector(0, 29, 0) * millimeter, "topCenter" : vector(0, 20, 0) * millimeter, "radius" : 7.25 * millimeter });
-    fCylinder(context, C1 + "o1", { "bottomCenter" : vector(0, 29, -26) * millimeter, "topCenter" : vector(0, 23, -26) * millimeter, "radius" : 11.2 * millimeter });
-    fCylinder(context, C1 + "o2", { "bottomCenter" : vector(-15.5, 29, -41.5) * millimeter, "topCenter" : vector(-15.5, 23, -41.5) * millimeter, "radius" : 1.7 * millimeter });
+    fCylinder(context, C1 + "o0", { "bottomCenter" : vector(0, 31, 0) * millimeter, "topCenter" : vector(0, 20, 0) * millimeter, "radius" : 7.25 * millimeter });
+    fCylinder(context, C1 + "o1", { "bottomCenter" : vector(0, 31, -26) * millimeter, "topCenter" : vector(0, 23, -26) * millimeter, "radius" : 11.2 * millimeter });
+    fCylinder(context, C1 + "o2", { "bottomCenter" : vector(-15.5, 31, -41.5) * millimeter, "topCenter" : vector(-15.5, 23, -41.5) * millimeter, "radius" : 1.7 * millimeter });
     fCylinder(context, C1 + "o3", { "bottomCenter" : vector(-40, 14, -15) * millimeter, "topCenter" : vector(-40, -1, -15) * millimeter, "radius" : 1.3 * millimeter });
-    fCylinder(context, C1 + "o4", { "bottomCenter" : vector(-15.5, 29, -10.5) * millimeter, "topCenter" : vector(-15.5, 23, -10.5) * millimeter, "radius" : 1.7 * millimeter });
+    fCylinder(context, C1 + "o4", { "bottomCenter" : vector(-15.5, 31, -10.5) * millimeter, "topCenter" : vector(-15.5, 23, -10.5) * millimeter, "radius" : 1.7 * millimeter });
     fCylinder(context, C1 + "o5", { "bottomCenter" : vector(-40, 14, 15) * millimeter, "topCenter" : vector(-40, -1, 15) * millimeter, "radius" : 1.3 * millimeter });
-    fCylinder(context, C1 + "o6", { "bottomCenter" : vector(15.5, 29, -41.5) * millimeter, "topCenter" : vector(15.5, 23, -41.5) * millimeter, "radius" : 1.7 * millimeter });
+    fCylinder(context, C1 + "o6", { "bottomCenter" : vector(15.5, 31, -41.5) * millimeter, "topCenter" : vector(15.5, 23, -41.5) * millimeter, "radius" : 1.7 * millimeter });
     fCylinder(context, C1 + "o7", { "bottomCenter" : vector(40, 14, -15) * millimeter, "topCenter" : vector(40, -1, -15) * millimeter, "radius" : 1.3 * millimeter });
-    fCylinder(context, C1 + "o8", { "bottomCenter" : vector(15.5, 29, -10.5) * millimeter, "topCenter" : vector(15.5, 23, -10.5) * millimeter, "radius" : 1.7 * millimeter });
+    fCylinder(context, C1 + "o8", { "bottomCenter" : vector(15.5, 31, -10.5) * millimeter, "topCenter" : vector(15.5, 23, -10.5) * millimeter, "radius" : 1.7 * millimeter });
     fCylinder(context, C1 + "o9", { "bottomCenter" : vector(40, 14, 15) * millimeter, "topCenter" : vector(40, -1, 15) * millimeter, "radius" : 1.3 * millimeter });
     prog[] = "Abziehen Stufe 1";
     cutAll(context, id + "q2Getriebeplatte_x1", qUnion([qCreatedBy(A0, EntityType.BODY)]), qCreatedBy(C1, EntityType.BODY));
@@ -536,10 +536,10 @@ function q2_q2Nema(context is Context, id is Id, prog is box)
 {
     prog[] = "Körper Stufe 0";
     const A0 = id + "q2Nema_a0";
-    fCuboid(context, A0 + "s0", { "corner1" : vector(-21.15, 28, -47.15) * millimeter, "corner2" : vector(21.15, 68, -4.85) * millimeter });
-    fCuboid(context, A0 + "s1", { "corner1" : vector(-8, 56, -57.15) * millimeter, "corner2" : vector(8, 68, -47.05) * millimeter });
-    fCylinder(context, A0 + "s2", { "bottomCenter" : vector(0, 28.1, -26) * millimeter, "topCenter" : vector(0, 26, -26) * millimeter, "radius" : 11 * millimeter });
-    fCylinder(context, A0 + "s3", { "bottomCenter" : vector(0, 28, -26) * millimeter, "topCenter" : vector(0, 4, -26) * millimeter, "radius" : 2.5 * millimeter });
+    fCuboid(context, A0 + "s0", { "corner1" : vector(-21.15, 30, -47.15) * millimeter, "corner2" : vector(21.15, 70, -4.85) * millimeter });
+    fCuboid(context, A0 + "s1", { "corner1" : vector(-8, 58, -57.15) * millimeter, "corner2" : vector(8, 70, -47.05) * millimeter });
+    fCylinder(context, A0 + "s2", { "bottomCenter" : vector(0, 30.1, -26) * millimeter, "topCenter" : vector(0, 28, -26) * millimeter, "radius" : 11 * millimeter });
+    fCylinder(context, A0 + "s3", { "bottomCenter" : vector(0, 30, -26) * millimeter, "topCenter" : vector(0, 6, -26) * millimeter, "radius" : 2.5 * millimeter });
     prog[] = "Vereinigen Stufe 0";
     unionAll(context, id + "q2Nema_u0", qUnion([qCreatedBy(A0, EntityType.BODY)]));
     prog[] = "Name/Farbe";

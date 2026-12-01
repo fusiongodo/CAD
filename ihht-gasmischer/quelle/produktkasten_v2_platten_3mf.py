@@ -4,15 +4,16 @@
                  Bäume halb so dicht (Abstand 10), Kontaktschicht halb so dicht, 0,3 Abstand (Alex 01.12.).
   tag            Rahmen rechts (Oberseite aufs Bett, ohne Stützen) + OCS-Träger (Einbaulage, um Z gedreht; nur die 2 Arme
                  bekommen Stützen vom Bett) + offene Kleinteile aus der Queue mit ihren eigenen Einstellungen:
-                 2 Motor-Distanzplatten, Steckhalter Hi v3.6, Adapter CPAP-CPAP, Adapter CPAP-Tülle 7.
-  klappe         Display-Klappe (Außenseite aufs Bett), ohne Stützen. Passt auf keine andere Platte (Alex: weniger Platten).
+                 Steckhalter Hi v3.6, Adapter CPAP-CPAP, Adapter CPAP-Tülle 7.
+  klappe         Display-Klappe (Außenseite aufs Bett) + 2 Getriebeplatten mit 2 mm Motor-Distanz eingebaut
+                 (Rückseite aufs Bett, ersetzen die Distanzplatten, Alex 01.12.), ohne Stützen.
 
 <venv>/bin/python produktkasten_v2_platten_3mf.py [platte,...] -> ../druck/produktkasten_v2_<platte>.3mf
 """
 import os, re, sys, zipfile
 import numpy as np
 import trimesh
-from ihht import netz
+from ihht import netz, qv2
 from ihht.bambu import write_3mf
 from teile import produktkasten_v2 as V
 
@@ -29,21 +30,22 @@ DREH_Z = np.array([[0, -1, 0], [1, 0, 0], [0, 0, 1]], float)
 OCS_HI = dict(wall_loops='5', sparse_infill_density='50%', sparse_infill_pattern='gyroid', top_shell_layers='5',
               bottom_shell_layers='4', enable_support='1', support_type='tree(auto)', support_on_build_plate_only='0')
 ADAPTER = dict(wall_loops='4', sparse_infill_density='40%', brim_type='no_brim')
-DISTANZ = dict(wall_loops='3', sparse_infill_density='40%', brim_type='no_brim')
+GETRIEBE = dict(wall_loops='4', sparse_infill_density='40%', brim_type='no_brim')
+RUECKSEITE_AUFS_BETT = np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]], float)   # Getriebeplatte: Motorseite unten
 # Platte -> [(Teil oder 'datei.3mf#i', Drehung, Mitte x, Mitte y, Objekt-Einstellungen)], Prozess der Platte.
 # Ecke vorn links (x < 18, y < 28) ist beim P1S gesperrt.
 PLATTEN = {
     'deckel_links': ([('p2RahmenL', OBEN_AUFS_BETT, 128.0, 140.0, {})], dict(PROC, **STUETZE)),
     'tag': ([('p2RahmenR', OBEN_AUFS_BETT, 66.0, 140.0, {}),
              ('p2Traeger', DREH_Z, 150.7, 140.0, STUETZE),
-             ('qv_motor_distanz.3mf#0', None, 207.0, 26.0, DISTANZ),
-             ('qv_motor_distanz.3mf#1', None, 207.0, 72.0, DISTANZ),
              ('development_wand_hi.3mf#0', DREH_Z, 210.0, 145.0, OCS_HI),
              ('cpap_cpap_adapter.3mf#0', None, 200.0, 216.0, ADAPTER),
              ('cpap_o2_adapter.3mf#0', None, 232.0, 216.0, ADAPTER)], PROC),
-    'klappe': ([('p2KlappeAuf', Y_AUFS_BETT, 128.0, 140.0, {})], PROC),
+    'klappe': ([('p2KlappeAuf', Y_AUFS_BETT, 128.0, 181.0, {}),
+                ('qv2:Getriebeplatte#a', RUECKSEITE_AUFS_BETT, 65.0, 64.0, GETRIEBE),
+                ('qv2:Getriebeplatte#b', RUECKSEITE_AUFS_BETT, 165.0, 64.0, GETRIEBE)], PROC),
 }
-TITEL = {'qv_motor_distanz.3mf#0': 'Motor-Distanz a', 'qv_motor_distanz.3mf#1': 'Motor-Distanz b',
+TITEL = {'qv2:Getriebeplatte#a': 'QV Getriebeplatte a (Motor-Distanz 2)', 'qv2:Getriebeplatte#b': 'QV Getriebeplatte b (Motor-Distanz 2)',
          'development_wand_hi.3mf#0': 'OCS-Steckhalter Hi v3.6', 'cpap_cpap_adapter.3mf#0': 'Adapter CPAP auf CPAP',
          'cpap_o2_adapter.3mf#0': 'Adapter CPAP auf Tuelle 7'}
 
@@ -62,7 +64,10 @@ for platte in wahl:
     druck = []
     belegt = []
     for name, R, x, y, ov in lage:
-        m = aus_3mf(name) if '#' in name else netz.build(P[name])
+        if name.startswith('qv2:'):
+            m = netz.build({q.name: q for q in qv2.teile('g_')}['g_' + name[4:].split('#')[0]])
+        else:
+            m = aus_3mf(name) if '#' in name else netz.build(P[name])
         assert m.is_watertight and len(m.split(only_watertight=False)) == 1, name
         if R is not None:
             T = np.eye(4); T[:3, :3] = R

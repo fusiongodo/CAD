@@ -59,7 +59,9 @@ Z_DISK1 = Z_DISK0 - DISK                # -9,6
 Z_RING1 = Z_DISK1 - FACE                # -17,6
 Z_NECK1 = -26.4                         # Hals-Ende
 Z_BOSS = Z_NECK1 - GAP                  # Bund der Getriebeplatte -27
-Z_C0, Z_C1 = -30.0, -34.0               # Getriebeplatte vorn / hinten (= Motorflansch)
+Z_C0, Z_C1 = -30.0, -34.0               # Getriebeplatte vorn / hinten
+MOTOR_DIST = 2.0                        # Getriebeplatte hinten 2 dicker (Alex 01.12.): ersetzt die Distanzplatte 2 mm
+Z_MOT = Z_C1 - MOTOR_DIST               # Motorflansch -36 (Motorschrauben 2 laenger); Schaftspitze 24 -> z -12, 2,4 vor der Hohlrad-Scheibe
 
 JOURNAL_D = 21.8            # Lagersitz in der Pilotbohrung 22,4
 KEY_AF = 17.0               # Zweiflach (Schluesselweite)
@@ -330,14 +332,14 @@ for zr in (Z_D0 + 1.0, rib_top):                                    # genau 2 St
     ritzel.add(B(-NEMA_D / 2 - 0.3, -(NEMA_FLAT - RIB_T), -A - NEMA_D / 2 - 0.3, -A + NEMA_D / 2 + 0.3, round(zr, 3), round(zr + RIB_H, 3)))
 
 platte = Part('platte', 'QV-Getriebe Getriebeplatte (Motor, Wellenlager, 4 Pfosten an den Rahmen)')
-platte.add(B(-45, 45, -A - 22.5, 20, Z_C1, Z_C0), Cz(0, 0, Z_C0 - 0.01, Z_BOSS, 22))
+platte.add(B(-45, 45, -A - 22.5, 20, Z_MOT, Z_C0), Cz(0, 0, Z_C0 - 0.01, Z_BOSS, 22))   # hinten MOTOR_DIST dicker, Rueckseite bleibt flach (Druck)
 for sx in (-1, 1):
     for sy in (-1, 1):
         platte.add(Cz(sx * FIX_X, sy * FIX_Y, Z_C0 - 0.01, Z_PLATE, 9))
-platte.cut(Cz(0, 0, Z_C1 - 1, Z_BOSS + 1, STUB_D + FIT), Cz(0, -A, Z_C1 - 1, Z_C0 + 1, 22.4))
+platte.cut(Cz(0, 0, Z_MOT - 1, Z_BOSS + 1, STUB_D + FIT), Cz(0, -A, Z_MOT - 1, Z_C0 + 1, 22.4))
 for sx in (-1, 1):
     for sy in (-1, 1):
-        platte.cut(Cz(sx * 15.5, -A + sy * 15.5, Z_C1 - 1, Z_C0 + 1, M3_CLR),
+        platte.cut(Cz(sx * 15.5, -A + sy * 15.5, Z_MOT - 1, Z_C0 + 1, M3_CLR),
                    Cz(sx * FIX_X, sy * FIX_Y, Z_PLATE - 14, Z_PLATE + 1, M3_SELF))
 
 if GRIFF:
