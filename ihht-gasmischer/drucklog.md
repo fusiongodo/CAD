@@ -63,6 +63,7 @@ Ohne das wissen wir in 2 Wochen nicht mehr, was gedruckt wurde, und drucken alle
 
 | Datum | Datei | Teile / Variante | gedruckt | eingebaut | Ergebnis |
 |---|---|---|---|---|---|
+| 01.12. | `druck/produktkasten_v2_innen_riegel.3mf`, Quelle `quelle/produktkasten_v2_innen_3mf.py` | Riegel unten L/R (Einbaulage) + Riegel oben L/R (flach), 3 Wände, 15 %, ohne Stützen | übergeben, zweiter Drucker (2 h 17, 96 g) | – | – |
 | 30.11./01.12. nachts | `druck/produktkasten_v2_wanne_links.3mf` | Wanne links V2, weiß | ja | – | Alex: wunderschön. Bambu Studio hat trotz `enable_support = 0` in der Datei Baumstützen gedruckt (eigenes Prozessprofil). Dichte Stützen unter der Bodenlasche (1,9 hoch, 9 breit) kaum zu entfernen, mit der Zange ein Loch ins Teil gerissen. Lasche lag 0,5 zu tief → rechte Hälfte angepasst |
 | 01.12. | `druck/produktkasten_v2_wanne_rechts.3mf` | Wanne rechts V2 mit Aussparungen für die Laschen der linken Hälfte (0,3 Luft), weiß | übergeben, noch nicht gedruckt (6 h 54, 401 g) | – | – |
 | 25.11. abends | ihht-pi `welle_zapfen_6200_e3_5.3mf` | Welle mit Zapfen e 3,5 + Distanzring (V9), 1 Stück | ja | noch nicht (Alex fragte nach dem Ring) | – |
