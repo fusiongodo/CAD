@@ -45,7 +45,7 @@ ANSCHLUSS = dict(PROC, **STUETZE, wall_loops='5', sparse_infill_density='40%', b
 # Ecke vorn links (x < 18, y < 28) ist beim P1S gesperrt.
 PLATTEN = {
     'deckel_links': ([('p2RahmenL', OBEN_AUFS_BETT, 128.0, 140.0, {})], dict(PROC, **STUETZE)),
-    'mulde': ([('p2Mulde', None, 128.0, 150.0, {}), ('p2MuldeKlotz', None, 128.0, 40.0, {})], PROC),
+    'mulde': ([('p2Mulde', None, 128.0, 116.0, {}), ('p2MuldeKlotz', None, 128.0, 20.0, {})], PROC),
     'tag': ([('p2RahmenR', OBEN_AUFS_BETT, 66.0, 140.0, {}),
              ('p2Traeger', DREH_Z, 150.7, 140.0, STUETZE),
              ('development_wand_hi.3mf#0', DREH_Z, 210.0, 145.0, OCS_HI),
