@@ -18,7 +18,7 @@
 # Nur numpy (läuft auch im System-Python von build.py).
 import math
 import numpy as np
-from ihht.geo import Part, B, C, Cx, Cy, Cz, drehen, grenzen
+from ihht.geo import Part, B, C, Cx, Cy, Cz, G, drehen, grenzen
 from ihht import kasten as K, schlauch as S, qv2, display as DSP
 from ihht.anschluesse import anschluss
 from ihht.wand import OCS_HI, OCS_LO, OCS_MIX, OH
@@ -101,6 +101,7 @@ OCS_Z = 8.0                                # Unterkante der hochkant stehenden O
 Y_ZU = -56.0                               # Steigleitung hinter dem Ablass-Winkel (Y ≥ -49)
 Z_OBEN = 84.0                              # Lage der Steig- und Patientenleitung
 SA_Y, SA_Z0, SA_Z1, SA_H = -115.3, 56.0, 66.0, 6.0          # Sammler: Achse Y, Unter-/Oberkante, halbe Breite
+SA_ZK, SA_DACH, SA_AUSWEICH = 61.4, 3.6, 6.3              # Kanal: Achse Z, Dach (gekappt), Ausweichen um die Träger-M3
 TR_ARME = (-60.0, 45.0)                    # Arme des Trägers unter dem Sammler
 
 # ======================= Display-Klappe (wie V0, Maße auf V2 umgerechnet) =======================
@@ -235,6 +236,71 @@ def traeger():
     return p
 
 
+# ======================= Kanäle in den Formstücken (01.12.2026, Schlauch 8/14 festgelegt) =======================
+# Jedes Formstück hat eine feste Drucklage (DRUCK_OBEN: Modellrichtung, die beim Druck nach oben zeigt). Kanäle, die in
+# Drucklage waagerecht liegen, bekommen ein Tropfendach (45°) Richtung Druck-Oben, damit innen keine Stütze entsteht.
+# In den Tüllen bleibt die Bohrung rund (Tüllenwand zu dünn für das Dach). Wand im Körper ≥ 1,6.
+DRUCK_OBEN = dict(Splitter=(0, 1, 0), WAblass=(0, 1, 0), WZufuhr=(0, 0, 1), Sammler=(0, 0, -1),
+                  BlendeEingang=(0, 1, 0), BlendeAblass=(0, 1, 0), BlendePatient=(0, -1, 0))
+
+
+def bohr(typ):
+    a = anschluss(typ)
+    return a.bohr if hasattr(a, 'bohr') else 2 * a.r_innen
+
+
+def tropfen(p0, p1, d, oben, h=None):
+    """Kanal p0 -> p1 (in Drucklage waagerecht) mit Tropfendach Richtung oben. h: Dach bei h über der Achse flach kappen."""
+    p0, p1, o = np.array(p0, float), np.array(p1, float), np.array(oben, float)
+    L = float(np.linalg.norm(p1 - p0))
+    n = (p1 - p0) / L
+    assert abs(float(n @ o)) < 1e-9, 'Tropfenkanal muss quer zu oben liegen'
+    r = d / 2
+    s2, t = r / 2 ** 0.5, r * 2 ** 0.5
+    pts = [(0, 0), (s2, s2), (0, t), (-s2, s2)] if h is None or h >= t else [(0, 0), (s2, s2), (t - h, h), (h - t, h), (-s2, s2)]
+    return [C(tuple(p0), tuple(p1), d), G(tuple(p0), tuple(np.cross(o, n)), tuple(o), pts, L)]
+
+
+def knoten(p, d, oben):
+    """Knick zwischen zwei waagerechten Kanälen: Zylinder nach unten, 45°-Kegel nach oben (füllt die Außenecke)."""
+    p, o, r = np.array(p, float), np.array(oben, float), d / 2
+    return [C(tuple(p - o * r), tuple(p), d), ('cone', tuple(p), tuple(p + o * (r - 0.3)), r, 0.3)]
+
+
+def zug(P, d, oben, h=None):
+    """Kanal entlang eines Linienzugs (alle Stücke in Drucklage waagerecht), Knoten an den Knicken."""
+    ops = []
+    for a, b in zip(P[:-1], P[1:]):
+        ops += tropfen(a, b, d, oben, h)
+    for q in P[1:-1]:
+        ops += knoten(q, d, oben)
+    return ops
+
+
+def kanaele_formstueck(p, art, s, v):
+    """Kanäle für Splitter, Ablass- und Zufuhr-Winkel (Außenform und Tüllen unverändert)."""
+    d, h, bl, ty = bohr(v['typ']), v['od'] / 2, v['bl'], S.TY
+    o = DRUCK_OBEN[art]
+    if art == 'Splitter':
+        xg, xa = s * S.X_GASSE, s * S.XA
+        cut = tropfen((xg, ty, S.ZU), (xg, ty, S.ZO), d, o)
+        for z in (S.ZO, S.ZU):
+            cut += tropfen((xg, ty, z), (xa + s * 1.5, ty, z), d, o) + [Cx(xa + s * 1.5, xa - s * (bl + 1), ty, z, d)]
+        cut.append(Cy(xg, ty, ty + h + bl + 1, S.Z_GASSE, d))
+    elif art == 'WAblass':
+        xk, xi = s * S.X_KANAL, s * S.XI
+        cut = tropfen((xk, ty, S.Z_KANAL), (xk, ty, S.ZO), d, o)
+        cut += tropfen((xk, ty, S.ZO), (xi - s * 1.5, ty, S.ZO), d, o) + [Cx(xi - s * 1.5, xi + s * (bl + 1), ty, S.ZO, d)]
+        cut.append(Cy(xk, ty, ty + h + bl + 1, S.Z_KANAL, d))
+    else:                                                    # WZufuhr: QV-Seite nach Variante, Steigleitung 6/12
+        xk, xi, ob = s * S.X_KANAL, s * S.XI, S.OBEN
+        cut = tropfen((xk, ty, S.ZU), (xi - s * 1.5, ty, S.ZU), d, o) + [Cx(xi - s * 1.5, xi + s * (bl + 1), ty, S.ZU, d)]
+        cut += tropfen((xk, ty, S.ZU), (xk, Y_ZU, S.ZU), d, o)
+        cut.append(Cz(xk, Y_ZU, S.ZU, S.ZU + 7.0 + ob['bl'] + 1, bohr(ob['typ'])))
+    p.cut(*cut)
+    return p
+
+
 def sammler():
     """Ersetzt das T-Stück: Balken in Y -115,3 zwischen den OCS-Reihen, Stummel zu den 3 Anschlüssen, Tüllen 6/12 nach
     unten senkrecht über hi-Auslass, lo-Auslass und Mix-Einlass (gerade Schläuche). Liegt auf den Trägerarmen."""
@@ -247,7 +313,21 @@ def sammler():
         x, y = float(q[0]), float(q[1])
         p.add(B(x - SA_H, x + SA_H, min(y, SA_Y) - SA_H, max(y, SA_Y) + SA_H, SA_Z0, SA_Z1),
               S.tuelle((x, y, SA_Z0), (0, 0, -1), o['bl'], o['bd']))
-    p.cut(*[Cz(x, SA_Y, SA_Z0 - 1, SA_Z1 + 1, K.M3) for x in TR_ARME])
+    # Kanal (01.12.): Achse Z SA_ZK, Tropfendach nach unten (Druck: Oberseite aufs Bett), weicht den M3 der Trägerarme
+    # nach vorn aus (Ausbuchtung vorn am Balken, Schraubenlage bleibt, Träger ist gedruckt)
+    d, o, z = bohr(o['typ']), DRUCK_OBEN['Sammler'], SA_ZK
+    yj = SA_Y - SA_AUSWEICH
+    for x in TR_ARME:
+        p.add(B(x - 14.0, x + 14.0, yj - d / 2 - 1.9, SA_Y - SA_H + 0.01, SA_Z0, SA_Z1))
+    (xh, yh, _), (xl, yl, _), (xm, ym, _) = [tuple(float(c) for c in q) for q in pts]
+    zugP = [(xh, yh, z), (xh, SA_Y, z)]
+    for x in sorted(TR_ARME):
+        zugP += [(x - 10.0, SA_Y, z), (x - 4.0, yj, z), (x + 4.0, yj, z), (x + 10.0, SA_Y, z)]
+    zugP += [(xl, SA_Y, z), (xl, yl, z)]
+    assert all(a[0] <= b[0] for a, b in zip(zugP[1:-2], zugP[2:-1])) and zugP[1][0] < xm < zugP[2][0]
+    cut = zug(zugP, d, o, SA_DACH) + tropfen((xm, SA_Y, z), (xm, ym, z), d, o, SA_DACH) + knoten((xm, SA_Y, z), d, o)
+    cut += [Cz(float(q[0]), float(q[1]), SA_Z0 - S.OBEN['bl'] - 1, z, d) for q in pts]
+    p.cut(*cut, *[Cz(x, SA_Y, SA_Z0 - 1, SA_Z1 + 1, K.M3) for x in TR_ARME])
     return p
 
 
@@ -548,6 +628,7 @@ def winkel_zufuhr(s, v):
     p.add(S.kasten_box((s * 0.5, Y_ZU - o['od'] / 2, S.ZU - h), (s * S.XI, S.TY + h, z1)),
           S.tuelle((s * S.XI, S.TY, S.ZU), (s, 0, 0), v['bl'], v['bd']),
           S.tuelle((s * S.X_KANAL, Y_ZU, z1), (0, 0, 1), o['bl'], o['bd']))
+    kanaele_formstueck(p, 'WZufuhr', s, v)
     return p, (s * S.X_KANAL, Y_ZU, z1)
 
 
@@ -555,7 +636,8 @@ def formstuecke(v):
     out = []
     for s in (-1, 1):
         sp, ab = S.splitter(s, v)[0], S.winkel_ablass(s, v)[0]
-        out += [_kopie(sp, 'p2' + sp.name[2:]), _kopie(ab, 'p2' + ab.name[2:]), winkel_zufuhr(s, v)[0]]
+        out += [kanaele_formstueck(_kopie(sp, 'p2' + sp.name[2:]), 'Splitter', s, v),
+                kanaele_formstueck(_kopie(ab, 'p2' + ab.name[2:]), 'WAblass', s, v), winkel_zufuhr(s, v)[0]]
     return out
 
 
@@ -626,6 +708,16 @@ def blenden(v):
             p.add(S.kasten_box((LO_X - h, LO_WY - h, z - h), (LO_X + h, Y_HI - 0.3, LO_WZ)),
                   S.kasten_box((LO_X - h, Y_HI - 1.0, z - h), (fx, BL_Y_HI + 0.01, LO_WZ)),
                   S.tuelle((LO_X, LO_WY, LO_WZ), (0, 0, 1), v['bl'], v['bd']))
+            # Kanäle (01.12.): lo durch Zapfen und Steg als Langloch (in Drucklage senkrecht, liegt im Wandfenster neben
+            # der hi-Bohrung), dann Tropfenkanal waagerecht zur Winkeltülle. hi: Stufe 7,5 -> 5,2 als 45°-Kegel.
+            d, o, xs = bohr(v['typ']), DRUCK_OBEN['BlendeEingang'], LO_X - 2.5
+            ym = Y_HA + K.BL_T - 0.5
+            p.cut(B(xs - 2.5, xs + 2.5, LO_WY, ym, EIN_BZ - 2.25, EIN_BZ + 2.25),
+                  *[Cy(xs, LO_WY, ym, EIN_BZ + dz, 5.0) for dz in (-2.25, 2.25)],
+                  *tropfen((LO_X, LO_WY, EIN_BZ - 2.25), (LO_X, LO_WY, LO_WZ - 2.0), d, o),
+                  Cz(LO_X, LO_WY, LO_WZ - 2.0, LO_WZ + v['bl'] + 1, d),
+                  ('cone', (HI_X, Y_HA + 3.5, EIN_BZ), (HI_X, Y_HA + 3.5 + (bohr(v['typ']) - bohr('o2')) / 2, EIN_BZ),
+                   bohr(v['typ']) / 2, bohr('o2') / 2))
             p.var = v['name']
         elif name.startswith('Ablass'):
             p = _blende('p2BlendeAblass%s' % tag, 'Doppelblende Ablass hi + lo (innen %s, außen 8/14)' % v['name'], wand, u, z,
@@ -636,6 +728,10 @@ def blenden(v):
             p = _blende('p2BlendePatient', 'Blende Ausgang Patient (CPAP 22, innen Winkeltülle 6/12 nach oben)', wand, u, z, 'cpap_pi', False)
             p.add(S.kasten_box((u - 6.0, BL_Y_VO - 0.01, z - 6.0), (u + 6.0, PAT_WY + 6.0, PAT_WZ)),
                   S.tuelle((u, PAT_WY, PAT_WZ), (0, 0, 1), o['bl'], o['bd']))
+            # Kanal (01.12.): durch Zapfen in den Block (in Drucklage senkrecht), Tropfenkanal hoch zur Winkeltülle
+            d, ob = bohr(o['typ']), DRUCK_OBEN['BlendePatient']
+            p.cut(Cy(u, Y_VA - K.BL_T + 0.5, PAT_WY, z, d),
+                  *tropfen((u, PAT_WY, z), (u, PAT_WY, PAT_WZ - 2.0), d, ob), Cz(u, PAT_WY, PAT_WZ - 2.0, PAT_WZ + o['bl'] + 1, d))
         out.append(p)
     return out
 

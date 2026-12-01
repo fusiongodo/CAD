@@ -7,6 +7,8 @@
                  Steckhalter Hi v3.6, Adapter CPAP-CPAP, Adapter CPAP-Tülle 7.
   klappe         Display-Klappe (Außenseite aufs Bett) + 2 Getriebeplatten mit 2 mm Motor-Distanz eingebaut
                  (Rückseite aufs Bett, ersetzen die Distanzplatten, Alex 01.12.), ohne Stützen.
+  anschluesse    Anschlüsse 8/14: Sammler, 3 Blenden (Eingang, Ablass, Patient), 2 Splitter, 2 Ablass- und 2 Zufuhr-Winkel,
+                 alle mit Kanälen, je in der Lage aus DRUCK_OBEN (Kanaldächer oben). Stützen nur vom Bett.
   getriebe_einzeln  1 Getriebeplatte allein vorn auf dem Bett, Testteil für das automatische Abschieben (Dauerdruck).
 
 <venv>/bin/python produktkasten_v2_platten_3mf.py [platte,...] -> ../druck/produktkasten_v2_<platte>.3mf
@@ -33,6 +35,9 @@ OCS_HI = dict(wall_loops='5', sparse_infill_density='50%', sparse_infill_pattern
 ADAPTER = dict(wall_loops='4', sparse_infill_density='40%', brim_type='no_brim')
 GETRIEBE = dict(wall_loops='4', sparse_infill_density='40%', brim_type='no_brim')
 RUECKSEITE_AUFS_BETT = np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]], float)   # Getriebeplatte: Motorseite unten
+# Anschlüsse: dicht (5 Wände, 40 %), Stützen nur vom Bett (Flansch der Blenden, Unterseite liegender Tüllen); in den
+# Kanälen keine, weil sie nur vom Bett wachsen dürfen und die Kanaldächer 45° haben
+ANSCHLUSS = dict(PROC, **STUETZE, wall_loops='5', sparse_infill_density='40%', brim_width='3')
 # Platte -> [(Teil oder 'datei.3mf#i', Drehung, Mitte x, Mitte y, Objekt-Einstellungen)], Prozess der Platte.
 # Ecke vorn links (x < 18, y < 28) ist beim P1S gesperrt.
 PLATTEN = {
@@ -45,6 +50,17 @@ PLATTEN = {
     'klappe': ([('p2KlappeAuf', Y_AUFS_BETT, 128.0, 181.0, {}),
                 ('qv2:Getriebeplatte#a', RUECKSEITE_AUFS_BETT, 65.0, 64.0, GETRIEBE),
                 ('qv2:Getriebeplatte#b', RUECKSEITE_AUFS_BETT, 165.0, 64.0, GETRIEBE)], PROC),
+    # Anschlüsse 8/14 (Alex 01.12.): Formstücke mit Kanälen, Lage = DRUCK_OBEN in teile/produktkasten_v2.py (Kanaldach oben)
+    'anschluesse': ([('p2Sammler', OBEN_AUFS_BETT, 128.0, 27.0, {}),
+                     ('p2BlendeEingangV8x14', Y_AUFS_BETT, 40.0, 82.0, {}),
+                     ('p2BlendeAblassV8x14', Y_AUFS_BETT, 100.0, 82.0, {}),
+                     ('p2BlendePatient', RUECKSEITE_AUFS_BETT, 160.0, 82.0, {}),
+                     ('p2WZufuhrHiV8x14', None, 222.0, 68.0, {}),
+                     ('p2WZufuhrLoV8x14', None, 222.0, 104.0, {}),
+                     ('p2SplitterHiV8x14', Y_AUFS_BETT, 32.0, 160.0, {}),
+                     ('p2SplitterLoV8x14', Y_AUFS_BETT, 75.0, 160.0, {}),
+                     ('p2WAblassHiV8x14', Y_AUFS_BETT, 118.0, 145.0, {}),
+                     ('p2WAblassLoV8x14', Y_AUFS_BETT, 118.0, 178.0, {})], ANSCHLUSS),
     # Testteil Dauerdruck (Abschieben): vorn, lange Seite in X, hinteres Ende Y 94 (Grenze 195)
     'getriebe_einzeln': ([('qv2:Getriebeplatte#a', RUECKSEITE_AUFS_BETT, 128.0, 60.0, GETRIEBE)], PROC),
 }
