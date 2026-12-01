@@ -1,7 +1,10 @@
 """Produktkasten V2: restliche Druckplatten fürs Chassis (01.12.2026).
 
-  deckel_links   Rahmen links, Oberseite aufs Bett. Mulde-Boden (21 über dem Bett) braucht Stützen: nur vom Bett aus,
-                 Bäume halb so dicht (Abstand 10), Kontaktschicht halb so dicht, 0,3 Abstand (Alex 01.12.).
+  deckel_links   Rahmen links ohne Mulde (seit 01.12. abends), Oberseite aufs Bett. Stützen nur unter der Lasche über
+                 der Naht (2,4 über dem Bett, unter dem gedruckten Rahmen rechts): nur vom Bett aus, Bäume halb so dicht
+                 (Abstand 10), Kontaktschicht halb so dicht, 0,3 Abstand.
+  mulde          Display-Mulde, Boden aufs Bett, ohne Stützen (Ohren mit 45° darunter) + Klötzchen der vorderen
+                 Mittelschraube. Alex 01.12.: Rahmen mit Mulde kopfüber hätte den Mulden-Boden auf großer Stützfläche.
   tag            Rahmen rechts (Oberseite aufs Bett, ohne Stützen) + OCS-Träger (Einbaulage, um Z gedreht; nur die 2 Arme
                  bekommen Stützen vom Bett) + offene Kleinteile aus der Queue mit ihren eigenen Einstellungen:
                  Steckhalter Hi v3.6, Adapter CPAP-CPAP, Adapter CPAP-Tülle 7.
@@ -42,6 +45,7 @@ ANSCHLUSS = dict(PROC, **STUETZE, wall_loops='5', sparse_infill_density='40%', b
 # Ecke vorn links (x < 18, y < 28) ist beim P1S gesperrt.
 PLATTEN = {
     'deckel_links': ([('p2RahmenL', OBEN_AUFS_BETT, 128.0, 140.0, {})], dict(PROC, **STUETZE)),
+    'mulde': ([('p2Mulde', None, 128.0, 150.0, {}), ('p2MuldeKlotz', None, 128.0, 40.0, {})], PROC),
     'tag': ([('p2RahmenR', OBEN_AUFS_BETT, 66.0, 140.0, {}),
              ('p2Traeger', DREH_Z, 150.7, 140.0, STUETZE),
              ('development_wand_hi.3mf#0', DREH_Z, 210.0, 145.0, OCS_HI),

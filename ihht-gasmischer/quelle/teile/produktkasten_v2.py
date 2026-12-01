@@ -453,46 +453,108 @@ def wanne_haelften():
 
 
 # ======================= Rahmen, Klappe, Display =======================
+# Display-Mulde als eigenes Teil (01.12., Alex: Rahmen mit Mulde kopfüber = Mulden-Boden 21 über dem Bett auf großer
+# Stützfläche). Rahmen links flach (Oberseite aufs Bett), Mulde mit dem Boden aufs Bett, beide ohne Stützen. Die Mulde
+# hängt mit 6 Ohren (45°-Fase darunter) an Domen unter der Rahmenplatte: M3 x 8 von unten in Einschmelzmuttern M3 x 4.
+# Der Klotz der vorderen Mittelschraube liegt unter dem Mulden-Boden und ist ein eigenes Klötzchen (2 x M3 x 10
+# selbstschneidend von oben durch den Boden).
+MU_O = H - 0.2                              # Oberkante Muldenwände (0,2 Luft zur Rahmenplatte)
+MU_DOM_U = H - 7.0                          # Unterkante der Dome unter der Platte = Oberkante der Ohren
+MU_OHR_T, MU_OHR_A, MU_OHR_B = 3.0, 8.4, 10.0   # Ohr: Dicke, Ausladung ab Wand, Breite
+MU_DOM_D, MU_DOM_C = 7.6, 4.6               # Dom Ø, Mitte ab Wand-Außenfläche
+MU_OHREN = [('links', -135.0), ('links', -40.0), ('rechts', -135.0), ('rechts', -40.0), ('hinten', -100.0), ('hinten', 0.0)]
+MU_KLOTZ = (-40.0, -20.0)                   # X-Bereich des Mittelklotzes vorn, Schrauben bei X -36 / -24
+MU_KLOTZ_S = (-36.0, -24.0)
+
+
+def _mulde_masse():
+    return KL_X0 - SPALT, KL_X1 + SPALT, KL_Y1 + SPALT
+
+
+def _ohren():
+    """(Wandpunkt außen, Richtung nach außen) je Ohr."""
+    x0, x1, y1 = _mulde_masse()
+    out = []
+    for wand, u in MU_OHREN:
+        if wand == 'links':
+            out.append(((x0 - MW, u), (-1.0, 0.0)))
+        elif wand == 'rechts':
+            out.append(((x1 + MW, u), (1.0, 0.0)))
+        else:
+            out.append(((u, y1 + MW), (0.0, 1.0)))
+    return out
+
+
+def _keil(wurzel, o, a, z_unten, z_oben, breite):
+    """Leiste an einer senkrechten Wand: ragt a nach o heraus (z_unten..z_oben), darunter 45° zur Wand (druckt stehend)."""
+    ex, ey = (o[0], o[1], 0.0), (0.0, 0.0, 1.0)
+    n = (o[1], -o[0], 0.0)
+    org = (wurzel[0] - n[0] * breite / 2, wurzel[1] - n[1] * breite / 2, 0.0)
+    return G(org, ex, ey, [(-0.5, z_unten - a - 0.5), (a, z_unten), (a, z_oben), (-0.5, z_oben)], breite)
+
+
 def _rahmen_voll():
-    b0, b1 = _mulde_z()
-    x0, x1, y1 = KL_X0 - SPALT, KL_X1 + SPALT, KL_Y1 + SPALT
+    """Deckel-Rahmen ohne Mulde: Platte, Innensaum, Öffnung für die Klappe, Mittelschraube hinten (Dome: rahmen_teile)."""
+    x0, x1, y1 = _mulde_masse()
     p = Part('tmp', 'tmp', K.BEIGE)
     p.add(xy(rr(AX, AY, R_A, 0.0, YM), H, KL_O),
-          xy(rr(IX - SAUM_LUFT, IY - SAUM_LUFT, R_I - SAUM_LUFT, 0.0, YM), H - SAUM_H, H + 0.01),
-          B(x0 - MW, x1 + MW, M_Y0, y1 + MW, b0, b1),
-          B(x0 - MW, x0, M_Y0, y1 + MW, b0, H + 0.01), B(x1, x1 + MW, M_Y0, y1 + MW, b0, H + 0.01),
-          B(x0 - MW, x1 + MW, y1, y1 + MW, b0, H + 0.01),
-          *[B(DX + o - SCH_B / 2 - 1, DX + o + SCH_B / 2 + 1, M_Y0, AXY - SCH_S / 2, AXZ - SCH_L - 2, AXZ - RN - 0.5) for o in SCH_X],
-          *[B(DX + o - 12, DX + o + 12, KL_Y1 - 4, y1 + 0.01, KL_U - 3, KL_U) for o in (-20.0, 20.0)])
+          xy(rr(IX - SAUM_LUFT, IY - SAUM_LUFT, R_I - SAUM_LUFT, 0.0, YM), H - SAUM_H, H + 0.01))
     p.cut(xy(rr(IX - SAUM_LUFT - SAUM_T, IY - SAUM_LUFT - SAUM_T, 1.0, 0.0, YM), H - SAUM_H - 1, H),
           *[Cz(x, y, H - SAUM_H - 1, H, 2 * (POST_R + 0.6)) for x, y in POST])
     p.cut(xy(rr((x1 - x0) / 2, (y1 - (AXY - RN - 0.8)) / 2, 3.0, (x0 + x1) / 2, (y1 + AXY - RN - 0.8) / 2), H - 0.5, KL_O + 1),
-          B(x0, x1, Y_VA + 1.0, AXY, H - SAUM_H - 1, H + 0.01),
+          B(x0 - MW - 0.3, x1 + MW + 0.3, Y_VA + 1.0, AXY, H - SAUM_H - 1, H + 0.01),     # Saum vorn frei für Klappe und Muldenwände
           B(DX - 20, DX + 20, y1 - 1, y1 + 9, KL_O - 1.5, KL_O + 1),
-          B(DX + 70, x1 - 1, M_Y0 + 1, AXY + 14, b0 - 1, b1 + 1),
-          *[B(DX + o - SCH_B / 2 - 0.5, DX + o + SCH_B / 2 + 0.5, AXY - SCH_S / 2 - 0.3, AXY + SCH_S / 2 + 0.3, b0 - 1, b1 + 1) for o in SCH_X],
-          *[Cz(x, y, H - 1, KL_O + 1, K.M3) for x, y in POST],
-          *[Cy(DX + o + dx, M_Y0 - 1, AXY, AXZ - SCH_L / 2 - 2, 2.6) for o in SCH_X for dx in (-8, 8)])
-    # Mittelschrauben: Klötze (Druck kopfüber -> stehen nach oben, kein Support)
-    zv, zh = MITTE_Z['vorn'], MITTE_Z['hinten']
-    p.add(B(MITTE_X - 5, MITTE_X + 5, M_Y0, M_Y0 + 8.0, zv - 3.35, b0 + 0.01),
-          B(MITTE_X - 5, MITTE_X + 5, Y_HI - SAUM_LUFT - 8.0, Y_HI - SAUM_LUFT, zh - 5.4, H + 0.01))
-    p.cut(Cy(MITTE_X, M_Y0 - 1, M_Y0 + 7.0, zv, K.M3_SELF), Cy(MITTE_X, Y_HI - SAUM_LUFT - 7.0, Y_HI + 1, zh, K.M3_SELF))
+          *[Cz(x, y, H - 1, KL_O + 1, K.M3) for x, y in POST])
+    # Mittelschraube hinten: Klotz am Saum (Druck kopfüber -> steht nach oben). Vorn: eigenes Klötzchen (mulde_teile)
+    zh = MITTE_Z['hinten']
+    p.add(B(MITTE_X - 5, MITTE_X + 5, Y_HI - SAUM_LUFT - 8.0, Y_HI - SAUM_LUFT, zh - 5.4, H + 0.01))
+    p.cut(Cy(MITTE_X, Y_HI - SAUM_LUFT - 7.0, Y_HI + 1, zh, K.M3_SELF))
     return p
 
 
+def mulde_teile():
+    """Display-Mulde (Boden aufs Bett, ohne Stützen) und Klötzchen der vorderen Mittelschraube."""
+    b0, b1 = _mulde_z()
+    x0, x1, y1 = _mulde_masse()
+    m = Part('p2Mulde', 'Display-Mulde (an die Rahmenplatte geschraubt, 6 x M3 x 8 von unten)', K.BEIGE)
+    m.add(B(x0 - MW, x1 + MW, M_Y0, y1 + MW, b0, b1),
+          B(x0 - MW, x0, M_Y0, y1 + MW, b0, MU_O), B(x1, x1 + MW, M_Y0, y1 + MW, b0, MU_O),
+          B(x0 - MW, x1 + MW, y1, y1 + MW, b0, MU_O),
+          *[B(DX + o - SCH_B / 2 - 1, DX + o + SCH_B / 2 + 1, M_Y0, AXY - SCH_S / 2, b0, AXZ - RN - 0.5) for o in SCH_X])
+    for o in (-20.0, 20.0):                                    # Auflagen der Klappe hinten, mit 45° darunter
+        m.add(_keil((DX + o, y1 + 0.01), (0.0, -1.0), y1 + 0.01 - (KL_Y1 - 4), KL_U - 3, KL_U, 24.0))
+    for w, o in _ohren():
+        m.add(_keil(w, o, MU_OHR_A, MU_DOM_U - MU_OHR_T, MU_DOM_U, MU_OHR_B))
+    loch = [(w[0] + o[0] * MU_DOM_C, w[1] + o[1] * MU_DOM_C) for w, o in _ohren()]
+    m.cut(B(DX + 70, x1 - 1, M_Y0 + 1, AXY + 14, b0 - 1, b1 + 1),
+          *[B(DX + o - SCH_B / 2 - 0.5, DX + o + SCH_B / 2 + 0.5, AXY - SCH_S / 2 - 0.3, AXY + SCH_S / 2 + 0.3, b0 - 1, b1 + 1) for o in SCH_X],
+          *[Cy(DX + o + dx, M_Y0 - 1, AXY, AXZ - SCH_L / 2 - 2, 2.6) for o in SCH_X for dx in (-8, 8)],
+          *[Cz(x, y, b0 - 1, MU_DOM_U + 1, K.M3) for x, y in loch],
+          *[Cz(x, y, b0 - 1, MU_DOM_U - MU_OHR_T, 6.5) for x, y in loch],          # Platz für den Schraubenkopf
+          *[Cz(x, M_Y0 + 4.0, b0 - 1, b1 + 1, K.M3) for x in MU_KLOTZ_S])
+    zv = MITTE_Z['vorn']
+    k = Part('p2MuldeKlotz', 'Klötzchen Mittelschraube vorn (unter die Mulde, 2 x M3 x 10 von oben)', K.BEIGE)
+    k.add(B(MU_KLOTZ[0], MU_KLOTZ[1], M_Y0, M_Y0 + 8.0, zv - 3.35, b0))
+    k.cut(Cy(MITTE_X, M_Y0 - 1, M_Y0 + 7.0, zv, K.M3_SELF),
+          *[Cz(x, M_Y0 + 4.0, b0 - 6.0, b0 + 1, K.M3_SELF) for x in MU_KLOTZ_S])
+    return [m, k]
+
+
 def rahmen_teile():
-    """Deckel-Rahmen mit Mulde in 2 Teilen: links (Mulde, Scharniere) bis X 60 mit Lasche 12 unter dem rechten Teil
+    """Deckel-Rahmen in 2 Teilen (Mulde siehe mulde_teile): links bis X 60 mit Lasche 12 unter dem rechten Teil
     (3 x M3 x 8 selbstschneidend), rechts flach. Beide an die Ecksäulen (M3 x 16). Druck: Oberseite aufs Bett."""
     voll = _rahmen_voll()
     gross = lambda x0, x1: B(x0, x1, Y_VA - 10, Y_HA + 10, H - 40, KL_O + 10)
     ys = (-120.0, -50.0, 20.0)
-    L = Part('p2RahmenL', 'Deckel-Rahmen links mit Mulde (Display-Klappe, Druck 1 von 2)', K.BEIGE)
+    L = Part('p2RahmenL', 'Deckel-Rahmen links (Mulde eigenes Teil, Druck 1 von 2)', K.BEIGE)
     L.stages = [[k, list(ops)] for k, ops in voll.stages]
     L.cut(gross(RAHMEN_NAHT, AX + 20))
     L.add(B(RAHMEN_NAHT - 3.0, RAHMEN_NAHT + 12.0, Y_VI + 0.6, Y_HI - 0.6, H - 3.0, H),
           B(RAHMEN_NAHT - 3.0, RAHMEN_NAHT, Y_VI + 0.6, Y_HI - 0.6, H - 0.01, H + 1.0))       # mit der Platte verbunden
     L.cut(*[Cz(RAHMEN_NAHT + 6.0, y, H - 3.5, H + 0.01, K.M3_SELF) for y in ys])
+    dome = [(w[0] + o[0] * MU_DOM_C, w[1] + o[1] * MU_DOM_C) for w, o in _ohren()]     # nur links (rechts gedruckt)
+    L.add(*[Cz(x, y, MU_DOM_U, H + 0.01, MU_DOM_D) for x, y in dome])
+    L.cut(*[Cz(x, y, MU_DOM_U - 0.01, MU_DOM_U + INS_T + 1.5, INS_D) for x, y in dome])
     R_ = Part('p2RahmenR', 'Deckel-Rahmen rechts (Druck 2 von 2)', K.BEIGE)
     R_.stages = [[k, list(ops)] for k, ops in voll.stages]
     R_.cut(gross(-AX - 20, RAHMEN_NAHT), B(RAHMEN_NAHT - 1, RAHMEN_NAHT + 12.3, Y_VA - 1, Y_HA + 1, H - 5, H))
@@ -795,7 +857,7 @@ KLAPPE_ONSHAPE = 'auf'
 
 def teile():
     t = [_gruppe(q, 'wanne') for q in wanne_haelften()]
-    t += [_gruppe(q, 'deckel') for q in rahmen_teile()]
+    t += [_gruppe(q, 'deckel') for q in rahmen_teile() + mulde_teile()]
     t += [_gruppe(q, 'klappe') for z in ZUSTAENDE for q in klappe_teile(z)]
     t += [_gruppe(q, q.name.replace('Frei', '')) for q in strom()]
     t += [_gruppe(q, 'pico' if 'Pico' in q.name else 'pi') for q in elektronik()]

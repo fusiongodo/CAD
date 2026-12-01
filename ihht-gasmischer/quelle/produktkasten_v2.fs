@@ -541,14 +541,6 @@ function p2_p2RahmenL(context is Context, id is Id, prog is box)
     const A0 = id + "p2RahmenL_a0";
     pgOp(context, A0 + "s0", vector(0, 0, 128.6) * millimeter, vector(1, 0, 0), vector(0, 1, 0), [[151.6, 50.4], [151.435, 52.078], [150.945, 53.691], [150.151, 55.178], [149.081, 56.481], [147.778, 57.551], [146.291, 58.345], [144.678, 58.835], [143, 59], [-143, 59], [-144.678, 58.835], [-146.291, 58.345], [-147.778, 57.551], [-149.081, 56.481], [-150.151, 55.178], [-150.945, 53.691], [-151.435, 52.078], [-151.6, 50.4], [-151.6, -145.6], [-151.435, -147.278], [-150.945, -148.891], [-150.151, -150.378], [-149.081, -151.681], [-147.778, -152.751], [-146.291, -153.545], [-144.678, -154.035], [-143, -154.2], [143, -154.2], [144.678, -154.035], [146.291, -153.545], [147.778, -152.751], [149.081, -151.681], [150.151, -150.378], [150.945, -148.891], [151.435, -147.278], [151.6, -145.6]], 2.4);
     pgOp(context, A0 + "s1", vector(0, 0, 120.6) * millimeter, vector(1, 0, 0), vector(0, 1, 0), [[148.4, 50.4], [148.296, 51.453], [147.989, 52.466], [147.49, 53.4], [146.818, 54.218], [146, 54.89], [145.066, 55.389], [144.053, 55.696], [143, 55.8], [-143, 55.8], [-144.053, 55.696], [-145.066, 55.389], [-146, 54.89], [-146.818, 54.218], [-147.49, 53.4], [-147.989, 52.466], [-148.296, 51.453], [-148.4, 50.4], [-148.4, -145.6], [-148.296, -146.653], [-147.989, -147.666], [-147.49, -148.6], [-146.818, -149.418], [-146, -150.09], [-145.066, -150.589], [-144.053, -150.896], [-143, -151], [143, -151], [144.053, -150.896], [145.066, -150.589], [146, -150.09], [146.818, -149.418], [147.49, -148.6], [147.989, -147.666], [148.296, -146.653], [148.4, -145.6]], 8.01);
-    fCuboid(context, A0 + "s2", { "corner1" : vector(-136.6, -150.8, 107.65) * millimeter, "corner2" : vector(52.2, -8, 109.65) * millimeter });
-    fCuboid(context, A0 + "s3", { "corner1" : vector(-136.6, -150.8, 107.65) * millimeter, "corner2" : vector(-134.6, -8, 128.61) * millimeter });
-    fCuboid(context, A0 + "s4", { "corner1" : vector(50.2, -150.8, 107.65) * millimeter, "corner2" : vector(52.2, -8, 128.61) * millimeter });
-    fCuboid(context, A0 + "s5", { "corner1" : vector(-136.6, -10, 107.65) * millimeter, "corner2" : vector(52.2, -8, 128.61) * millimeter });
-    fCuboid(context, A0 + "s6", { "corner1" : vector(-113.4, -150.8, 106) * millimeter, "corner2" : vector(-81.4, -142.6, 114.5) * millimeter });
-    fCuboid(context, A0 + "s7", { "corner1" : vector(-13.4, -150.8, 106) * millimeter, "corner2" : vector(18.6, -142.6, 114.5) * millimeter });
-    fCuboid(context, A0 + "s8", { "corner1" : vector(-79.4, -14.6, 125) * millimeter, "corner2" : vector(-55.4, -9.99, 128) * millimeter });
-    fCuboid(context, A0 + "s9", { "corner1" : vector(-39.4, -14.6, 125) * millimeter, "corner2" : vector(-15.4, -9.99, 128) * millimeter });
     prog[] = "Vereinigen Stufe 0";
     unionAll(context, id + "p2RahmenL_u0", qUnion([qCreatedBy(A0, EntityType.BODY)]));
     prog[] = "Schnittkörper Stufe 1";
@@ -559,32 +551,23 @@ function p2_p2RahmenL(context is Context, id is Id, prog is box)
     fCylinder(context, C1 + "o3", { "bottomCenter" : vector(144.6, -147.2, 119.6) * millimeter, "topCenter" : vector(144.6, -147.2, 128.6) * millimeter, "radius" : 7.1 * millimeter });
     fCylinder(context, C1 + "o4", { "bottomCenter" : vector(144.6, 52, 119.6) * millimeter, "topCenter" : vector(144.6, 52, 128.6) * millimeter, "radius" : 7.1 * millimeter });
     pgOp(context, C1 + "o5", vector(0, 0, 128.1) * millimeter, vector(1, 0, 0), vector(0, 1, 0), [[50.2, -13], [50.142, -12.415], [49.972, -11.852], [49.694, -11.333], [49.321, -10.879], [48.867, -10.506], [48.348, -10.228], [47.785, -10.058], [47.2, -10], [-131.6, -10], [-132.185, -10.058], [-132.748, -10.228], [-133.267, -10.506], [-133.721, -10.879], [-134.094, -11.333], [-134.372, -11.852], [-134.542, -12.415], [-134.6, -13], [-134.6, -147.4], [-134.542, -147.985], [-134.372, -148.548], [-134.094, -149.067], [-133.721, -149.521], [-133.267, -149.894], [-132.748, -150.172], [-132.185, -150.342], [-131.6, -150.4], [47.2, -150.4], [47.785, -150.342], [48.348, -150.172], [48.867, -149.894], [49.321, -149.521], [49.694, -149.067], [49.972, -148.548], [50.142, -147.985], [50.2, -147.4]], 3.9);
-    fCuboid(context, C1 + "o6", { "corner1" : vector(-134.6, -153.2, 119.6) * millimeter, "corner2" : vector(50.2, -141.6, 128.61) * millimeter });
+    fCuboid(context, C1 + "o6", { "corner1" : vector(-136.9, -153.2, 119.6) * millimeter, "corner2" : vector(52.5, -141.6, 128.61) * millimeter });
     fCuboid(context, C1 + "o7", { "corner1" : vector(-67.4, -11, 129.5) * millimeter, "corner2" : vector(-27.4, -1, 132) * millimeter });
-    fCuboid(context, C1 + "o8", { "corner1" : vector(22.6, -149.8, 106.65) * millimeter, "corner2" : vector(49.2, -127.6, 110.65) * millimeter });
-    fCuboid(context, C1 + "o9", { "corner1" : vector(-112.9, -142.9, 106.65) * millimeter, "corner2" : vector(-81.9, -140.3, 110.65) * millimeter });
-    fCuboid(context, C1 + "o10", { "corner1" : vector(-12.9, -142.9, 106.65) * millimeter, "corner2" : vector(18.1, -140.3, 110.65) * millimeter });
-    fCylinder(context, C1 + "o11", { "bottomCenter" : vector(-144.6, -147.2, 127.6) * millimeter, "topCenter" : vector(-144.6, -147.2, 132) * millimeter, "radius" : 1.7 * millimeter });
-    fCylinder(context, C1 + "o12", { "bottomCenter" : vector(-144.6, 52, 127.6) * millimeter, "topCenter" : vector(-144.6, 52, 132) * millimeter, "radius" : 1.7 * millimeter });
-    fCylinder(context, C1 + "o13", { "bottomCenter" : vector(144.6, -147.2, 127.6) * millimeter, "topCenter" : vector(144.6, -147.2, 132) * millimeter, "radius" : 1.7 * millimeter });
-    fCylinder(context, C1 + "o14", { "bottomCenter" : vector(144.6, 52, 127.6) * millimeter, "topCenter" : vector(144.6, 52, 132) * millimeter, "radius" : 1.7 * millimeter });
-    fCylinder(context, C1 + "o15", { "bottomCenter" : vector(-105.4, -151.8, 113.5) * millimeter, "topCenter" : vector(-105.4, -141.6, 113.5) * millimeter, "radius" : 1.3 * millimeter });
-    fCylinder(context, C1 + "o16", { "bottomCenter" : vector(-89.4, -151.8, 113.5) * millimeter, "topCenter" : vector(-89.4, -141.6, 113.5) * millimeter, "radius" : 1.3 * millimeter });
-    fCylinder(context, C1 + "o17", { "bottomCenter" : vector(-5.4, -151.8, 113.5) * millimeter, "topCenter" : vector(-5.4, -141.6, 113.5) * millimeter, "radius" : 1.3 * millimeter });
-    fCylinder(context, C1 + "o18", { "bottomCenter" : vector(10.6, -151.8, 113.5) * millimeter, "topCenter" : vector(10.6, -141.6, 113.5) * millimeter, "radius" : 1.3 * millimeter });
+    fCylinder(context, C1 + "o8", { "bottomCenter" : vector(-144.6, -147.2, 127.6) * millimeter, "topCenter" : vector(-144.6, -147.2, 132) * millimeter, "radius" : 1.7 * millimeter });
+    fCylinder(context, C1 + "o9", { "bottomCenter" : vector(-144.6, 52, 127.6) * millimeter, "topCenter" : vector(-144.6, 52, 132) * millimeter, "radius" : 1.7 * millimeter });
+    fCylinder(context, C1 + "o10", { "bottomCenter" : vector(144.6, -147.2, 127.6) * millimeter, "topCenter" : vector(144.6, -147.2, 132) * millimeter, "radius" : 1.7 * millimeter });
+    fCylinder(context, C1 + "o11", { "bottomCenter" : vector(144.6, 52, 127.6) * millimeter, "topCenter" : vector(144.6, 52, 132) * millimeter, "radius" : 1.7 * millimeter });
     prog[] = "Abziehen Stufe 1";
     cutAll(context, id + "p2RahmenL_x1", qUnion([qCreatedBy(A0, EntityType.BODY)]), qCreatedBy(C1, EntityType.BODY));
     prog[] = "Körper Stufe 2";
     const A2 = id + "p2RahmenL_a2";
-    fCuboid(context, A2 + "s0", { "corner1" : vector(-35, -150.8, 100.65) * millimeter, "corner2" : vector(-25, -142.8, 107.66) * millimeter });
-    fCuboid(context, A2 + "s1", { "corner1" : vector(-35, 47.8, 116.6) * millimeter, "corner2" : vector(-25, 55.8, 128.61) * millimeter });
+    fCuboid(context, A2 + "s0", { "corner1" : vector(-35, 47.8, 116.6) * millimeter, "corner2" : vector(-25, 55.8, 128.61) * millimeter });
     prog[] = "Vereinigen Stufe 2";
     unionAll(context, id + "p2RahmenL_u2", qUnion([qCreatedBy(A0, EntityType.BODY), qCreatedBy(A2, EntityType.BODY)]));
     prog[] = "Schnittkörper Stufe 3";
     const C3 = id + "p2RahmenL_c3";
-    fCylinder(context, C3 + "o0", { "bottomCenter" : vector(-30, -151.8, 104) * millimeter, "topCenter" : vector(-30, -143.8, 104) * millimeter, "radius" : 1.3 * millimeter });
-    fCylinder(context, C3 + "o1", { "bottomCenter" : vector(-30, 48.8, 122) * millimeter, "topCenter" : vector(-30, 57, 122) * millimeter, "radius" : 1.3 * millimeter });
-    fCuboid(context, C3 + "o2", { "corner1" : vector(60, -164.2, 88.6) * millimeter, "corner2" : vector(171.6, 69, 141) * millimeter });
+    fCylinder(context, C3 + "o0", { "bottomCenter" : vector(-30, 48.8, 122) * millimeter, "topCenter" : vector(-30, 57, 122) * millimeter, "radius" : 1.3 * millimeter });
+    fCuboid(context, C3 + "o1", { "corner1" : vector(60, -164.2, 88.6) * millimeter, "corner2" : vector(171.6, 69, 141) * millimeter });
     prog[] = "Abziehen Stufe 3";
     cutAll(context, id + "p2RahmenL_x3", qUnion([qCreatedBy(A0, EntityType.BODY), qCreatedBy(A2, EntityType.BODY)]), qCreatedBy(C3, EntityType.BODY));
     prog[] = "Körper Stufe 4";
@@ -600,8 +583,28 @@ function p2_p2RahmenL(context is Context, id is Id, prog is box)
     fCylinder(context, C5 + "o2", { "bottomCenter" : vector(66, 20, 125.1) * millimeter, "topCenter" : vector(66, 20, 128.61) * millimeter, "radius" : 1.3 * millimeter });
     prog[] = "Abziehen Stufe 5";
     cutAll(context, id + "p2RahmenL_x5", qUnion([qCreatedBy(A0, EntityType.BODY), qCreatedBy(A2, EntityType.BODY), qCreatedBy(A4, EntityType.BODY)]), qCreatedBy(C5, EntityType.BODY));
+    prog[] = "Körper Stufe 6";
+    const A6 = id + "p2RahmenL_a6";
+    fCylinder(context, A6 + "s0", { "bottomCenter" : vector(-141.2, -135, 121.6) * millimeter, "topCenter" : vector(-141.2, -135, 128.61) * millimeter, "radius" : 3.8 * millimeter });
+    fCylinder(context, A6 + "s1", { "bottomCenter" : vector(-141.2, -40, 121.6) * millimeter, "topCenter" : vector(-141.2, -40, 128.61) * millimeter, "radius" : 3.8 * millimeter });
+    fCylinder(context, A6 + "s2", { "bottomCenter" : vector(56.8, -135, 121.6) * millimeter, "topCenter" : vector(56.8, -135, 128.61) * millimeter, "radius" : 3.8 * millimeter });
+    fCylinder(context, A6 + "s3", { "bottomCenter" : vector(56.8, -40, 121.6) * millimeter, "topCenter" : vector(56.8, -40, 128.61) * millimeter, "radius" : 3.8 * millimeter });
+    fCylinder(context, A6 + "s4", { "bottomCenter" : vector(-100, -3.4, 121.6) * millimeter, "topCenter" : vector(-100, -3.4, 128.61) * millimeter, "radius" : 3.8 * millimeter });
+    fCylinder(context, A6 + "s5", { "bottomCenter" : vector(0, -3.4, 121.6) * millimeter, "topCenter" : vector(0, -3.4, 128.61) * millimeter, "radius" : 3.8 * millimeter });
+    prog[] = "Vereinigen Stufe 6";
+    unionAll(context, id + "p2RahmenL_u6", qUnion([qCreatedBy(A0, EntityType.BODY), qCreatedBy(A2, EntityType.BODY), qCreatedBy(A4, EntityType.BODY), qCreatedBy(A6, EntityType.BODY)]));
+    prog[] = "Schnittkörper Stufe 7";
+    const C7 = id + "p2RahmenL_c7";
+    fCylinder(context, C7 + "o0", { "bottomCenter" : vector(-141.2, -135, 121.59) * millimeter, "topCenter" : vector(-141.2, -135, 127.1) * millimeter, "radius" : 2 * millimeter });
+    fCylinder(context, C7 + "o1", { "bottomCenter" : vector(-141.2, -40, 121.59) * millimeter, "topCenter" : vector(-141.2, -40, 127.1) * millimeter, "radius" : 2 * millimeter });
+    fCylinder(context, C7 + "o2", { "bottomCenter" : vector(56.8, -135, 121.59) * millimeter, "topCenter" : vector(56.8, -135, 127.1) * millimeter, "radius" : 2 * millimeter });
+    fCylinder(context, C7 + "o3", { "bottomCenter" : vector(56.8, -40, 121.59) * millimeter, "topCenter" : vector(56.8, -40, 127.1) * millimeter, "radius" : 2 * millimeter });
+    fCylinder(context, C7 + "o4", { "bottomCenter" : vector(-100, -3.4, 121.59) * millimeter, "topCenter" : vector(-100, -3.4, 127.1) * millimeter, "radius" : 2 * millimeter });
+    fCylinder(context, C7 + "o5", { "bottomCenter" : vector(0, -3.4, 121.59) * millimeter, "topCenter" : vector(0, -3.4, 127.1) * millimeter, "radius" : 2 * millimeter });
+    prog[] = "Abziehen Stufe 7";
+    cutAll(context, id + "p2RahmenL_x7", qUnion([qCreatedBy(A0, EntityType.BODY), qCreatedBy(A2, EntityType.BODY), qCreatedBy(A4, EntityType.BODY), qCreatedBy(A6, EntityType.BODY)]), qCreatedBy(C7, EntityType.BODY));
     prog[] = "Name/Farbe";
-    finishPart(context, qUnion([qCreatedBy(A0, EntityType.BODY), qCreatedBy(A2, EntityType.BODY), qCreatedBy(A4, EntityType.BODY)]), "Deckel-Rahmen links mit Mulde (Display-Klappe, Druck 1 von 2)", color(0.87, 0.81, 0.69));
+    finishPart(context, qUnion([qCreatedBy(A0, EntityType.BODY), qCreatedBy(A2, EntityType.BODY), qCreatedBy(A4, EntityType.BODY), qCreatedBy(A6, EntityType.BODY)]), "Deckel-Rahmen links (Mulde eigenes Teil, Druck 1 von 2)", color(0.87, 0.81, 0.69));
 }
 
 function p2_p2RahmenR(context is Context, id is Id, prog is box)
@@ -610,14 +613,6 @@ function p2_p2RahmenR(context is Context, id is Id, prog is box)
     const A0 = id + "p2RahmenR_a0";
     pgOp(context, A0 + "s0", vector(0, 0, 128.6) * millimeter, vector(1, 0, 0), vector(0, 1, 0), [[151.6, 50.4], [151.435, 52.078], [150.945, 53.691], [150.151, 55.178], [149.081, 56.481], [147.778, 57.551], [146.291, 58.345], [144.678, 58.835], [143, 59], [-143, 59], [-144.678, 58.835], [-146.291, 58.345], [-147.778, 57.551], [-149.081, 56.481], [-150.151, 55.178], [-150.945, 53.691], [-151.435, 52.078], [-151.6, 50.4], [-151.6, -145.6], [-151.435, -147.278], [-150.945, -148.891], [-150.151, -150.378], [-149.081, -151.681], [-147.778, -152.751], [-146.291, -153.545], [-144.678, -154.035], [-143, -154.2], [143, -154.2], [144.678, -154.035], [146.291, -153.545], [147.778, -152.751], [149.081, -151.681], [150.151, -150.378], [150.945, -148.891], [151.435, -147.278], [151.6, -145.6]], 2.4);
     pgOp(context, A0 + "s1", vector(0, 0, 120.6) * millimeter, vector(1, 0, 0), vector(0, 1, 0), [[148.4, 50.4], [148.296, 51.453], [147.989, 52.466], [147.49, 53.4], [146.818, 54.218], [146, 54.89], [145.066, 55.389], [144.053, 55.696], [143, 55.8], [-143, 55.8], [-144.053, 55.696], [-145.066, 55.389], [-146, 54.89], [-146.818, 54.218], [-147.49, 53.4], [-147.989, 52.466], [-148.296, 51.453], [-148.4, 50.4], [-148.4, -145.6], [-148.296, -146.653], [-147.989, -147.666], [-147.49, -148.6], [-146.818, -149.418], [-146, -150.09], [-145.066, -150.589], [-144.053, -150.896], [-143, -151], [143, -151], [144.053, -150.896], [145.066, -150.589], [146, -150.09], [146.818, -149.418], [147.49, -148.6], [147.989, -147.666], [148.296, -146.653], [148.4, -145.6]], 8.01);
-    fCuboid(context, A0 + "s2", { "corner1" : vector(-136.6, -150.8, 107.65) * millimeter, "corner2" : vector(52.2, -8, 109.65) * millimeter });
-    fCuboid(context, A0 + "s3", { "corner1" : vector(-136.6, -150.8, 107.65) * millimeter, "corner2" : vector(-134.6, -8, 128.61) * millimeter });
-    fCuboid(context, A0 + "s4", { "corner1" : vector(50.2, -150.8, 107.65) * millimeter, "corner2" : vector(52.2, -8, 128.61) * millimeter });
-    fCuboid(context, A0 + "s5", { "corner1" : vector(-136.6, -10, 107.65) * millimeter, "corner2" : vector(52.2, -8, 128.61) * millimeter });
-    fCuboid(context, A0 + "s6", { "corner1" : vector(-113.4, -150.8, 106) * millimeter, "corner2" : vector(-81.4, -142.6, 114.5) * millimeter });
-    fCuboid(context, A0 + "s7", { "corner1" : vector(-13.4, -150.8, 106) * millimeter, "corner2" : vector(18.6, -142.6, 114.5) * millimeter });
-    fCuboid(context, A0 + "s8", { "corner1" : vector(-79.4, -14.6, 125) * millimeter, "corner2" : vector(-55.4, -9.99, 128) * millimeter });
-    fCuboid(context, A0 + "s9", { "corner1" : vector(-39.4, -14.6, 125) * millimeter, "corner2" : vector(-15.4, -9.99, 128) * millimeter });
     prog[] = "Vereinigen Stufe 0";
     unionAll(context, id + "p2RahmenR_u0", qUnion([qCreatedBy(A0, EntityType.BODY)]));
     prog[] = "Schnittkörper Stufe 1";
@@ -628,40 +623,98 @@ function p2_p2RahmenR(context is Context, id is Id, prog is box)
     fCylinder(context, C1 + "o3", { "bottomCenter" : vector(144.6, -147.2, 119.6) * millimeter, "topCenter" : vector(144.6, -147.2, 128.6) * millimeter, "radius" : 7.1 * millimeter });
     fCylinder(context, C1 + "o4", { "bottomCenter" : vector(144.6, 52, 119.6) * millimeter, "topCenter" : vector(144.6, 52, 128.6) * millimeter, "radius" : 7.1 * millimeter });
     pgOp(context, C1 + "o5", vector(0, 0, 128.1) * millimeter, vector(1, 0, 0), vector(0, 1, 0), [[50.2, -13], [50.142, -12.415], [49.972, -11.852], [49.694, -11.333], [49.321, -10.879], [48.867, -10.506], [48.348, -10.228], [47.785, -10.058], [47.2, -10], [-131.6, -10], [-132.185, -10.058], [-132.748, -10.228], [-133.267, -10.506], [-133.721, -10.879], [-134.094, -11.333], [-134.372, -11.852], [-134.542, -12.415], [-134.6, -13], [-134.6, -147.4], [-134.542, -147.985], [-134.372, -148.548], [-134.094, -149.067], [-133.721, -149.521], [-133.267, -149.894], [-132.748, -150.172], [-132.185, -150.342], [-131.6, -150.4], [47.2, -150.4], [47.785, -150.342], [48.348, -150.172], [48.867, -149.894], [49.321, -149.521], [49.694, -149.067], [49.972, -148.548], [50.142, -147.985], [50.2, -147.4]], 3.9);
-    fCuboid(context, C1 + "o6", { "corner1" : vector(-134.6, -153.2, 119.6) * millimeter, "corner2" : vector(50.2, -141.6, 128.61) * millimeter });
+    fCuboid(context, C1 + "o6", { "corner1" : vector(-136.9, -153.2, 119.6) * millimeter, "corner2" : vector(52.5, -141.6, 128.61) * millimeter });
     fCuboid(context, C1 + "o7", { "corner1" : vector(-67.4, -11, 129.5) * millimeter, "corner2" : vector(-27.4, -1, 132) * millimeter });
-    fCuboid(context, C1 + "o8", { "corner1" : vector(22.6, -149.8, 106.65) * millimeter, "corner2" : vector(49.2, -127.6, 110.65) * millimeter });
-    fCuboid(context, C1 + "o9", { "corner1" : vector(-112.9, -142.9, 106.65) * millimeter, "corner2" : vector(-81.9, -140.3, 110.65) * millimeter });
-    fCuboid(context, C1 + "o10", { "corner1" : vector(-12.9, -142.9, 106.65) * millimeter, "corner2" : vector(18.1, -140.3, 110.65) * millimeter });
-    fCylinder(context, C1 + "o11", { "bottomCenter" : vector(-144.6, -147.2, 127.6) * millimeter, "topCenter" : vector(-144.6, -147.2, 132) * millimeter, "radius" : 1.7 * millimeter });
-    fCylinder(context, C1 + "o12", { "bottomCenter" : vector(-144.6, 52, 127.6) * millimeter, "topCenter" : vector(-144.6, 52, 132) * millimeter, "radius" : 1.7 * millimeter });
-    fCylinder(context, C1 + "o13", { "bottomCenter" : vector(144.6, -147.2, 127.6) * millimeter, "topCenter" : vector(144.6, -147.2, 132) * millimeter, "radius" : 1.7 * millimeter });
-    fCylinder(context, C1 + "o14", { "bottomCenter" : vector(144.6, 52, 127.6) * millimeter, "topCenter" : vector(144.6, 52, 132) * millimeter, "radius" : 1.7 * millimeter });
-    fCylinder(context, C1 + "o15", { "bottomCenter" : vector(-105.4, -151.8, 113.5) * millimeter, "topCenter" : vector(-105.4, -141.6, 113.5) * millimeter, "radius" : 1.3 * millimeter });
-    fCylinder(context, C1 + "o16", { "bottomCenter" : vector(-89.4, -151.8, 113.5) * millimeter, "topCenter" : vector(-89.4, -141.6, 113.5) * millimeter, "radius" : 1.3 * millimeter });
-    fCylinder(context, C1 + "o17", { "bottomCenter" : vector(-5.4, -151.8, 113.5) * millimeter, "topCenter" : vector(-5.4, -141.6, 113.5) * millimeter, "radius" : 1.3 * millimeter });
-    fCylinder(context, C1 + "o18", { "bottomCenter" : vector(10.6, -151.8, 113.5) * millimeter, "topCenter" : vector(10.6, -141.6, 113.5) * millimeter, "radius" : 1.3 * millimeter });
+    fCylinder(context, C1 + "o8", { "bottomCenter" : vector(-144.6, -147.2, 127.6) * millimeter, "topCenter" : vector(-144.6, -147.2, 132) * millimeter, "radius" : 1.7 * millimeter });
+    fCylinder(context, C1 + "o9", { "bottomCenter" : vector(-144.6, 52, 127.6) * millimeter, "topCenter" : vector(-144.6, 52, 132) * millimeter, "radius" : 1.7 * millimeter });
+    fCylinder(context, C1 + "o10", { "bottomCenter" : vector(144.6, -147.2, 127.6) * millimeter, "topCenter" : vector(144.6, -147.2, 132) * millimeter, "radius" : 1.7 * millimeter });
+    fCylinder(context, C1 + "o11", { "bottomCenter" : vector(144.6, 52, 127.6) * millimeter, "topCenter" : vector(144.6, 52, 132) * millimeter, "radius" : 1.7 * millimeter });
     prog[] = "Abziehen Stufe 1";
     cutAll(context, id + "p2RahmenR_x1", qUnion([qCreatedBy(A0, EntityType.BODY)]), qCreatedBy(C1, EntityType.BODY));
     prog[] = "Körper Stufe 2";
     const A2 = id + "p2RahmenR_a2";
-    fCuboid(context, A2 + "s0", { "corner1" : vector(-35, -150.8, 100.65) * millimeter, "corner2" : vector(-25, -142.8, 107.66) * millimeter });
-    fCuboid(context, A2 + "s1", { "corner1" : vector(-35, 47.8, 116.6) * millimeter, "corner2" : vector(-25, 55.8, 128.61) * millimeter });
+    fCuboid(context, A2 + "s0", { "corner1" : vector(-35, 47.8, 116.6) * millimeter, "corner2" : vector(-25, 55.8, 128.61) * millimeter });
     prog[] = "Vereinigen Stufe 2";
     unionAll(context, id + "p2RahmenR_u2", qUnion([qCreatedBy(A0, EntityType.BODY), qCreatedBy(A2, EntityType.BODY)]));
     prog[] = "Schnittkörper Stufe 3";
     const C3 = id + "p2RahmenR_c3";
-    fCylinder(context, C3 + "o0", { "bottomCenter" : vector(-30, -151.8, 104) * millimeter, "topCenter" : vector(-30, -143.8, 104) * millimeter, "radius" : 1.3 * millimeter });
-    fCylinder(context, C3 + "o1", { "bottomCenter" : vector(-30, 48.8, 122) * millimeter, "topCenter" : vector(-30, 57, 122) * millimeter, "radius" : 1.3 * millimeter });
-    fCuboid(context, C3 + "o2", { "corner1" : vector(-171.6, -164.2, 88.6) * millimeter, "corner2" : vector(60, 69, 141) * millimeter });
-    fCuboid(context, C3 + "o3", { "corner1" : vector(59, -155.2, 123.6) * millimeter, "corner2" : vector(72.3, 60, 128.6) * millimeter });
-    fCylinder(context, C3 + "o4", { "bottomCenter" : vector(66, -120, 127.6) * millimeter, "topCenter" : vector(66, -120, 132) * millimeter, "radius" : 1.7 * millimeter });
-    fCylinder(context, C3 + "o5", { "bottomCenter" : vector(66, -50, 127.6) * millimeter, "topCenter" : vector(66, -50, 132) * millimeter, "radius" : 1.7 * millimeter });
-    fCylinder(context, C3 + "o6", { "bottomCenter" : vector(66, 20, 127.6) * millimeter, "topCenter" : vector(66, 20, 132) * millimeter, "radius" : 1.7 * millimeter });
+    fCylinder(context, C3 + "o0", { "bottomCenter" : vector(-30, 48.8, 122) * millimeter, "topCenter" : vector(-30, 57, 122) * millimeter, "radius" : 1.3 * millimeter });
+    fCuboid(context, C3 + "o1", { "corner1" : vector(-171.6, -164.2, 88.6) * millimeter, "corner2" : vector(60, 69, 141) * millimeter });
+    fCuboid(context, C3 + "o2", { "corner1" : vector(59, -155.2, 123.6) * millimeter, "corner2" : vector(72.3, 60, 128.6) * millimeter });
+    fCylinder(context, C3 + "o3", { "bottomCenter" : vector(66, -120, 127.6) * millimeter, "topCenter" : vector(66, -120, 132) * millimeter, "radius" : 1.7 * millimeter });
+    fCylinder(context, C3 + "o4", { "bottomCenter" : vector(66, -50, 127.6) * millimeter, "topCenter" : vector(66, -50, 132) * millimeter, "radius" : 1.7 * millimeter });
+    fCylinder(context, C3 + "o5", { "bottomCenter" : vector(66, 20, 127.6) * millimeter, "topCenter" : vector(66, 20, 132) * millimeter, "radius" : 1.7 * millimeter });
     prog[] = "Abziehen Stufe 3";
     cutAll(context, id + "p2RahmenR_x3", qUnion([qCreatedBy(A0, EntityType.BODY), qCreatedBy(A2, EntityType.BODY)]), qCreatedBy(C3, EntityType.BODY));
     prog[] = "Name/Farbe";
     finishPart(context, qUnion([qCreatedBy(A0, EntityType.BODY), qCreatedBy(A2, EntityType.BODY)]), "Deckel-Rahmen rechts (Druck 2 von 2)", color(0.87, 0.81, 0.69));
+}
+
+function p2_p2Mulde(context is Context, id is Id, prog is box)
+{
+    prog[] = "Körper Stufe 0";
+    const A0 = id + "p2Mulde_a0";
+    fCuboid(context, A0 + "s0", { "corner1" : vector(-136.6, -150.8, 107.65) * millimeter, "corner2" : vector(52.2, -8, 109.65) * millimeter });
+    fCuboid(context, A0 + "s1", { "corner1" : vector(-136.6, -150.8, 107.65) * millimeter, "corner2" : vector(-134.6, -8, 128.4) * millimeter });
+    fCuboid(context, A0 + "s2", { "corner1" : vector(50.2, -150.8, 107.65) * millimeter, "corner2" : vector(52.2, -8, 128.4) * millimeter });
+    fCuboid(context, A0 + "s3", { "corner1" : vector(-136.6, -10, 107.65) * millimeter, "corner2" : vector(52.2, -8, 128.4) * millimeter });
+    fCuboid(context, A0 + "s4", { "corner1" : vector(-113.4, -150.8, 107.65) * millimeter, "corner2" : vector(-81.4, -142.6, 114.5) * millimeter });
+    fCuboid(context, A0 + "s5", { "corner1" : vector(-13.4, -150.8, 107.65) * millimeter, "corner2" : vector(18.6, -142.6, 114.5) * millimeter });
+    pgOp(context, A0 + "s6", vector(-55.4, -9.99, 0) * millimeter, vector(0, -1, 0), vector(0, 0, 1), [[-0.5, 119.89], [4.61, 125], [4.61, 128], [-0.5, 128]], 24);
+    pgOp(context, A0 + "s7", vector(-15.4, -9.99, 0) * millimeter, vector(0, -1, 0), vector(0, 0, 1), [[-0.5, 119.89], [4.61, 125], [4.61, 128], [-0.5, 128]], 24);
+    pgOp(context, A0 + "s8", vector(-136.6, -140, 0) * millimeter, vector(-1, 0, 0), vector(0, 0, 1), [[-0.5, 109.7], [8.4, 118.6], [8.4, 121.6], [-0.5, 121.6]], 10);
+    pgOp(context, A0 + "s9", vector(-136.6, -45, 0) * millimeter, vector(-1, 0, 0), vector(0, 0, 1), [[-0.5, 109.7], [8.4, 118.6], [8.4, 121.6], [-0.5, 121.6]], 10);
+    pgOp(context, A0 + "s10", vector(52.2, -130, 0) * millimeter, vector(1, 0, 0), vector(0, 0, 1), [[-0.5, 109.7], [8.4, 118.6], [8.4, 121.6], [-0.5, 121.6]], 10);
+    pgOp(context, A0 + "s11", vector(52.2, -35, 0) * millimeter, vector(1, 0, 0), vector(0, 0, 1), [[-0.5, 109.7], [8.4, 118.6], [8.4, 121.6], [-0.5, 121.6]], 10);
+    pgOp(context, A0 + "s12", vector(-105, -8, 0) * millimeter, vector(0, 1, 0), vector(0, 0, 1), [[-0.5, 109.7], [8.4, 118.6], [8.4, 121.6], [-0.5, 121.6]], 10);
+    pgOp(context, A0 + "s13", vector(-5, -8, 0) * millimeter, vector(0, 1, 0), vector(0, 0, 1), [[-0.5, 109.7], [8.4, 118.6], [8.4, 121.6], [-0.5, 121.6]], 10);
+    prog[] = "Vereinigen Stufe 0";
+    unionAll(context, id + "p2Mulde_u0", qUnion([qCreatedBy(A0, EntityType.BODY)]));
+    prog[] = "Schnittkörper Stufe 1";
+    const C1 = id + "p2Mulde_c1";
+    fCuboid(context, C1 + "o0", { "corner1" : vector(22.6, -149.8, 106.65) * millimeter, "corner2" : vector(49.2, -127.6, 110.65) * millimeter });
+    fCuboid(context, C1 + "o1", { "corner1" : vector(-112.9, -142.9, 106.65) * millimeter, "corner2" : vector(-81.9, -140.3, 110.65) * millimeter });
+    fCuboid(context, C1 + "o2", { "corner1" : vector(-12.9, -142.9, 106.65) * millimeter, "corner2" : vector(18.1, -140.3, 110.65) * millimeter });
+    fCylinder(context, C1 + "o3", { "bottomCenter" : vector(-105.4, -151.8, 113.5) * millimeter, "topCenter" : vector(-105.4, -141.6, 113.5) * millimeter, "radius" : 1.3 * millimeter });
+    fCylinder(context, C1 + "o4", { "bottomCenter" : vector(-89.4, -151.8, 113.5) * millimeter, "topCenter" : vector(-89.4, -141.6, 113.5) * millimeter, "radius" : 1.3 * millimeter });
+    fCylinder(context, C1 + "o5", { "bottomCenter" : vector(-5.4, -151.8, 113.5) * millimeter, "topCenter" : vector(-5.4, -141.6, 113.5) * millimeter, "radius" : 1.3 * millimeter });
+    fCylinder(context, C1 + "o6", { "bottomCenter" : vector(10.6, -151.8, 113.5) * millimeter, "topCenter" : vector(10.6, -141.6, 113.5) * millimeter, "radius" : 1.3 * millimeter });
+    fCylinder(context, C1 + "o7", { "bottomCenter" : vector(-141.2, -135, 106.65) * millimeter, "topCenter" : vector(-141.2, -135, 122.6) * millimeter, "radius" : 1.7 * millimeter });
+    fCylinder(context, C1 + "o8", { "bottomCenter" : vector(-141.2, -40, 106.65) * millimeter, "topCenter" : vector(-141.2, -40, 122.6) * millimeter, "radius" : 1.7 * millimeter });
+    fCylinder(context, C1 + "o9", { "bottomCenter" : vector(56.8, -135, 106.65) * millimeter, "topCenter" : vector(56.8, -135, 122.6) * millimeter, "radius" : 1.7 * millimeter });
+    fCylinder(context, C1 + "o10", { "bottomCenter" : vector(56.8, -40, 106.65) * millimeter, "topCenter" : vector(56.8, -40, 122.6) * millimeter, "radius" : 1.7 * millimeter });
+    fCylinder(context, C1 + "o11", { "bottomCenter" : vector(-100, -3.4, 106.65) * millimeter, "topCenter" : vector(-100, -3.4, 122.6) * millimeter, "radius" : 1.7 * millimeter });
+    fCylinder(context, C1 + "o12", { "bottomCenter" : vector(0, -3.4, 106.65) * millimeter, "topCenter" : vector(0, -3.4, 122.6) * millimeter, "radius" : 1.7 * millimeter });
+    fCylinder(context, C1 + "o13", { "bottomCenter" : vector(-141.2, -135, 106.65) * millimeter, "topCenter" : vector(-141.2, -135, 118.6) * millimeter, "radius" : 3.25 * millimeter });
+    fCylinder(context, C1 + "o14", { "bottomCenter" : vector(-141.2, -40, 106.65) * millimeter, "topCenter" : vector(-141.2, -40, 118.6) * millimeter, "radius" : 3.25 * millimeter });
+    fCylinder(context, C1 + "o15", { "bottomCenter" : vector(56.8, -135, 106.65) * millimeter, "topCenter" : vector(56.8, -135, 118.6) * millimeter, "radius" : 3.25 * millimeter });
+    fCylinder(context, C1 + "o16", { "bottomCenter" : vector(56.8, -40, 106.65) * millimeter, "topCenter" : vector(56.8, -40, 118.6) * millimeter, "radius" : 3.25 * millimeter });
+    fCylinder(context, C1 + "o17", { "bottomCenter" : vector(-100, -3.4, 106.65) * millimeter, "topCenter" : vector(-100, -3.4, 118.6) * millimeter, "radius" : 3.25 * millimeter });
+    fCylinder(context, C1 + "o18", { "bottomCenter" : vector(0, -3.4, 106.65) * millimeter, "topCenter" : vector(0, -3.4, 118.6) * millimeter, "radius" : 3.25 * millimeter });
+    fCylinder(context, C1 + "o19", { "bottomCenter" : vector(-36, -146.8, 106.65) * millimeter, "topCenter" : vector(-36, -146.8, 110.65) * millimeter, "radius" : 1.7 * millimeter });
+    fCylinder(context, C1 + "o20", { "bottomCenter" : vector(-24, -146.8, 106.65) * millimeter, "topCenter" : vector(-24, -146.8, 110.65) * millimeter, "radius" : 1.7 * millimeter });
+    prog[] = "Abziehen Stufe 1";
+    cutAll(context, id + "p2Mulde_x1", qUnion([qCreatedBy(A0, EntityType.BODY)]), qCreatedBy(C1, EntityType.BODY));
+    prog[] = "Name/Farbe";
+    finishPart(context, qUnion([qCreatedBy(A0, EntityType.BODY)]), "Display-Mulde (an die Rahmenplatte geschraubt, 6 x M3 x 8 von unten)", color(0.87, 0.81, 0.69));
+}
+
+function p2_p2MuldeKlotz(context is Context, id is Id, prog is box)
+{
+    prog[] = "Körper Stufe 0";
+    const A0 = id + "p2MuldeKlotz_a0";
+    fCuboid(context, A0 + "s0", { "corner1" : vector(-40, -150.8, 100.65) * millimeter, "corner2" : vector(-20, -142.8, 107.65) * millimeter });
+    prog[] = "Vereinigen Stufe 0";
+    unionAll(context, id + "p2MuldeKlotz_u0", qUnion([qCreatedBy(A0, EntityType.BODY)]));
+    prog[] = "Schnittkörper Stufe 1";
+    const C1 = id + "p2MuldeKlotz_c1";
+    fCylinder(context, C1 + "o0", { "bottomCenter" : vector(-30, -151.8, 104) * millimeter, "topCenter" : vector(-30, -143.8, 104) * millimeter, "radius" : 1.3 * millimeter });
+    fCylinder(context, C1 + "o1", { "bottomCenter" : vector(-36, -146.8, 101.65) * millimeter, "topCenter" : vector(-36, -146.8, 108.65) * millimeter, "radius" : 1.3 * millimeter });
+    fCylinder(context, C1 + "o2", { "bottomCenter" : vector(-24, -146.8, 101.65) * millimeter, "topCenter" : vector(-24, -146.8, 108.65) * millimeter, "radius" : 1.3 * millimeter });
+    prog[] = "Abziehen Stufe 1";
+    cutAll(context, id + "p2MuldeKlotz_x1", qUnion([qCreatedBy(A0, EntityType.BODY)]), qCreatedBy(C1, EntityType.BODY));
+    prog[] = "Name/Farbe";
+    finishPart(context, qUnion([qCreatedBy(A0, EntityType.BODY)]), "Klötzchen Mittelschraube vorn (unter die Mulde, 2 x M3 x 10 von oben)", color(0.87, 0.81, 0.69));
 }
 
 function p2_p2KlappeAuf(context is Context, id is Id, prog is box)
@@ -3941,6 +3994,24 @@ export const produktkastenV2 = defineFeature(function(context is Context, id is 
         }
         try
         {
+            p2_p2Mulde(context, id, prog);
+            okCount += 1;
+        }
+        catch (error)
+        {
+            failed = append(failed, "p2Mulde @ " ~ prog[] ~ " -> " ~ toString(error));
+        }
+        try
+        {
+            p2_p2MuldeKlotz(context, id, prog);
+            okCount += 1;
+        }
+        catch (error)
+        {
+            failed = append(failed, "p2MuldeKlotz @ " ~ prog[] ~ " -> " ~ toString(error));
+        }
+        try
+        {
             p2_p2KlappeAuf(context, id, prog);
             okCount += 1;
         }
@@ -4801,7 +4872,7 @@ export const produktkastenV2 = defineFeature(function(context is Context, id is 
         }
         if (size(failed) > 0)
         {
-            var msg = "OK: " ~ toString(okCount) ~ " von 96 Teilen. Fehler: ";
+            var msg = "OK: " ~ toString(okCount) ~ " von 98 Teilen. Fehler: ";
             for (var s in failed)
                 msg = msg ~ s ~ " || ";
             reportFeatureWarning(context, id, msg);
