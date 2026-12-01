@@ -15,7 +15,7 @@ einstellungen:
   gramm: 3.5
 drucker:
 gedruckt_am:
-ergebnis:
+ergebnis: verworfen: zusammengelegt auf Platte produktkasten_v2_tag.3mf (Alex: weniger Platten)
 ---
 
 CPAP-Schlauch (22 mm) an den Ausgang des Mischers (Tülle Ø 7).
