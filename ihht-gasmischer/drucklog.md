@@ -63,9 +63,12 @@ Ohne das wissen wir in 2 Wochen nicht mehr, was gedruckt wurde, und drucken alle
 
 | Datum | Datei | Teile / Variante | gedruckt | eingebaut | Ergebnis |
 |---|---|---|---|---|---|
-| 01.12. | `druck/produktkasten_v2_innen_riegel.3mf`, Quelle `quelle/produktkasten_v2_innen_3mf.py` | Riegel unten L/R (Einbaulage) + Riegel oben L/R (flach), 3 Wände, 15 %, ohne Stützen | übergeben, zweiter Drucker (2 h 17, 96 g) | – | – |
+| 01.12. | `druck/produktkasten_v2_traeger.3mf`, Quelle `quelle/produktkasten_v2_platten_3mf.py` | OCS-Träger hi + lo, Einbaulage, Stützen nur vom Bett unter den 2 Armen (Bäume Abstand 10, Kontakt 0,5) | übergeben (1 h 40, 65 g) | – | – |
+| 01.12. | `druck/produktkasten_v2_deckel_rechts.3mf` | Deckel-Rahmen rechts (Oberseite aufs Bett) + Display-Klappe (Außenseite aufs Bett), ohne Stützen | übergeben (2 h 09, 120 g) | – | – |
+| 01.12. | `druck/produktkasten_v2_deckel_links.3mf` | Deckel-Rahmen links mit Mulde, Oberseite aufs Bett. Stützen nur vom Bett unter dem Mulden-Boden, halb so dicht | übergeben (10 h, 249 g) | – | – |
+| 01.12. | `druck/produktkasten_v2_innen_riegel.3mf`, Quelle `quelle/produktkasten_v2_innen_3mf.py` | Riegel unten L/R (Einbaulage) + Riegel oben L/R (flach), 3 Wände, 15 %, ohne Stützen | ja (Alex 01.12.) | – | – |
 | 30.11./01.12. nachts | `druck/produktkasten_v2_wanne_links.3mf` | Wanne links V2, weiß | ja | – | Alex: wunderschön. Bambu Studio hat trotz `enable_support = 0` in der Datei Baumstützen gedruckt (eigenes Prozessprofil). Dichte Stützen unter der Bodenlasche (1,9 hoch, 9 breit) kaum zu entfernen, mit der Zange ein Loch ins Teil gerissen. Lasche lag 0,5 zu tief → rechte Hälfte angepasst |
-| 01.12. | `druck/produktkasten_v2_wanne_rechts.3mf` | Wanne rechts V2 mit Aussparungen für die Laschen der linken Hälfte (0,3 Luft), weiß | übergeben, noch nicht gedruckt (6 h 54, 401 g) | – | – |
+| 01.12. | `druck/produktkasten_v2_wanne_rechts.3mf` | Wanne rechts V2 mit Aussparungen für die Laschen der linken Hälfte (0,3 Luft), weiß | ja (Alex 01.12.) | – | – |
 | 25.11. abends | ihht-pi `welle_zapfen_6200_e3_5.3mf` | Welle mit Zapfen e 3,5 + Distanzring (V9), 1 Stück | ja | noch nicht (Alex fragte nach dem Ring) | – |
 | 28.11. | `druck/cpap_cpap_adapter.3mf` | Adapter CPAP-Schlauch auf CPAP-Schlauch, gerade, 1 Stück | übergeben, noch nicht gedruckt (20 min, 5 g) | – | Alex: eilig, ein Stück |
 | 28.11. | `druck/cpap_o2_adapter.3mf` | Adapter CPAP-Schlauch (22 mm) auf dünne Tülle Ø 7, gerade 1:1, 1 Stück | übergeben, noch nicht gedruckt (19 min, 3,5 g) | – | Alex: CPAP-Schlauch an den Ausgang des Mischers anschließen. Wie die Splitter, aber ohne Verzweigung |
