@@ -14,8 +14,8 @@ einstellungen:
   dauer: 7 h 11
   gramm: 404
 drucker:
-gedruckt_am:
-ergebnis:
+gedruckt_am: 2026-12-01
+ergebnis: gedruckt weiß, schön; Baumstützen unter der Bodenlasche (Profil-Support an), schwer zu entfernen, ein Loch gerissen
 ---
 
 Wannenhälfte links des Produktkastens V2 (Wand 3,0, 14 Wandrippen, Boden geschlossen mit Domen für Einschmelzmuttern M3 x 4). Boden aufs Bett, Brim 5.
