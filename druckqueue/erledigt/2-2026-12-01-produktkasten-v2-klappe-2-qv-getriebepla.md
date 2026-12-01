@@ -14,8 +14,8 @@ einstellungen:
   dauer:
   gramm:
 drucker:
-gedruckt_am:
-ergebnis:
+gedruckt_am: 2026-12-01
+ergebnis: gedruckt (Alex 01.12.)
 ---
 
 
