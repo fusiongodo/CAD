@@ -7,6 +7,7 @@
                  Steckhalter Hi v3.6, Adapter CPAP-CPAP, Adapter CPAP-Tülle 7.
   klappe         Display-Klappe (Außenseite aufs Bett) + 2 Getriebeplatten mit 2 mm Motor-Distanz eingebaut
                  (Rückseite aufs Bett, ersetzen die Distanzplatten, Alex 01.12.), ohne Stützen.
+  getriebe_einzeln  1 Getriebeplatte allein vorn auf dem Bett, Testteil für das automatische Abschieben (Dauerdruck).
 
 <venv>/bin/python produktkasten_v2_platten_3mf.py [platte,...] -> ../druck/produktkasten_v2_<platte>.3mf
 """
@@ -44,6 +45,8 @@ PLATTEN = {
     'klappe': ([('p2KlappeAuf', Y_AUFS_BETT, 128.0, 181.0, {}),
                 ('qv2:Getriebeplatte#a', RUECKSEITE_AUFS_BETT, 65.0, 64.0, GETRIEBE),
                 ('qv2:Getriebeplatte#b', RUECKSEITE_AUFS_BETT, 165.0, 64.0, GETRIEBE)], PROC),
+    # Testteil Dauerdruck (Abschieben): vorn, lange Seite in X, hinteres Ende Y 94 (Grenze 195)
+    'getriebe_einzeln': ([('qv2:Getriebeplatte#a', RUECKSEITE_AUFS_BETT, 128.0, 60.0, GETRIEBE)], PROC),
 }
 TITEL = {'qv2:Getriebeplatte#a': 'QV Getriebeplatte a (Motor-Distanz 2)', 'qv2:Getriebeplatte#b': 'QV Getriebeplatte b (Motor-Distanz 2)',
          'development_wand_hi.3mf#0': 'OCS-Steckhalter Hi v3.6', 'cpap_cpap_adapter.3mf#0': 'Adapter CPAP auf CPAP',
