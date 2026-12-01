@@ -9,6 +9,37 @@ Referenzbild → leer: nächste Datei; belegt: einmal nachschieben, sonst anhalt
 
 Rahmen: PLA, Tür offen, Auffangwanne davor. Drucker steht waagerecht (Schrägstellen bringt nichts, siehe unten).
 
+## Plan 01.12.2026: erst SimplyPrint testen, dieses Skript als Rückfall
+
+- **SimplyPrint Pro, 14 Tage gratis** (startet mit der Registrierung, danach automatisch Free, keine Kreditkarte).
+  Warteschlange: Dateien einreihen, Stückzahl setzen, läuft durch, solange Filament da ist. KI prüft vor jedem Druck
+  mit der eingebauten Kamera, ob das Bett frei ist. Nach dem Test: 9,99 €/Monat, +3 €/Monat je weiterem Drucker.
+- Abschieben beim P1S: SimplyPrints eingebautes „Druckkopf schiebt ab“ ist für Bett-Schubser gedacht, beim P1S
+  „eigener G-Code“ wählen und den Abschiebeblock von hier eintragen (`schiebe_gcode()`, ganze Breite, Höhe = höchstes
+  Teil der Warteschlange).
+- **Registrierung erst, wenn das Auffangen steht** (sonst laufen die 14 Tage leer).
+- Kamera-Bestellung (ESP32-S3-CAM mit OV5640, 2 Stück, 34,15 € bei AliExpress) zurückgestellt, bis klar ist, ob die
+  KI-Bettprüfung reicht.
+
+## Auffangen
+
+Beim Schieben steht das Bett ganz oben (Düse 1,5 mm über der Platte). Das Teil fällt von der Vorderkante rund 25 cm
+nach unten.
+
+1. **Falltest von Hand (5 min, vor allem anderen):** Bett per Display ganz hochfahren, Tür offen, ein Testteil
+   langsam über die Vorderkante schieben. Landet es draußen, innen auf dem Gehäuseboden oder auf der Türschwelle?
+2. **Innen darf nichts liegen bleiben.** Das Bett fährt nach jedem Druck bis zu 100 mm runter (Endskript), bei hohen
+   Teilen bis ganz unten. Ein Teil unter dem Bett blockiert es.
+3. Landet es innen: **Rutsche drucken.** Sie hängt in der Türöffnung vor der Bettvorderkante, nie im Fahrweg des Betts.
+   Ihre Oberkante liegt etwa 1 cm unter der Plattenoberseite in Schiebestellung, damit der Druckkopf drüberfährt. Sie
+   fällt mit ca. 30° nach außen in die Wanne ab und wird an der Türöffnung eingeklemmt (kein Kleben, kein Bohren).
+4. **Wanne:** vor dem Drucker auf demselben IVAR-Brett oder auf dem Boden, tiefer als die Rutsche. Für 10 Teile reicht
+   eine Kiste mit ca. 30 × 40 cm; ein Tuch am Boden dämpft.
+5. **Abfallschacht hinten:** Jeder Druck spuckt hinten Filament-Reste aus, bei 10 Drucken einiges. Eine Schale hinter
+   den Drucker stellen.
+6. **Filament:** 1-kg-Rolle. Summe der Gramm in der Warteschlange vorher prüfen. Der Runout-Sensor pausiert, SimplyPrint
+   meldet es aufs Handy.
+
 ## Einrichten (einmalig)
 
 1. Am P1S: Einstellungen → Netzwerk → **LAN-only an**, **Developer Mode an**. Access-Code und IP stehen dort,
