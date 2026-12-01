@@ -190,6 +190,7 @@ def vorbereiten(quelle, ziel, cfg):
     with open(reine, 'wb') as f:
         f.write(roh)
     meldungen.append('Für Bambu Studio: %s (reine G-Code-Datei, nicht die .3mf)' % reine)
+    meldungen.append('TÜR OFFEN LASSEN: Das Teil wird nach dem Druck vom Bett geschoben.')
     meldungen.append('Teil X %.0f–%.0f, Y %.0f–%.0f, Höhe %.1f mm, %d Schiebespuren'
                      % (box[0], box[2], box[1], box[3], hoehe, len(spuren(box[0], box[2], cfg))))
     return ziel, box, hoehe, meldungen

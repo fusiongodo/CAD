@@ -7,7 +7,7 @@ Ablauf je Datei: slicen → Anfangslinie durch Füllen über dem Abfallschacht e
 Lüftern abkühlen → Druckkopf schiebt das Teil in Spuren nach vorn vom Bett → Bett auf Fotohöhe → Kamerabild gegen das
 Referenzbild → leer: nächste Datei; belegt: einmal nachschieben, sonst anhalten und melden.
 
-Rahmen: PLA, Tür offen, Auffangwanne davor. Drucker steht waagerecht (Schrägstellen bringt nichts, siehe unten).
+Rahmen: PLA, Tür offen, **keine Wanne: Teile fallen auf den Boden** (Entscheidung Alex 01.12.2026, nicht neu diskutieren). Drucker steht waagerecht (Schrägstellen bringt nichts, siehe unten).
 
 ## Plan 01.12.2026: erst SimplyPrint testen, dieses Skript als Rückfall
 
@@ -17,28 +17,20 @@ Rahmen: PLA, Tür offen, Auffangwanne davor. Drucker steht waagerecht (Schrägst
 - Abschieben beim P1S: SimplyPrints eingebautes „Druckkopf schiebt ab“ ist für Bett-Schubser gedacht, beim P1S
   „eigener G-Code“ wählen und den Abschiebeblock von hier eintragen (`schiebe_gcode()`, ganze Breite, Höhe = höchstes
   Teil der Warteschlange).
-- **Registrierung erst, wenn das Auffangen steht** (sonst laufen die 14 Tage leer).
+- Registrierung, wenn eine Warteschlange ansteht (Abschieben läuft, Auffangen = Boden).
 - Kamera-Bestellung (ESP32-S3-CAM mit OV5640, 2 Stück, 34,15 € bei AliExpress) zurückgestellt, bis klar ist, ob die
   KI-Bettprüfung reicht.
 
 ## Auffangen
 
-Beim Schieben steht das Bett ganz oben (Düse 1,5 mm über der Platte). Das Teil fällt von der Vorderkante rund 25 cm
-nach unten.
+**Standard seit 01.12.2026: jede Druckdatei bekommt den Abschiebeblock. Teile fallen vorn auf den Boden, keine Wanne.**
+Bei jeder Übergabe einer Druckdatei an Alex: Hinweis **„Tür offen lassen“**.
 
-1. **Falltest von Hand (5 min, vor allem anderen):** Bett per Display ganz hochfahren, Tür offen, ein Testteil
-   langsam über die Vorderkante schieben. Landet es draußen, innen auf dem Gehäuseboden oder auf der Türschwelle?
-2. **Innen darf nichts liegen bleiben.** Das Bett fährt nach jedem Druck bis zu 100 mm runter (Endskript), bei hohen
-   Teilen bis ganz unten. Ein Teil unter dem Bett blockiert es.
-3. Landet es innen: **Rutsche drucken.** Sie hängt in der Türöffnung vor der Bettvorderkante, nie im Fahrweg des Betts.
-   Ihre Oberkante liegt etwa 1 cm unter der Plattenoberseite in Schiebestellung, damit der Druckkopf drüberfährt. Sie
-   fällt mit ca. 30° nach außen in die Wanne ab und wird an der Türöffnung eingeklemmt (kein Kleben, kein Bohren).
-4. **Wanne:** vor dem Drucker auf demselben IVAR-Brett oder auf dem Boden, tiefer als die Rutsche. Für 10 Teile reicht
-   eine Kiste mit ca. 30 × 40 cm; ein Tuch am Boden dämpft.
-5. **Abfallschacht hinten:** Jeder Druck spuckt hinten Filament-Reste aus, bei 10 Drucken einiges. Eine Schale hinter
-   den Drucker stellen.
-6. **Filament:** 1-kg-Rolle. Summe der Gramm in der Warteschlange vorher prüfen. Der Runout-Sensor pausiert, SimplyPrint
-   meldet es aufs Handy.
+- **Innen darf nichts liegen bleiben.** Das Bett fährt nach jedem Druck bis zu 100 mm runter, ein Teil darunter
+  blockiert es. Bleibt etwas innen liegen: Rutsche in der Türöffnung (Oberkante ~1 cm unter der Platte in
+  Schiebestellung, ~30° nach außen, eingeklemmt).
+- **Abfallschacht hinten:** Bei vielen Drucken hintereinander sammelt sich dort Filament, gelegentlich leeren.
+- **Filament:** Summe der Gramm in der Warteschlange gegen die Rolle prüfen.
 
 ## Einrichten (einmalig)
 
