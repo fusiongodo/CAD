@@ -1,0 +1,6 @@
+config.json
+zustand.json
+referenz.jpg
+bilder/
+*.dauer.gcode.3mf
+__pycache__/

@@ -1,0 +1,86 @@
+# Dauerdruck P1S: Teile automatisch abschieben
+
+Stand 01.12.2026, Stufe 1, **noch nicht am Drucker getestet.** Backlog: `ihht-retrofit/ihht-pi-materialliste/BACKLOG.md`,
+Abschnitt „Continuous Printing mit Auto-Eject“.
+
+Ablauf je Datei: slicen → Anfangslinie durch Füllen über dem Abfallschacht ersetzen → nach dem Druck 12 min mit allen
+Lüftern abkühlen → Druckkopf schiebt das Teil in Spuren nach vorn vom Bett → Bett auf Fotohöhe → Kamerabild gegen das
+Referenzbild → leer: nächste Datei; belegt: einmal nachschieben, sonst anhalten und melden.
+
+Rahmen: PLA, Tür offen, Auffangwanne davor. Drucker steht waagerecht (Schrägstellen bringt nichts, siehe unten).
+
+## Einrichten (einmalig)
+
+1. Am P1S: Einstellungen → Netzwerk → **LAN-only an**, **Developer Mode an**. Access-Code und IP stehen dort,
+   die Seriennummer unter Einstellungen → Gerät.
+2. **microSD-Karte** muss im Drucker stecken (Druckdateien landen dort).
+3. `config.beispiel.json` nach `config.json` kopieren und ausfüllen. `config.json` ist in `.gitignore`.
+4. Kopfmaß messen: wie weit ragt der Druckkopf (unterer Rand, Lüfterkanal) vor die Düsenspitze? → `kopf_vorn` (mm).
+   Standard 40 ist vorsichtig geschätzt.
+5. Für die Prüfung: Pillow + numpy (am Mac schon da; sonst `pip install pillow numpy`).
+
+## Slicen: Teile vorn und quer
+
+Der Druckkopf muss hinter das Teil kommen, bevor das Bett hochfährt. Deshalb:
+**Teil vorn platzieren, lange Seite in X.** Das hintere Ende (Y) darf höchstens bei `y_start_max − kopf_vorn − 5`
+liegen (mit Standardwerten Y 195). `vorbereiten` bricht sonst mit einer Meldung ab.
+
+| Teil | Fläche | ungedreht | gedreht/vorn |
+|---|---|---|---|
+| Wanne links/rechts v2 | 161 × 223 | Y bis 239, geht nicht | 90° drehen, Y bis ~161 |
+| Außenwanne pk1 | 255 × 174 | Y bis 215, geht nicht | nach vorn, Y bis ~174 |
+
+Automatisches Anordnen mit Drehen ist dafür richtig; nur Überhang-Modifier mit fester Richtung vertragen kein Drehen
+(siehe `../README.md`).
+
+## Befehle
+
+```
+python3 dauerdruck.py vorbereiten teil.3mf            # offline, schreibt teil.dauer.gcode.3mf
+python3 dauerdruck.py status
+python3 dauerdruck.py bild -o p1s.jpg
+python3 dauerdruck.py referenz                        # Bett LEER, fährt Referenz + Fotohöhe an
+python3 dauerdruck.py drucken teil.dauer.gcode.3mf
+python3 dauerdruck.py pruefe                          # leer / BELEGT
+python3 dauerdruck.py schieben [--hoehe 60]           # Nachschieben über die ganze Breite
+python3 dauerdruck.py lauf a.3mf b.3mf c.3mf          # alles nacheinander
+```
+
+`vorbereiten` nimmt auch eine in Bambu Studio geslicte und als `.gcode.3mf` exportierte Datei.
+
+## Erster Test (Reihenfolge)
+
+1. `status` und `bild`: Verbindung und Kamera.
+2. Trockenlauf ohne Teil: in `config.json` `"schiebe_z": 10` setzen, `schieben --hoehe 20`, zusehen. Fährt nichts
+   gegen die Haltestifte hinten oder den Abstreifer? Danach `schiebe_z` wieder raus.
+3. `referenz` mit leerem Bett. Im Bild nachsehen, wo das Bett liegt, und `bereich` darauf beschränken.
+4. Kleines Teil (CPAP-Adapter) mit `lauf` drucken und zusehen: Löst es sich nach 12 min? Wohin fällt es? Erkennt
+   `pruefe` das leere Bett?
+
+## Annahmen, am Drucker zu bestätigen
+
+- Start per MQTT `project_file` mit `url: file:///sdcard/<name>`; Nachschieben per `gcode_line` mit mehreren Zeilen.
+- `G28 X` referenziert X und Y (so kommentiert in Bambus Startskript), ohne Z.
+- `M400 S60` wartet 60 s (Bambu nutzt `M400 S3` im Endskript).
+- Kamera: Port 6000, TLS, 80-Byte-Anmeldung, Bilder mit 16-Byte-Kopf.
+- Der Druckkopf schiebt bei Z 1,5 nur mit der Düse; höhere Teile berühren auch den Kopf. Hohe, schmale Teile können
+  kippen statt rutschen.
+- Abkühlzeit 12 min mit offener Tür und allen Lüftern reicht, damit PLA sich von der strukturierten PEI-Platte löst.
+
+## Bettprüfung
+
+Graubild 160 × 90, Helligkeit an die Referenz angeglichen, Anteil der Pixel mit Differenz > `schwelle` (30) im
+`bereich`. Über `belegt_ab` (1 %) gilt das Bett als belegt. Jedes Prüfbild landet mit Differenzbild in `bilder/`,
+Ergebnis in `bilder/protokoll.csv`. Damit lassen sich Schwelle und Bereich nach den ersten Läufen einstellen.
+
+## Schräg stellen? Nein
+
+Ein abgekühltes PLA-Teil haftet kaum noch. Zum Rutschen braucht es dann nur die Reibung, bei 50 g etwa 0,2 N. Der
+Druckkopf schiebt mit Vielfachem davon. 30° Neigung würde die Z-Achse seitlich belasten, die Schwingungskompensation
+verfälschen und den Stand im IVAR verschlechtern, ohne dass das Schieben einfacher wird.
+
+## Versuche
+
+| Datum | Aufbau | Teil | Beobachtung |
+|---|---|---|---|
+| | | | |
