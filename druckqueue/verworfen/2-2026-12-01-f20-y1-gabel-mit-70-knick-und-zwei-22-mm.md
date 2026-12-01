@@ -15,7 +15,7 @@ einstellungen:
   gramm:
 drucker:
 gedruckt_am:
-ergebnis:
+ergebnis: verworfen: Erst Passung Steckrohr im Ring testen (Testplatte), danach ganzes Y
 ---
 
 
