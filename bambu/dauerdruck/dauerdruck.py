@@ -184,6 +184,12 @@ def vorbereiten(quelle, ziel, cfg):
                 zout.writestr(it, hashlib.md5(roh).hexdigest().upper())
             else:
                 zout.writestr(it, zin.read(it.filename))
+    # Bambu Studio öffnet eine .gcode.3mf mit Modell als Projekt und slict beim Drucken neu, dann fehlt der
+    # Abschiebeblock. Zum Drucken aus Bambu Studio deshalb die reine .gcode nehmen (öffnet nur als Vorschau).
+    reine = re.sub(r'\.gcode\.3mf$', '', ziel) + '.gcode'
+    with open(reine, 'wb') as f:
+        f.write(roh)
+    meldungen.append('Für Bambu Studio: %s (reine G-Code-Datei, nicht die .3mf)' % reine)
     meldungen.append('Teil X %.0f–%.0f, Y %.0f–%.0f, Höhe %.1f mm, %d Schiebespuren'
                      % (box[0], box[2], box[1], box[3], hoehe, len(spuren(box[0], box[2], cfg))))
     return ziel, box, hoehe, meldungen

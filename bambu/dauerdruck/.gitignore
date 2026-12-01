@@ -4,3 +4,4 @@ referenz.jpg
 bilder/
 *.dauer.gcode.3mf
 __pycache__/
+*.dauer.gcode

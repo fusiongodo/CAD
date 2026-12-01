@@ -1,6 +1,6 @@
 # Dauerdruck P1S: Teile automatisch abschieben
 
-Stand 01.12.2026, Stufe 1, **noch nicht am Drucker getestet.** Backlog: `ihht-retrofit/ihht-pi-materialliste/BACKLOG.md`,
+Stand 01.12.2026, Stufe 1, **Abschieben am P1S einmal erfolgreich getestet** (siehe Versuche). Backlog: `ihht-retrofit/ihht-pi-materialliste/BACKLOG.md`,
 Abschnitt „Continuous Printing mit Auto-Eject“.
 
 Ablauf je Datei: slicen → Anfangslinie durch Füllen über dem Abfallschacht ersetzen → nach dem Druck 12 min mit allen
@@ -77,7 +77,8 @@ python3 dauerdruck.py schieben [--hoehe 60]           # Nachschieben über die g
 python3 dauerdruck.py lauf a.3mf b.3mf c.3mf          # alles nacheinander
 ```
 
-`vorbereiten` nimmt auch eine in Bambu Studio geslicte und als `.gcode.3mf` exportierte Datei.
+`vorbereiten` nimmt auch eine in Bambu Studio geslicte und als `.gcode.3mf` exportierte Datei. Es schreibt
+`teil.dauer.gcode.3mf` (für LAN-Upload) und `teil.dauer.gcode` (**diese in Bambu Studio öffnen und drucken**).
 
 ## Erster Test (Reihenfolge)
 
@@ -114,4 +115,12 @@ verfälschen und den Stand im IVAR verschlechtern, ohne dass das Schieben einfac
 
 | Datum | Aufbau | Teil | Beobachtung |
 |---|---|---|---|
-| | | | |
+| 01.12.2026 | P1S, PLA, strukturierte PEI, Tür offen, Wanne davor. `f20_y2.dauer.gcode.3mf` per Bambu Studio „Platte drucken“ | f20_y2 (64 × 65 mm, 65 mm hoch, mittig, 1 h 26) | Druck lief, Abschieben **nicht**. Ursache: Die .gcode.3mf enthielt das Modell, Bambu Studio hat sie als Projekt geöffnet und neu geslict, der Abschiebeblock war weg. |
+| 01.12.2026 | Gleich, Teil lag noch ~20 min kalt auf dem Bett. Reine `.gcode` nur mit Abschieben (XY/Z referenzieren, Z hinten an der Stahlkante, 8 mm über dem Schacht spucken, 5 Spuren bei Z 1,5) | f20_y2 | **Hat sehr gut funktioniert.** Kopf hinters Teil, Teil vom Bett geschoben. |
+
+Erkenntnisse:
+- **Aus Bambu Studio nur die reine `.gcode` drucken**, nie die `.dauer.gcode.3mf` (wird als Projekt neu geslict).
+  `vorbereiten` schreibt die `.gcode` jetzt mit.
+- Bambu Studio lehnt G-Code ohne jede Extrusion ab („does not contain valid gcode“). Normale Drucke haben welche;
+  für eine reine Abschiebe-Datei vorher kurz über dem Schacht spucken.
+- Noch offen: läuft der Block am Ende eines echten Drucks (Kühlen 12 min, dann Schieben) mit der reinen `.gcode`?
