@@ -15,7 +15,7 @@ einstellungen:
   gramm:
 drucker:
 gedruckt_am:
-ergebnis:
+ergebnis: verworfen: aufgeteilt: Rahmen rechts auf produktkasten_v2_tag.3mf, Klappe auf produktkasten_v2_klappe.3mf
 ---
 
 
