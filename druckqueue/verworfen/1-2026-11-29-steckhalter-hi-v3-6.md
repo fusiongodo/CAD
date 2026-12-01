@@ -15,7 +15,7 @@ einstellungen:
   gramm:
 drucker:
 gedruckt_am:
-ergebnis:
+ergebnis: verworfen: zusammengelegt auf Platte produktkasten_v2_tag.3mf (Alex: weniger Platten)
 ---
 
 Steckhalter für den großen OCS (Hi): rechte Rastleiste 0,4 enger, Wulst 1,0 über die Platine. Ersetzt v3.5 (Platine saß schräg).
