@@ -14,8 +14,8 @@ einstellungen:
   dauer:
   gramm:
 drucker:
-gedruckt_am:
-ergebnis:
+gedruckt_am: 2026-12-01
+ergebnis: Gewinner vorne Spalte 5: nase_z 2,6 + Band 1,76 sitzt wie angegossen, dicht, kein Spiel. Alle Griffe heil. Hinten Spalte 4 gut, 5 Clips nicht ganz über der Lippe.
 ---
 
 
