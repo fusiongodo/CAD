@@ -15,7 +15,7 @@ einstellungen:
   gramm:
 drucker:
 gedruckt_am:
-ergebnis:
+ergebnis: verworfen: neu konstruiert, zweiteilig (Alex 01.12.)
 ---
 
 
