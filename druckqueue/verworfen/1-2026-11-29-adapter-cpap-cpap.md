@@ -15,7 +15,7 @@ einstellungen:
   gramm: 5
 drucker:
 gedruckt_am:
-ergebnis:
+ergebnis: verworfen: zusammengelegt auf Platte produktkasten_v2_tag.3mf (Alex: weniger Platten)
 ---
 
 Verbindet zwei CPAP-Schläuche gerade. Alex: eilig, ein Stück.
