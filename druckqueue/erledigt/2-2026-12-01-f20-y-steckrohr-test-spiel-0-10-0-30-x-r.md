@@ -15,7 +15,7 @@ einstellungen:
   gramm:
 drucker:
 gedruckt_am: 2026-12-01
-ergebnis: gedruckt (Ergebnis nicht erfasst, Queue war veraltet)
+ergebnis: "Gewinner 4/2 (Spiel 0,25, Wulst 0,5): rastet, hält fest, dreht, von oben mit Kraft lösbar. Wulst 0,3 zu locker, 2/2 und 3/2 kaum lösbar."
 ---
 
 
