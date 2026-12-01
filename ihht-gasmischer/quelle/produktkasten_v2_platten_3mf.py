@@ -2,13 +2,16 @@
 
   deckel_links   Rahmen links, Oberseite aufs Bett. Mulde-Boden (21 über dem Bett) braucht Stützen: nur vom Bett aus,
                  Bäume halb so dicht (Abstand 10), Kontaktschicht halb so dicht, 0,3 Abstand (Alex 01.12.).
-  deckel_rechts  Rahmen rechts (Oberseite aufs Bett) + Display-Klappe (Außenseite aufs Bett), ohne Stützen.
-  traeger        OCS-Träger in Einbaulage; nur die 2 Arme (26 frei auf Z 48) bekommen Stützen vom Bett.
+  tag            Rahmen rechts (Oberseite aufs Bett, ohne Stützen) + OCS-Träger (Einbaulage, um Z gedreht; nur die 2 Arme
+                 bekommen Stützen vom Bett) + offene Kleinteile aus der Queue mit ihren eigenen Einstellungen:
+                 2 Motor-Distanzplatten, Steckhalter Hi v3.6, Adapter CPAP-CPAP, Adapter CPAP-Tülle 7.
+  klappe         Display-Klappe (Außenseite aufs Bett), ohne Stützen. Passt auf keine andere Platte (Alex: weniger Platten).
 
 <venv>/bin/python produktkasten_v2_platten_3mf.py [platte,...] -> ../druck/produktkasten_v2_<platte>.3mf
 """
-import os, sys
+import os, re, sys, zipfile
 import numpy as np
+import trimesh
 from ihht import netz
 from ihht.bambu import write_3mf
 from teile import produktkasten_v2 as V
@@ -22,27 +25,56 @@ STUETZE = dict(enable_support='1', support_type='tree(auto)', support_on_build_p
 OBEN_AUFS_BETT = np.diag([1.0, -1.0, -1.0])
 Y_AUFS_BETT = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]], float)
 DREH_Z = np.array([[0, -1, 0], [1, 0, 0], [0, 0, 1]], float)
-# Platte -> [(Teil, Drehung, Mitte x, Mitte y)], Prozess. Ecke vorn links (x < 18, y < 28) ist beim P1S gesperrt.
+# Kleinteile: Netz in Drucklage aus ihrer eigenen 3MF (Quelle jeweils quelle/<name>_3mf.py), Einstellungen wie dort
+OCS_HI = dict(wall_loops='5', sparse_infill_density='50%', sparse_infill_pattern='gyroid', top_shell_layers='5',
+              bottom_shell_layers='4', enable_support='1', support_type='tree(auto)', support_on_build_plate_only='0')
+ADAPTER = dict(wall_loops='4', sparse_infill_density='40%', brim_type='no_brim')
+DISTANZ = dict(wall_loops='3', sparse_infill_density='40%', brim_type='no_brim')
+# Platte -> [(Teil oder 'datei.3mf#i', Drehung, Mitte x, Mitte y, Objekt-Einstellungen)], Prozess der Platte.
+# Ecke vorn links (x < 18, y < 28) ist beim P1S gesperrt.
 PLATTEN = {
-    'deckel_links': ([('p2RahmenL', OBEN_AUFS_BETT, 128.0, 140.0)], dict(PROC, **STUETZE)),
-    'deckel_rechts': ([('p2RahmenR', OBEN_AUFS_BETT, 56.0, 140.0), ('p2KlappeAuf', DREH_Z @ Y_AUFS_BETT, 178.5, 140.0)], PROC),
-    'traeger': ([('p2Traeger', None, 128.0, 128.0)], dict(PROC, **STUETZE)),
+    'deckel_links': ([('p2RahmenL', OBEN_AUFS_BETT, 128.0, 140.0, {})], dict(PROC, **STUETZE)),
+    'tag': ([('p2RahmenR', OBEN_AUFS_BETT, 66.0, 140.0, {}),
+             ('p2Traeger', DREH_Z, 150.7, 140.0, STUETZE),
+             ('qv_motor_distanz.3mf#0', None, 207.0, 26.0, DISTANZ),
+             ('qv_motor_distanz.3mf#1', None, 207.0, 72.0, DISTANZ),
+             ('development_wand_hi.3mf#0', DREH_Z, 210.0, 145.0, OCS_HI),
+             ('cpap_cpap_adapter.3mf#0', None, 200.0, 216.0, ADAPTER),
+             ('cpap_o2_adapter.3mf#0', None, 232.0, 216.0, ADAPTER)], PROC),
+    'klappe': ([('p2KlappeAuf', Y_AUFS_BETT, 128.0, 140.0, {})], PROC),
 }
+TITEL = {'qv_motor_distanz.3mf#0': 'Motor-Distanz a', 'qv_motor_distanz.3mf#1': 'Motor-Distanz b',
+         'development_wand_hi.3mf#0': 'OCS-Steckhalter Hi v3.6', 'cpap_cpap_adapter.3mf#0': 'Adapter CPAP auf CPAP',
+         'cpap_o2_adapter.3mf#0': 'Adapter CPAP auf Tuelle 7'}
+
+
+def aus_3mf(quelle):
+    datei, i = quelle.split('#')
+    t = zipfile.ZipFile(os.path.join(HERE, '..', 'druck', datei)).read('3D/Objects/part_%s.model' % i).decode()
+    v = np.array(re.findall(r'<vertex x="([-\d.e]+)" y="([-\d.e]+)" z="([-\d.e]+)"', t), float)
+    f = np.array(re.findall(r'<triangle v1="(\d+)" v2="(\d+)" v3="(\d+)"', t), int)
+    return trimesh.Trimesh(v, f, process=False)
 wahl = sys.argv[1].split(',') if len(sys.argv) > 1 else list(PLATTEN)
 
 P = {p.name: p for p in V.teile()}
 for platte in wahl:
     lage, proc = PLATTEN[platte]
     druck = []
-    for name, R, x, y in lage:
-        m = netz.build(P[name])
+    belegt = []
+    for name, R, x, y, ov in lage:
+        m = aus_3mf(name) if '#' in name else netz.build(P[name])
         assert m.is_watertight and len(m.split(only_watertight=False)) == 1, name
         if R is not None:
             T = np.eye(4); T[:3, :3] = R
             m.apply_transform(T)
         m.apply_translation(-(m.bounds[0] + m.bounds[1]) / 2 * [1, 1, 0] - [0, 0, m.bounds[0][2]])
         lo, hi = np.array([x, y]) - m.extents[:2] / 2, np.array([x, y]) + m.extents[:2] / 2
-        assert lo.min() >= 3 and hi.max() <= 253, (name, lo, hi)
-        druck.append((P[name].label.replace(' (offen 90°)', ''), m, x, y))
+        rand = 0.0 if dict(proc, **ov).get('brim_type') == 'no_brim' else float(proc['brim_width'])
+        lo, hi = lo - rand, hi + rand
+        assert lo.min() >= 1 and hi.max() <= 255 and not (lo[0] < 18 and lo[1] < 28), (name, lo, hi)
+        for a, b, n in belegt:
+            assert hi[0] + 1 <= a[0] or b[0] + 1 <= lo[0] or hi[1] + 1 <= a[1] or b[1] + 1 <= lo[1], (name, n)
+        belegt.append((lo, hi, name))
+        druck.append((TITEL.get(name) or P[name].label.replace(' (offen 90°)', ''), m, x, y, ov))
         print('%-14s %-12s %5.1f x %5.1f x %5.1f  %4.0f cm³' % (platte, name, *m.extents, m.volume / 1000))
     write_3mf(druck, os.path.join(HERE, '..', 'druck', 'produktkasten_v2_%s.3mf' % platte), proc=proc)

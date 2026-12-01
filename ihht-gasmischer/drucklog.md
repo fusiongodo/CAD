@@ -63,8 +63,8 @@ Ohne das wissen wir in 2 Wochen nicht mehr, was gedruckt wurde, und drucken alle
 
 | Datum | Datei | Teile / Variante | gedruckt | eingebaut | Ergebnis |
 |---|---|---|---|---|---|
-| 01.12. | `druck/produktkasten_v2_traeger.3mf`, Quelle `quelle/produktkasten_v2_platten_3mf.py` | OCS-Träger hi + lo, Einbaulage, Stützen nur vom Bett unter den 2 Armen (Bäume Abstand 10, Kontakt 0,5) | übergeben (1 h 40, 65 g) | – | – |
-| 01.12. | `druck/produktkasten_v2_deckel_rechts.3mf` | Deckel-Rahmen rechts (Oberseite aufs Bett) + Display-Klappe (Außenseite aufs Bett), ohne Stützen | übergeben (2 h 09, 120 g) | – | – |
+| 01.12. | `druck/produktkasten_v2_tag.3mf`, Quelle `quelle/produktkasten_v2_platten_3mf.py` | Tagplatte: Deckel-Rahmen rechts (Oberseite aufs Bett) + OCS-Träger (Stützen nur vom Bett unter den Armen) + Steckhalter Hi v3.6 + Adapter CPAP-CPAP + Adapter CPAP-Tülle 7 + 2 Motor-Distanzplatten, Kleinteile mit ihren eigenen Einstellungen | übergeben (3 h 51, 172 g) | – | ersetzt die Einzelplatten Träger und Deckel rechts + Klappe sowie die Einzeldateien der Kleinteile (Alex: weniger Platten) |
+| 01.12. | `druck/produktkasten_v2_klappe.3mf` | Display-Klappe, Außenseite aufs Bett, ohne Stützen. Passt auf keine andere Platte | übergeben (1 h 09, 51 g) | – | – |
 | 01.12. | `druck/produktkasten_v2_deckel_links.3mf` | Deckel-Rahmen links mit Mulde, Oberseite aufs Bett. Stützen nur vom Bett unter dem Mulden-Boden, halb so dicht | übergeben (10 h, 249 g) | – | – |
 | 01.12. | `druck/produktkasten_v2_innen_riegel.3mf`, Quelle `quelle/produktkasten_v2_innen_3mf.py` | Riegel unten L/R (Einbaulage) + Riegel oben L/R (flach), 3 Wände, 15 %, ohne Stützen | ja (Alex 01.12.) | – | – |
 | 30.11./01.12. nachts | `druck/produktkasten_v2_wanne_links.3mf` | Wanne links V2, weiß | ja | – | Alex: wunderschön. Bambu Studio hat trotz `enable_support = 0` in der Datei Baumstützen gedruckt (eigenes Prozessprofil). Dichte Stützen unter der Bodenlasche (1,9 hoch, 9 breit) kaum zu entfernen, mit der Zange ein Loch ins Teil gerissen. Lasche lag 0,5 zu tief → rechte Hälfte angepasst |
