@@ -26,6 +26,25 @@ kleinste Stufe aus `foto_stufen` (40/80/120 mm) mit mindestens Teilhöhe + 10 mm
 Farbtonänderung (Reste in Farbe) oder lokal angeglichene Helligkeit (≥ `hell_ab` 4 %); vorher hatten Abendsonne und
 Spiegelung bei leerem Bett 5 % ergeben → Fehlalarm, Nachschieben und Abräumen umsonst. Diff-Bild: rot = Farbe, gelb = Helligkeit.
 
+**Bett beim Kühlen hoch (02.12.):** Bambus Endskript senkt das Bett auf Teilhöhe + 100 mm, dort erreicht kein Lüfter die Platte.
+Der Abschiebeblock fährt jetzt die Düse über die Teilmitte und das Bett auf Teilhöhe + `kuehl_abstand` (10 mm), dann laufen die Lüfter.
+Beim Abräumen über den Druckwart ebenso (Düse hinten geparkt). Gilt für neu vorbereitete Jobs.
+
+**Brim aus (02.12.):** `dauerdruck.vorbereiten` slict Projekt-3MFs ohne Brim (`brim_aus`, Projekt- und Objekteinstellung). Mehr Haftfläche
+heißt: das Teil hält fester als die Magnetplatte, beim Schieben rutscht die Platte. Schon geslicte Dateien mit Brim → Warnung.
+
+**Kein automatisches Nachschieben (02.12.):** Liegt nach dem Abschieben noch etwas auf dem Bett, ist meist die Platte mitgerutscht. Nachschieben
+würde Z auf der verschobenen Platte homen und sie weiter schieben. Darum jetzt: Phase „belegt“, Push „Platte verschoben?“, Alex richtet
+die Platte, nimmt das Teil, „Bett ist frei“. Alte Logik: `"nachschieben_auto": true` in config.json.
+
+**Kommentar je Druck (💬):** In der Druckerkarte („Wie lief …?“ zum zuletzt fertigen Job), im roten Belegt-Kasten und in der Liste „Fertig“.
+Schnellwahl (sauber abgeschoben, Platte verschoben, Teil blieb liegen …) + Freitext; das Textfeld ist sofort aktiv, also einfach
+hineindiktieren. 🎤 erscheint nur über https/localhost (Browser-Spracherkennung). Speichert im Job (Feld `beobachtung`, Text unten)
+und in `data/kommentare.csv`, Ereignis `alex_kommentar`.
+
+**Haftungs-Log:** Je abgeschlossenem Job eine Zeile in `data/haftung.csv`: Haftfläche, Brim, Stützen, Höhe, Bett-°C beim Schieben,
+Kühlminuten, Kamera-%, Ergebnis. Zusammen mit den Kommentaren für die Mustersuche (wann rutscht Teil, wann Platte).
+
 **Jetzt abschieben:** Während der Drucker nach der letzten Schicht kühlt, zeigt seine Karte „⏩ Jetzt abschieben“. Der
 Druckwart stoppt den Druck (Rest = nur Kühlen + Schiebeblock) und schiebt sofort mit der Abräum-Routine ab (Homen, Z an der
 Stahlkante, Spuren, Kamera), ohne auf kaltes Bett zu warten. Ereignis `alex_jetzt_schieben` im Log. Danach normal weiter.
