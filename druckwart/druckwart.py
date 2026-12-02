@@ -1284,6 +1284,26 @@ def aktion(a, job=None, d=None):
             return 'Drucker druckt gerade'
         nach = 'verworfen' if phase == 'fehler' or zustand.get('raeumen_nach') == 'verworfen' else 'erledigt'
         abraeumen_starten(nach, 'Knopf auf der Seite, Phase %s' % phase)
+    elif a == 'fertig_abgenommen':
+        # Alex hat das Teil schon von Hand abgenommen: Druck (Kühlen/Schiebeblock) beenden, nicht mehr abschieben
+        if not zustand.get('job') or phase not in ('druckt', 'pruefe', 'belegt', 'fehler'):
+            return 'Kein laufender Job (oder der Druckwart räumt gerade ab)'
+        try:
+            bild = {'jetzt.jpg': kamerabild(0)}
+        except Exception:
+            bild = None
+        ereignis('alex_fertig_abgenommen', bild, {'gcode_state': drucker.zustand()})
+        setze(phase='abgenommen', meldung='Druck wird beendet (Teil von Hand abgenommen) …')  # schritt() tut hier nichts:
+        if drucker.zustand() in ('RUNNING', 'PAUSE', 'PREPARE'):                            # Stop gilt nicht als Fehlschlag
+            drucker.stop()
+        stem = zustand['job']
+        try:
+            time.sleep(3)
+            job_abschliessen('gedruckt %s, von Alex abgenommen (ohne Abschieben)' % time.strftime('%d.%m. %H:%M'))
+        finally:
+            setze(phase='bereit', meldung='')
+        log('Fertig ohne Abschieben (Alex hat abgenommen): %s' % stem)
+        return 'Als gedruckt abgelegt, Drucker frei'
     elif a == 'kommentar':
         text = str(d.get('text') or '').strip()[:4000]
         tags = [str(t).replace('\n', ' ').replace(':', ' ')[:60] for t in (d.get('tags') or [])][:10]

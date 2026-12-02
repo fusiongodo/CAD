@@ -42,6 +42,10 @@ Schnellwahl (sauber abgeschoben, Platte verschoben, Teil blieb liegen …) + Fre
 hineindiktieren. 🎤 erscheint nur über https/localhost (Browser-Spracherkennung). Speichert im Job (Feld `beobachtung`, Text unten)
 und in `data/kommentare.csv`, Ereignis `alex_kommentar`.
 
+**✓ Schon abgenommen – fertig:** In der Druckerkarte (und im roten Kasten), solange ein Job läuft: Alex hat das Teil schon von Hand
+abgenommen. Der Druckwart beendet den Druck (Stop, kein Abschieben/Kühlen mehr), legt den Job als gedruckt ab und öffnet den Kommentar.
+💬 geht auch während des Drucks.
+
 **Haftungs-Log:** Je abgeschlossenem Job eine Zeile in `data/haftung.csv`: Haftfläche, Brim, Stützen, Höhe, Bett-°C beim Schieben,
 Kühlminuten, Kamera-%, Ergebnis. Zusammen mit den Kommentaren für die Mustersuche (wann rutscht Teil, wann Platte).
 

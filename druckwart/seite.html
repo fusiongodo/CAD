@@ -267,6 +267,14 @@ async function kSpeichern() {
   zeige(d.ergebnis || 'ok'); kZu(); laden();
 }
 
+async function fertigAbgenommen(platz, job, titel) {
+  if (!confirm('„' + titel + '“ schon von Hand abgenommen?\nDer Druck wird beendet (kein Abschieben mehr) und als gedruckt abgelegt.')) return;
+  const r = await fetch('api/aktion', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({aktion: 'fertig_abgenommen', platz})});
+  const d = await r.json().catch(() => ({}));
+  zeige(d.ergebnis || 'ok'); laden();
+  if ((d.ergebnis || '').startsWith('Als gedruckt')) kommentar(job, titel);
+}
+
 async function los(aktion, job, frage, platz) {
   if (frage && !confirm(frage)) return;
   const r = await fetch('api/aktion', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({aktion, job, platz})});
@@ -317,7 +325,8 @@ function alarm(p) {
       <div class="knoepfe">${k('frei', 'Bett ist frei, weiter', 'Bett ist wirklich frei?', 1)}
       ${k('abraeumen', 'Abkühlen + nochmal abschieben', 'Warten, bis das Bett kalt ist, dann nochmal abschieben?')}
       ${k('pruefen', 'Nochmal prüfen')}
-      ${z.job ? `<button data-job="${esc(z.job)}" data-titel="${esc(z.job)}" onclick="kommentar(this.dataset.job, this.dataset.titel)">💬 Kommentieren</button>` : ''}</div>${job}</div>${bild}</div>`;
+      ${z.job ? `<button data-job="${esc(z.job)}" data-titel="${esc(z.job)}" onclick="fertigAbgenommen('${id}', this.dataset.job, this.dataset.titel)">✓ Abgenommen – fertig</button>
+      <button data-job="${esc(z.job)}" data-titel="${esc(z.job)}" onclick="kommentar(this.dataset.job, this.dataset.titel)">💬 Kommentieren</button>` : ''}</div>${job}</div>${bild}</div>`;
   if (ph === 'fehler') return `<div class="karte alarm"><div><h3>Druck gestoppt</h3><div>${esc(z.meldung)}</div>
       <div class="knoepfe">${k('frei', 'Bett frei, Job nochmal drucken', 'Bett frei? Job kommt wieder in die Warteschlange.', 1)}
       ${k('fehler_erledigt', 'Teil ist ok, weiter', 'Teil ist doch ok und Bett frei?')}
@@ -354,7 +363,9 @@ function platzZeigen(p, d) {
     f('prozent').textContent = (a.prozent ?? '–') + ' %';
     f('rest').textContent = (a.kuehlt ? 'kühlt, ' : '') + dauer(a.rest_min || 0);
     f('ende').textContent = tagUhr(a.ende);
-    const sf = a.kuehlt ? `<button class="haupt" onclick="los('jetzt_schieben', null, 'Kühlen abbrechen und jetzt abschieben? Das Teil ist noch warm, eine große Fläche kann die Platte mitreißen.', '${p.id}')">⏩ Jetzt abschieben (Kühlen abbrechen)</button>` : '';
+    const sf = (a.kuehlt ? `<button class="haupt" onclick="los('jetzt_schieben', null, 'Kühlen abbrechen und jetzt abschieben? Das Teil ist noch warm, eine große Fläche kann die Platte mitreißen.', '${p.id}')">⏩ Jetzt abschieben (Kühlen abbrechen)</button> ` : '')
+      + (a.job ? `<button data-job="${esc(a.job)}" data-titel="${esc(a.titel)}" onclick="fertigAbgenommen('${p.id}', this.dataset.job, this.dataset.titel)">✓ Schon abgenommen – fertig</button>
+      <button data-job="${esc(a.job)}" data-titel="${esc(a.titel)}" onclick="kommentar(this.dataset.job, this.dataset.titel)">💬 Kommentar</button>` : '');
     if (f('sofort').innerHTML !== sf) f('sofort').innerHTML = sf;
   } else {
     const kz = z.zuletzt ? `<button data-job="${esc(z.zuletzt)}" data-titel="${esc(z.zuletzt_titel || z.zuletzt)}"
