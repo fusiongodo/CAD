@@ -33,6 +33,8 @@ import hashlib
 HIER = os.path.dirname(os.path.abspath(__file__))
 BAMBU = '/Applications/BambuStudio.app/Contents/MacOS/BambuStudio'
 MARKE = '; ===== dauerdruck'
+MARKE_START = MARKE + ': abkühlen'
+MARKE_ENDE = MARKE + ' ende'
 
 # Standardwerte, in config.json überschreibbar
 STANDARD = {
@@ -171,6 +173,29 @@ def haftflaeche(gcode):
     return e * math.pi * 0.875 ** 2 / lh
 
 
+def fortschritt_einfuegen(gcode):
+    """Fortschritt (M73 P/R) im Abschiebeblock nachführen. Ohne das steht die Druckeranzeige ab der letzten Schicht fest
+    (02.12. Träger: „86 %, 15 min“ bis zum Ende, obwohl längst geschoben). Je Kühlminute 1 min, je Spur ~0,75 min."""
+    ende = gcode.rfind('; EXECUTABLE_BLOCK_END')
+    a = gcode.rfind(MARKE_START, 0, ende)
+    b = gcode.find(MARKE_ENDE, a)
+    if a < 0 or b < 0:
+        return gcode
+    vor = re.findall(r'^M73 P(\d+) R(\d+)', gcode[:a], re.M)
+    p0 = int(vor[-1][0]) if vor else 90
+    zeilen = gcode[a:b].split('\n')
+    gewicht = lambda z: 1.0 if z.startswith('M400 S60') else 0.75 if z.startswith('G28 X') else 0
+    gesamt = sum(gewicht(z) for z in zeilen) or 1
+    aus, bisher = [], 0.0
+    for z in zeilen:
+        aus.append(z)
+        w = gewicht(z)
+        if w:
+            bisher += w
+            aus.append('M73 P%d R%d' % (min(99, p0 + (99 - p0) * bisher / gesamt), math.ceil(gesamt - bisher)))
+    return gcode[:a] + '\n'.join(aus) + gcode[b:]
+
+
 def vorbereiten(quelle, ziel, cfg):
     """3MF slicen (falls nötig), Anfangslinie ersetzen, Abschiebeblock anhängen. Gibt (ziel, box, hoehe) zurück."""
     if quelle.endswith('.gcode.3mf'):
@@ -229,6 +254,7 @@ def vorbereiten(quelle, ziel, cfg):
             raise SystemExit('; EXECUTABLE_BLOCK_END nicht gefunden')
         gcode = gcode[:stelle] + block + gcode[stelle:]
 
+    gcode = fortschritt_einfuegen(gcode)
     ziel = ziel or re.sub(r'(\.gcode)?\.3mf$', '', quelle) + '.dauer.gcode.3mf'
     roh = gcode.encode()
     with zipfile.ZipFile(ziel, 'w', zipfile.ZIP_DEFLATED) as zout:
