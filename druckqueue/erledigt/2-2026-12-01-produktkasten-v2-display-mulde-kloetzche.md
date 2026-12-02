@@ -14,8 +14,8 @@ einstellungen:
   dauer:
   gramm:
 drucker: P1S (Druckwart)
-gedruckt_am:
-ergebnis:
+gedruckt_am: 2026-12-02
+ergebnis: gedruckt 02.12. 10:53, automatisch abgeschoben
 auto: druckqueue/dateien/2-2026-12-01-produktkasten-v2-display-mulde-kloetzche/produktkasten_v2_mulde.dauer.gcode.3mf
 auto_dauer_min: 111
 auto_gramm: 100
