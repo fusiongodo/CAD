@@ -15,7 +15,7 @@ einstellungen:
   gramm:
 drucker:
 gedruckt_am:
-ergebnis:
+ergebnis: verworfen: altes Innen-Design, ersetzt durch Produktkasten V2/V3
 auto: nein – Slicen fehlgeschlagen: gcode path conflicts found between Konsole 1 and Blende ablass_hi | plate 1: found slicing result
 ---
 
