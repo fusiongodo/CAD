@@ -13,7 +13,7 @@ einstellungen:
   material:
   dauer:
   gramm:
-drucker:
+drucker: P1S (Druckwart)
 gedruckt_am:
 ergebnis:
 auto: druckqueue/dateien/2-2026-12-01-produktkasten-v2-display-mulde-kloetzche/produktkasten_v2_mulde.dauer.gcode.3mf
