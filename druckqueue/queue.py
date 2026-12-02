@@ -102,6 +102,24 @@ def zeige(status, p):
         print("  " + body.splitlines()[0])
 
 
+def support_sperre(p, datei):
+    """Support im Slice = meist falsch orientierte Teile (stehen auf einer Spitze, Rest auf Stützen).
+    Dann nicht automatisch drucken, außer der Job will Stützen ausdrücklich (einstellungen: stuetzen: Baum/normal …)."""
+    import zipfile
+    meta, _ = parse(p)
+    if (meta.get("einstellungen") or {}).get("stuetzen", "").strip().lower() not in ("", "keine", "nein", "aus"):
+        return False  # Stützen im Job ausdrücklich gewollt (z. B. stuetzen: Baum)
+    try:
+        si = zipfile.ZipFile(datei).read("Metadata/slice_info.config").decode(errors="ignore")
+    except (KeyError, zipfile.BadZipFile, FileNotFoundError):
+        return False
+    if re.search(r'key="support_used" value="true"', si):
+        set_field(p, "auto", "nein – Slice baut Support (Teile falsch orientiert?). Teile drehen oder stuetzen: Baum eintragen")
+        print("  Abschieben gesperrt: Slice baut Support")
+        return True
+    return False
+
+
 def auto_vorbereiten(p):
     """Abschiebeblock einbauen (bambu/dauerdruck). Schreibt auto: <datei> oder auto: nein – <grund> ins Frontmatter."""
     sys.path.insert(0, str(REPO / "bambu" / "dauerdruck"))
@@ -123,6 +141,8 @@ def auto_vorbereiten(p):
         except zipfile.BadZipFile:
             pass
     if ziel == src:
+        if support_sperre(p, src):
+            return False
         info = dauerdruck.druckinfo(str(src))
         set_field(p, "auto", datei)
         set_field(p, "auto_dauer_min", round(info["sekunden"] / 60))
@@ -136,6 +156,8 @@ def auto_vorbereiten(p):
         grund = str(e).strip().splitlines()[0][:120] if str(e).strip() else "unbekannt"
         set_field(p, "auto", f"nein – {grund}")
         print(f"  Abschieben NICHT möglich: {grund}")
+        return False
+    if support_sperre(p, ziel):
         return False
     info = dauerdruck.druckinfo(ziel)
     set_field(p, "auto", str(Path(ziel).relative_to(REPO)))

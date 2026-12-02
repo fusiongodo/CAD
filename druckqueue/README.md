@@ -70,3 +70,5 @@ python3 druckqueue/queue.py verwerfen <job> --grund "…"
 ```
 
 `<job>` = beliebiger eindeutiger Teil des Jobnamens. Jede Änderung wird committet und gepusht (`--no-push` zum Testen).
+
+**Support-Sperre:** Baut der Slice Support (`support_used`), setzt `queue.py` `auto: nein – Slice baut Support …`: meist liegen Teile falsch herum (02.12.2026: V3-Blenden standen auf den Tüllen, 5,4 h statt ~2 h). Gewollte Stützen: `--stuetzen Baum` (alles außer leer/keine/nein/aus) beim Einreihen.
