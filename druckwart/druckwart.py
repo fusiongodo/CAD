@@ -45,7 +45,8 @@ _spec.loader.exec_module(dq)
 
 KUEHLEN_MIN = dd.STANDARD['kuehlen_min']
 VORLAUF_MIN = 6           # hochladen, Bett heizen, Leveln bis zur ersten Schicht (grob)
-NACHLAUF_MIN = KUEHLEN_MIN + 8   # Kühlen + Warten auf 28 °C + Schieben + Prüfen (grob)
+NACHLAUF_MIN = 4          # Prüfen + Rest Warten auf 28 °C; Kühlen + Schieben stecken schon in der Slicer-Zeit
+                          # (02.12. Träger: geschätzt 118 min, echt 124 min)
 
 sperre = threading.RLock()        # Log
 git_sperre = threading.RLock()    # git pull/commit/push nur von einem Thread gleichzeitig
@@ -629,11 +630,14 @@ def naechsten_starten():
 
 
 def kuehl_verfolgen():
-    """Ab 100 % alle 30 s die Betttemperatur mitschreiben (Kühlen + Abschieben laufen im End-G-Code)."""
-    prozent = drucker.status.get('mc_percent') or 0
-    bett = drucker.status.get('bed_temper')
+    """Ab der letzten Schicht alle 30 s die Betttemperatur mitschreiben (Kühlen + Abschieben laufen im End-G-Code)."""
+    st = drucker.status
+    # Teil fertig = letzte Schicht erreicht. Nicht 100 %: der Abschiebeblock (Kühlen, Schieben) zählt mit, 100 % kommt
+    # erst ganz am Ende (02.12. Träger: Schicht 473/473 bei 86 %)
+    teil_fertig = bool(st.get('total_layer_num')) and (st.get('layer_num') or 0) >= st['total_layer_num']
+    bett = st.get('bed_temper')
     jetzt = time.time()
-    if prozent < 100:
+    if not teil_fertig:
         if not zustand.get('unter_100') or zustand.get('fertig_100'):
             setze(unter_100=True, fertig_100=None, kuehl=[])
         return
@@ -641,7 +645,7 @@ def kuehl_verfolgen():
         return
     if not zustand['fertig_100']:
         setze(fertig_100=jetzt, kuehl=[[0, bett]])
-        log('100 %%: Kühlen beginnt, Bett %.1f °C' % (bett or 0))
+        log('Letzte Schicht fertig: Kühlen beginnt, Bett %.1f °C' % (bett or 0))
         try:
             ereignis('fertig_gedruckt', {'bild.jpg': kamerabild(0)}, {'bett_C': bett})
         except Exception as e:
@@ -917,8 +921,7 @@ def platz_status(p, jetzt):
     if zu['job'] and zu['phase'] in ('druckt', 'pruefe'):
         st, pf = job_pfad(zu['job'], ['druckt'])
         meta = dq.parse(pf)[0] if pf else {}
-        nach = max(0, NACHLAUF_MIN * 60 - (jetzt - zu['fertig_100'])) if zu['fertig_100'] else NACHLAUF_MIN * 60
-        ende = jetzt + rest * 60 + nach
+        ende = jetzt + rest * 60 + NACHLAUF_MIN * 60   # Druckerrestzeit enthält Kühlen + Schieben schon
         akt = {'job': zu['job'], 'titel': meta.get('titel', zu['job']), 'projekt': meta.get('projekt', ''),
                'prozent': s.get('mc_percent'), 'schicht': s.get('layer_num'), 'schichten': s.get('total_layer_num'),
                'rest_min': rest, 'kuehlt': bool(zu['fertig_100']), 'ende': ende}

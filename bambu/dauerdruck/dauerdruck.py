@@ -40,6 +40,10 @@ STANDARD = {
     'min_hoehe_abbruch': 10,  # nach Abbruch erst ab dieser Resthöhe abräumen (02.12.: flache Reste gingen 3x nicht runter)
     'min_hoehe': 5,           # flacher wird nicht geschoben: nur die Düsenspitze träfe die Kante (Hotend-Last, rutscht drüber)
     'kuehl_temp': 28,         # danach warten, bis das Bett so kalt ist (°C); großflächige Teile ziehen sonst die Platte mit
+    'kurz_unter_flaeche': 4000,  # Haftfläche erste Schicht (mm²) darunter: kurz kühlen, nicht auf kuehl_temp warten.
+                              # Geschoben wird am Fuß (1,5 mm), also zählt die Haftfläche, nicht die Höhe.
+                              # 02.12.: Träger 2864 mm² ging gut; mitgezogen/gesträubt haben Teile mit 17000–29000 mm²
+    'kurz_kuehlen_min': 5,
     'schiebe_z': 1.5,         # Düsenhöhe beim Schieben über dem Bett (mm)
     'schiebe_f': 1200,        # Schiebegeschwindigkeit (mm/min): 20 mm/s, vorher 67 mm/s (Alex: zu schnell)
     'schiebe_strom': 0.7,     # Motorstrom X/Y beim Schieben (A, Standard 1.2): sitzt ein Teil zu fest, verlieren die
@@ -157,6 +161,16 @@ def anfangslinie_ersetzen(gcode):
     return gcode[:a] + neu + gcode[e:], True
 
 
+def haftflaeche(gcode):
+    """Haftfläche der ersten Schicht (mm²) = extrudiertes Volumen / Schichthöhe (1,75-mm-Filament)."""
+    teile = gcode.split('; Z_HEIGHT:', 2)
+    if len(teile) < 3:
+        return None
+    lh = float(teile[1].split('\n', 1)[0])
+    e = sum(float(m.group(1)) for m in re.finditer(r'^G[123] [^;\n]*E([\d.]+)', teile[1], re.M))
+    return e * math.pi * 0.875 ** 2 / lh
+
+
 def vorbereiten(quelle, ziel, cfg):
     """3MF slicen (falls nötig), Anfangslinie ersetzen, Abschiebeblock anhängen. Gibt (ziel, box, hoehe) zurück."""
     if quelle.endswith('.gcode.3mf'):
@@ -189,6 +203,14 @@ def vorbereiten(quelle, ziel, cfg):
                          % (hoehe, cfg.get('min_hoehe', 5)))
 
     meldungen = []
+    flaeche = haftflaeche(gcode)
+    if flaeche is not None and flaeche < cfg.get('kurz_unter_flaeche', 0):
+        cfg = dict(cfg, kuehlen_min=cfg['kurz_kuehlen_min'], kuehl_temp=0)
+        meldungen.append('Haftfläche %.0f mm² < %d: nur %d min kühlen, nicht auf kaltes Bett warten'
+                         % (flaeche, cfg['kurz_unter_flaeche'], cfg['kuehlen_min']))
+    elif flaeche is not None:
+        meldungen.append('Haftfläche %.0f mm²: %d min kühlen + warten bis Bett %d °C'
+                         % (flaeche, cfg['kuehlen_min'], cfg['kuehl_temp']))
     if cfg['anfangslinie_ersetzen']:
         gcode, ok = anfangslinie_ersetzen(gcode)
         meldungen.append('Anfangslinie ersetzt' if ok else 'WARNUNG: Anfangslinie nicht gefunden, bleibt auf dem Bett')

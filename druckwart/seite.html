@@ -260,7 +260,7 @@ function platzZeigen(p, d) {
     f('projekt').textContent = (a.projekt || '') + (a.schicht ? ` · Schicht ${a.schicht}/${a.schichten}` : '');
     f('balken').style.width = (a.prozent || 0) + '%';
     f('prozent').textContent = (a.prozent ?? '–') + ' %';
-    f('rest').textContent = a.kuehlt ? 'kühlt' : dauer(a.rest_min || 0);
+    f('rest').textContent = (a.kuehlt ? 'kühlt, ' : '') + dauer(a.rest_min || 0);
     f('ende').textContent = tagUhr(a.ende);
   } else {
     f('status').textContent = {bereit: 'Bereit', pruefe: 'Prüft das Bett', raeumt: 'Räumt ab', belegt: 'Wartet auf dich', fehler: 'Gestoppt',
