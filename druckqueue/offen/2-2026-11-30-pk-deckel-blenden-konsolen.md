@@ -16,7 +16,7 @@ einstellungen:
 drucker:
 gedruckt_am:
 ergebnis:
-auto: nein – Slicen fehlgeschlagen:
+auto: nein – Slicen fehlgeschlagen: [2026-12-02 01:02:33.868829] [0x00000001fbdaff80] [error]   [Print.cpp:2828 process] gcode path c
 ---
 
 Eine Platte für die 300-g-Restspule: Deckel, Blenden für die 5 Wandfenster (O2, 2 × CPAP 22, 2 × 8/14) und die 6 Konsolen für den Zwischenboden. Hängt nicht an NEMA-Maßen oder Schlauchführung.
