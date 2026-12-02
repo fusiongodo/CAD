@@ -37,6 +37,7 @@ MARKE = '; ===== dauerdruck'
 # Standardwerte, in config.json überschreibbar
 STANDARD = {
     'kuehlen_min': 12,        # Mindest-Wartezeit nach Druckende mit allen Lüftern
+    'min_hoehe': 5,           # flacher wird nicht geschoben: nur die Düsenspitze träfe die Kante (Hotend-Last, rutscht drüber)
     'kuehl_temp': 28,         # danach warten, bis das Bett so kalt ist (°C); großflächige Teile ziehen sonst die Platte mit
     'schiebe_z': 1.5,         # Düsenhöhe beim Schieben über dem Bett (mm)
     'schiebe_f': 4000,        # Schiebegeschwindigkeit (mm/min)
@@ -173,6 +174,9 @@ def vorbereiten(quelle, ziel, cfg):
     box = tuple(info['bbox_all'])
     m = re.search(r'^; max_z_height: ([\d.]+)', gcode, re.M)
     hoehe = float(m.group(1))
+    if hoehe < cfg.get('min_hoehe', 5):
+        raise SystemExit('Zu flach zum Abschieben (%.1f mm < %.0f mm): nur die Düsenspitze träfe die Kante.'
+                         % (hoehe, cfg.get('min_hoehe', 5)))
 
     meldungen = []
     if cfg['anfangslinie_ersetzen']:

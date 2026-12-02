@@ -666,8 +666,15 @@ def schritt():
                 setze(meldung='Abräumen: Lüfter laufen, warte bis das Bett %d °C hat (jetzt %.1f °C), dann schiebe ich ab.'
                       % (ziel, bett))
             return
-        log('Abräumen startet bei Bett %.1f °C' % bett)
         hoehe = zustand.get('hoehe_rest') or zustand.get('hoehe')
+        if hoehe and hoehe < cfg.get('min_hoehe', 5):
+            text = ('Reste nur ca. %.1f mm hoch: zu flach zum Abschieben (Düsenspitze träfe nur die Kante). '
+                    'Bitte von Hand abräumen, dann „Bett ist frei“.' % hoehe)
+            ereignis('abraeumen_zu_flach', {'jetzt.jpg': kamerabild(0)}, {'hoehe': hoehe})
+            setze(phase='belegt', meldung=text)
+            push('Druckwart: bitte von Hand abräumen', text, kamerabild(0))
+            return
+        log('Abräumen startet bei Bett %.1f °C' % bett)
         vor = kamerabild(0)
         gcode, n, ok = sicher_schieben(hoehe, 'Abräumen', spur_abstand=10)
         ereignis('abraeumen', {'vorher.jpg': vor}, {'gcode': gcode, 'spuren': n, 'hoehe': hoehe, 'ausgefuehrt': ok,
