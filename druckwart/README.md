@@ -19,6 +19,13 @@ dem Druck etwas auf dem Bett liegt oder ein Druck fehlschlägt: dann Push aufs H
 **Kurz kühlen:** Teile mit Haftfläche der ersten Schicht unter 4000 mm² (`kurz_unter_flaeche`) kühlen nur 5 min und
 warten nicht auf 28 °C (geschoben wird am Fuß, also zählt die Fläche, nicht die Höhe). Fläche steht beim Vorbereiten in der Meldung.
 
+**Bettprüfung (seit 02.12. abends):** Vor dem Prüffoto fährt der Druckwart das Bett hoch (Düse hinten links geparkt):
+kleinste Stufe aus `foto_stufen` (40/80/120 mm) mit mindestens Teilhöhe + 10 mm, so dass die ganze Platte im Bild ist
+(bei 120 mm sah die Kamera nur den hinteren Rand). „Referenzbilder aufnehmen“ nimmt je Stufe ein Bild auf
+(`referenz_z40.jpg` …); ohne sie nimmt er wie bisher 120 mm. Prüfbereich je Stufe: `bereiche`. Vergleich lichtfest:
+Farbtonänderung (Reste in Farbe) oder lokal angeglichene Helligkeit (≥ `hell_ab` 4 %); vorher hatten Abendsonne und
+Spiegelung bei leerem Bett 5 % ergeben → Fehlalarm, Nachschieben und Abräumen umsonst. Diff-Bild: rot = Farbe, gelb = Helligkeit.
+
 **Jetzt abschieben:** Während der Drucker nach der letzten Schicht kühlt, zeigt seine Karte „⏩ Jetzt abschieben“. Der
 Druckwart stoppt den Druck (Rest = nur Kühlen + Schiebeblock) und schiebt sofort mit der Abräum-Routine ab (Homen, Z an der
 Stahlkante, Spuren, Kamera), ohne auf kaltes Bett zu warten. Ereignis `alex_jetzt_schieben` im Log. Danach normal weiter.

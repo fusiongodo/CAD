@@ -245,7 +245,7 @@ function karte(p) {
         <div><b data-f="temp">–</b><span>Bett / Düse</span></div></div>
       <div data-f="sofort" style="margin-top:10px"></div>
       <div class="werkzeug">
-        <button onclick="los('referenz', null, 'Bett ${esc(p.name)} leer? Drucker fährt zur Referenz und nimmt das Vergleichsbild auf.', '${p.id}')">Referenzbild aufnehmen (Bett leer)</button>
+        <button onclick="los('referenz', null, 'Bett ${esc(p.name)} leer? Drucker fährt das Bett auf 40, 80, 120 mm und nimmt je ein Vergleichsbild auf (ca. 2 min).', '${p.id}')" data-f="refknopf">Referenzbilder aufnehmen (Bett leer)</button>
         <button onclick="los('pruefen', null, null, '${p.id}')">Bett jetzt prüfen</button>
         <a href="api/referenz.jpg?p=${p.id}" target="_blank"><button>Referenzbild ansehen</button></a></div>
     </div><img class="kamera" data-f="kamera" alt="Kamerabild"></div>`;
@@ -315,6 +315,8 @@ function platzZeigen(p, d) {
     f('balken').style.width = '0';
     ['prozent', 'rest', 'ende'].forEach(i => f(i).textContent = '–');
   }
+  const rk = f('refknopf'), rt = p.referenz_alt ? '⚠ Referenzbilder neu aufnehmen (Bett leer)' : 'Referenzbilder aufnehmen (Bett leer)';
+  if (rk.textContent !== rt) { rk.textContent = rt; rk.className = p.referenz_alt ? 'haupt' : ''; }
   f('temp').textContent = dr.verbunden ? `${Math.round(dr.bett || 0)}° / ${Math.round(dr.duese || 0)}°` : '–';
 }
 

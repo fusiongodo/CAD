@@ -57,6 +57,10 @@ STANDARD = {
     'y_ende': 0,              # Schieben bis Düse bei Y = 0 (vordere Bettkante)
     'x_min': 10, 'x_max': 246,
     'foto_z': 120,            # Bettposition für Foto und Referenz (mm unter der Düse)
+    'foto_stufen': [40, 80, 120],  # Druckwart: Prüffoto bei der kleinsten Stufe >= Teilhöhe + 10 (Bett oben = ganze Platte im Bild)
+    'bereiche': {'40': [0.03, 0.58, 0.97, 1.0], '80': [0.1, 0.68, 0.95, 1.0]},  # Prüfbereich je Stufe (120: 'bereich')
+    'farb_schwelle': 0.35,    # Farbtonänderung, ab der ein Pixel als verändert gilt
+    'hell_ab': 0.04,          # Helligkeitsanteil, der allein „belegt“ bedeutet (Licht ändert Helligkeit, kaum Farbe)
     'park_x': 65, 'park_y': 265,  # Druckkopf hinten links über dem Abfallschacht (wie Bambus Endskript)
     'schwelle': 30,           # Grauwert-Differenz, ab der ein Pixel als verändert gilt
     'belegt_ab': 0.01,        # Anteil veränderter Pixel, ab dem das Bett als belegt gilt
@@ -489,22 +493,58 @@ def _grau(jpeg):
     return np.asarray(im, dtype=float)
 
 
-def vergleich(jpeg, cfg, ref=None):
-    """Anteil veränderter Pixel im Prüfbereich gegenüber dem Referenzbild + Differenzbild (PNG)."""
+def _rgb(daten):
+    from PIL import Image
+    import numpy as np
+    return np.asarray(Image.open(io.BytesIO(daten)).convert('RGB').resize((640, 360), Image.BOX), dtype=float)
+
+
+def _weich(x, r):
+    from PIL import Image, ImageFilter
+    import numpy as np
+    return np.asarray(Image.fromarray(np.clip(x, 0, 255).astype('uint8')).filter(ImageFilter.GaussianBlur(r)), dtype=float)
+
+
+def _oeffnen(maske):
+    """Einzelne Pixel (Rauschen, Körnung der Platte) entfernen, Flächen behalten."""
+    from PIL import Image, ImageFilter
+    import numpy as np
+    m = Image.fromarray(maske.astype('uint8') * 255).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(3))
+    return np.asarray(m) > 127
+
+
+def vergleich(jpeg, cfg, ref=None, bereich=None):
+    """Kennzahl „verändert“ im Prüfbereich gegenüber dem Referenzbild + Differenzbild (PNG).
+    Lichtfest (02.12.: Abendsonne + Spiegelung auf der Platte gaben bei leerem Bett 5 % → Fehlalarm):
+    - Farbe: Pixel, deren Farbton sich ändert (helligkeitsunabhängig, nach Weißabgleich). Farbige Reste fallen klar auf.
+    - Helligkeit: Beleuchtung lokal angeglichen (grob geglättetes Verhältnis), dann Differenz > schwelle.
+    Beide entrauscht. Kennzahl = max(Farbanteil, Helligkeitsanteil · belegt_ab / hell_ab), belegt ab belegt_ab."""
     import numpy as np
     from PIL import Image
     ref = ref or os.path.join(HIER, 'referenz.jpg')
     if not os.path.exists(ref):
         raise SystemExit('Kein Referenzbild. Bett leer machen, dann: dauerdruck.py referenz')
-    a, r = _grau(jpeg), _grau(open(ref, 'rb').read())
-    a = a * (r.mean() / max(a.mean(), 1.0))  # Gesamthelligkeit angleichen
-    d = np.abs(a - r)
-    x0, y0, x1, y1 = cfg['bereich']
+    a, r = _rgb(jpeg), _rgb(open(ref, 'rb').read())
+    a = a * (r.reshape(-1, 3).mean(0) / np.maximum(a.reshape(-1, 3).mean(0), 1))   # Weißabgleich + Helligkeit
+    ag, rg = a.mean(-1), r.mean(-1)
+    ton = np.abs(a / (ag[..., None] + 8) - r / (rg[..., None] + 8)).max(-1)
+    farbe = _oeffnen((ton > cfg.get('farb_schwelle', 0.35)) & (np.maximum(ag, rg) > 40))
+    q = _weich(rg, 10) / np.maximum(_weich(ag, 10), 1)
+    d = np.abs(ag * q - rg)
+    hell = _oeffnen((d > cfg['schwelle']) & ~((rg > 235) | (ag > 235)))
+    x0, y0, x1, y1 = bereich or cfg['bereich']
     h, w = d.shape
-    feld = d[int(y0 * h):int(y1 * h), int(x0 * w):int(x1 * w)]
-    anteil = float((feld > cfg['schwelle']).mean())
+    ys, xs = slice(int(y0 * h), int(y1 * h)), slice(int(x0 * w), int(x1 * w))
+    f_farbe, f_hell = float(farbe[ys, xs].mean()), float(hell[ys, xs].mean())
+    anteil = max(f_farbe, f_hell * cfg['belegt_ab'] / cfg.get('hell_ab', 0.04))
+    bild = np.repeat(ag[..., None] * 0.6, 3, -1)
+    bild[hell] = [255, 220, 0]
+    bild[farbe] = [255, 0, 0]
+    bild[int(y0 * h), xs] = bild[min(int(y1 * h), h - 1), xs] = [0, 255, 0]
+    bild[ys, int(x0 * w)] = bild[ys, min(int(x1 * w), w - 1)] = [0, 255, 0]
     buf = io.BytesIO()
-    Image.fromarray(np.clip(d * 4, 0, 255).astype('uint8')).save(buf, 'PNG')
+    Image.fromarray(bild.clip(0, 255).astype('uint8')).save(buf, 'PNG')
+    vergleich.letzte = {'farbe': round(f_farbe, 4), 'hell': round(f_hell, 4)}
     return anteil, buf.getvalue()
 
 

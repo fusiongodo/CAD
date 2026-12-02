@@ -260,8 +260,25 @@ def kamerabild(max_alter=10):
         return p.bild['daten']
 
 
-def referenz_pfad():
-    return aktuell().ordner / 'referenz.jpg'
+def referenz_pfad(z=None):
+    """Referenzbild für Bett auf Fotohöhe z (referenz_z<z>.jpg); ohne z oder wenn es fehlt: referenz.jpg (= foto_z, 120)."""
+    o = aktuell().ordner
+    if z is not None and (o / ('referenz_z%d.jpg' % z)).exists():
+        return o / ('referenz_z%d.jpg' % z)
+    return o / 'referenz.jpg'
+
+
+def foto_stufe(cfg):
+    """Bett so weit hoch wie sicher (Bett oben = ganze Platte im Bild): kleinste Stufe >= Teilhöhe + 10 mm,
+    für die es ein Referenzbild gibt. Teilhöhe unbekannt → höchste Stufe (Bett am weitesten unten)."""
+    hoehe = zustand.get('hoehe')
+    o = aktuell().ordner
+    da = [int(z) for z in sorted(cfg.get('foto_stufen') or []) if (o / ('referenz_z%d.jpg' % z)).exists()
+          or (int(z) == int(cfg['foto_z']) and (o / 'referenz.jpg').exists())] or [int(cfg['foto_z'])]
+    if hoehe is None:
+        return max(da)
+    passend = [z for z in da if z >= hoehe + 10]
+    return min(passend) if passend else max(da)
 
 
 # ---------------------------------------------------------------- Queue (git)
@@ -856,7 +873,7 @@ def ereignis(art, bilder=None, daten=None):
                 'zustand': {k: zustand.get(k) for k in ('hoehe', 'hoehe_rest', 'kuehl_text', 'raeumen_nach', 'pruefung')},
                 'einstellungen': {k: cfg.get(k) for k in ('schwelle', 'belegt_ab', 'bereich', 'schiebe_z', 'schiebe_f',
                                                           'schiebe_strom', 'spur_abstand', 'kuehl_temp', 'kuehlen_min',
-                                                          'foto_z')}}
+                                                          'foto_z', 'foto_stufen', 'bereiche', 'farb_schwelle', 'hell_ab')}}
         meta.update(daten or {})
         (ordner / 'meta.json').write_text(json.dumps(meta, ensure_ascii=False, indent=1))
         setze(letztes_ereignis=str(ordner.relative_to(DATEN)))
@@ -867,17 +884,26 @@ def ereignis(art, bilder=None, daten=None):
 
 def bett_pruefen(art):
     cfg = lade_cfg()
-    if not referenz_pfad().exists():
+    z = foto_stufe(cfg)
+    ref = referenz_pfad(z)
+    if not ref.exists():
         return None, None, 'Kein Referenzbild: Bett leer machen und „Referenzbild aufnehmen“ drücken.'
+    if drucker.zustand() not in ('RUNNING', 'PREPARE', 'PAUSE', 'SLICING'):
+        # Bett auf Fotohöhe hoch; Düse hinten links über dem Schacht, mind. 10 mm über der Teilhöhe
+        ziel = max(z, (zustand.get('hoehe') or 0) + 10)
+        drucker.gcode('G90\nG1 X%.1f Y%.1f F12000\nG1 Z%.1f F900\nM400' % (cfg['park_x'], cfg['park_y'], ziel))
+        time.sleep(15)
     drucker.licht(True)
     time.sleep(4)
     jpeg = kamerabild(0)
-    anteil, diff = dd.vergleich(jpeg, cfg, ref=str(referenz_pfad()))
+    bereich = (cfg.get('bereiche') or {}).get(str(z)) or cfg['bereich']
+    anteil, diff = dd.vergleich(jpeg, cfg, ref=str(ref), bereich=bereich)
     belegt = anteil > cfg['belegt_ab']
     dd.protokoll(art, jpeg, anteil, belegt, diff, zustand.get('job') or '', ordner=str(aktuell().ordner / 'bilder'))
     setze(pruefung=round(anteil * 100, 2))
     ereignis('pruefung_' + art, {'bild.jpg': jpeg, 'diff.png': diff},
-             {'anteil': anteil, 'entscheidung': 'belegt' if belegt else 'leer'})
+             dict({'anteil': anteil, 'entscheidung': 'belegt' if belegt else 'leer', 'foto_stufe': z,
+                   'referenz': ref.name, 'bereich': bereich}, **getattr(dd.vergleich, 'letzte', {})))
     return belegt, jpeg, ''
 
 
@@ -1245,21 +1271,28 @@ def aktion(a, job=None, d=None):
         if drucker.zustand() in ('RUNNING', 'PREPARE', 'PAUSE'):
             return 'Drucker druckt gerade'
         cfg = lade_cfg()
+        stufen = sorted(int(z) for z in (cfg.get('foto_stufen') or [cfg['foto_z']]))
         drucker.gcode('G28\nG90\nG1 X%.1f Y%.1f F12000\nG1 Z%.1f F900\nM400'
-                      % (cfg['park_x'], cfg['park_y'], cfg['foto_z']))
-        log('Referenzfahrt, Bild in 90 s')
+                      % (cfg['park_x'], cfg['park_y'], stufen[0]))
+        log('Referenzfahrt, Bilder bei Z %s ab 90 s' % ', '.join(map(str, stufen)))
         platz = aktuell()
 
         def spaeter():
             _ort.p = platz
             time.sleep(90)
-            drucker.licht(True)
-            time.sleep(4)
-            jpeg = kamerabild(0)
-            referenz_pfad().write_bytes(jpeg)
-            dd.protokoll('referenz', jpeg, 0, False, None, ordner=str(platz.ordner / 'bilder'))
-            ereignis('referenz', {'bild.jpg': jpeg})
-            log('Referenzbild gespeichert')
+            for i, z in enumerate(stufen):
+                if i:
+                    drucker.gcode('G90\nG1 Z%.1f F900\nM400' % z)
+                    time.sleep(15)
+                drucker.licht(True)
+                time.sleep(4)
+                jpeg = kamerabild(0)
+                (platz.ordner / ('referenz_z%d.jpg' % z)).write_bytes(jpeg)
+                if z == int(cfg['foto_z']):
+                    (platz.ordner / 'referenz.jpg').write_bytes(jpeg)
+                dd.protokoll('referenz_z%d' % z, jpeg, 0, False, None, ordner=str(platz.ordner / 'bilder'))
+                ereignis('referenz', {'bild.jpg': jpeg}, {'foto_z': z})
+            log('Referenzbilder gespeichert (Z %s)' % ', '.join(map(str, stufen)))
         threading.Thread(target=spaeter, daemon=True).start()
     elif a == 'pruefen':
         belegt, _, warum = bett_pruefen('von_hand')
@@ -1312,7 +1345,8 @@ def platz_status(p, jetzt):
         'verbunden': p.drucker.verbunden, 'fehler': p.drucker.fehler, 'gcode_state': p.drucker.zustand(),
         'material': p.drucker.material(), 'bett': s.get('bed_temper'), 'duese': s.get('nozzle_temper'),
         'fehlercode': s.get('print_error')},
-        'aktuell': akt, 'referenz': referenz_pfad().exists(), 'frei_ab': frei_ab}
+        'aktuell': akt, 'referenz': referenz_pfad().exists(),
+        'referenz_alt': not any(aktuell().ordner.glob('referenz_z*.jpg')), 'frei_ab': frei_ab}
 
 
 def status_json():
