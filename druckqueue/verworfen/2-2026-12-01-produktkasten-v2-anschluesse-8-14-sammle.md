@@ -15,7 +15,7 @@ einstellungen:
   gramm:
 drucker:
 gedruckt_am:
-ergebnis:
+ergebnis: verworfen: ersetzt durch gekaufte Bürkle-PP-Verbinder (Entscheidung 01.12., kein Gas durch gedruckte Teile)
 auto: druckqueue/dateien/2-2026-12-01-produktkasten-v2-anschluesse-8-14-sammle/produktkasten_v2_anschluesse.dauer.gcode.3mf
 auto_dauer_min: 392
 auto_gramm: 182
