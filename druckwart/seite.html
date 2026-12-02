@@ -66,6 +66,15 @@
   tr.manuell .nr { background: var(--grau-h); color: var(--leise); }
   .log { font: 12px/1.5 ui-monospace, Menlo, monospace; color: var(--leise); white-space: pre-wrap; max-height: 220px; overflow: auto; }
   details summary { cursor: pointer; color: var(--leise); font-size: 13px; }
+  .vorschau { width: 96px; height: 96px; object-fit: contain; border-radius: 10px; background: var(--grau-h);
+    border: 1px solid var(--linie); cursor: zoom-in; display: block; }
+  .vorschau.mittel { width: 64px; height: 64px; }
+  .vorschau.gross { width: 150px; height: 150px; }
+  .vorschau.fehlt { visibility: hidden; }
+  .kopfzeile { display: flex; gap: 16px; align-items: flex-start; }
+  .lupe { position: fixed; inset: 0; background: rgba(0,0,0,.7); display: none; place-items: center; z-index: 9; cursor: zoom-out; }
+  .lupe.da { display: grid; }
+  .lupe img { max-width: min(92vw, 720px); max-height: 86vh; border-radius: 14px; background: #fff; }
   .meldung { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg);
     padding: 8px 14px; border-radius: 10px; font-size: 13px; opacity: 0; transition: opacity .3s; pointer-events: none; }
   .meldung.da { opacity: 1; }
@@ -87,9 +96,14 @@
   <section class="karte">
     <div class="aktuell">
       <div>
-        <div class="leise" id="akt-status">Jetzt</div>
-        <div class="titel" id="akt-titel">–</div>
-        <div class="leise" id="akt-projekt"></div>
+        <div class="kopfzeile">
+          <img class="vorschau gross fehlt" id="akt-vorschau" alt="" onclick="gross(this.src)">
+          <div>
+            <div class="leise" id="akt-status">Jetzt</div>
+            <div class="titel" id="akt-titel">–</div>
+            <div class="leise" id="akt-projekt"></div>
+          </div>
+        </div>
         <div class="balken"><div id="akt-balken" style="width:0"></div></div>
         <div class="zahlen">
           <div><b id="akt-prozent">–</b><span>Fortschritt</span></div>
@@ -111,7 +125,7 @@
   <h2>Warteschlange</h2>
   <section class="karte" style="padding:6px 10px">
     <table>
-      <thead><tr><th></th><th>Teil</th><th class="opt">Dauer</th><th class="opt">Material</th><th>Start – Ende</th><th></th></tr></thead>
+      <thead><tr><th></th><th></th><th>Teil</th><th class="opt">Dauer</th><th class="opt">Material</th><th>Start – Ende</th><th></th></tr></thead>
       <tbody id="jobs"></tbody>
     </table>
   </section>
@@ -133,6 +147,7 @@
   </section>
 </main>
 <div class="meldung" id="meldung"></div>
+<div class="lupe" id="lupe" onclick="this.classList.remove('da')"><img id="lupe-bild" alt=""></div>
 
 <script>
 let S = null;
@@ -147,6 +162,12 @@ const tagUhr = t => {
 };
 const dauer = min => min >= 60 ? Math.floor(min / 60) + ' h ' + String(Math.round(min % 60)).padStart(2, '0') : Math.round(min) + ' min';
 
+function vorschau(job, art = '') {
+  if (!job) return '';
+  const src = 'api/vorschau/' + encodeURIComponent(job) + '.png';
+  return `<img class="vorschau ${art}" loading="lazy" src="${src}" alt="" onerror="this.classList.add('fehlt')" onclick="gross(this.src)">`;
+}
+function gross(src) { if (!src) return; $('lupe-bild').src = src; $('lupe').classList.add('da'); }
 function zeige(text) { const m = $('meldung'); m.textContent = text; m.classList.add('da'); setTimeout(() => m.classList.remove('da'), 3500); }
 
 async function los(aktion, job, frage) {
@@ -217,6 +238,9 @@ function laden() {
     if (a) {
       $('akt-status').textContent = a.kuehlt ? 'Kühlt ab, danach abschieben' : (a.job ? 'Druckt (Queue)' : 'Druckt (von Hand gestartet)');
       $('akt-titel').textContent = a.titel;
+      const v = $('akt-vorschau'), vsrc = a.job ? 'api/vorschau/' + encodeURIComponent(a.job) + '.png' : '';
+      if (vsrc && !v.src.endsWith(vsrc)) { v.classList.remove('fehlt'); v.onerror = () => v.classList.add('fehlt'); v.src = vsrc; }
+      if (!vsrc) v.classList.add('fehlt');
       $('akt-projekt').textContent = (a.projekt || '') + (a.schicht ? ` · Schicht ${a.schicht}/${a.schichten}` : '');
       $('akt-balken').style.width = (a.prozent || 0) + '%';
       $('akt-prozent').textContent = (a.prozent ?? '–') + ' %';
@@ -227,6 +251,7 @@ function laden() {
         warte_freigabe: 'Wartet auf Freigabe'}[z.phase] || z.phase;
       $('akt-titel').textContent = z.phase === 'bereit' ? (d.jobs.some(j => j.auto) ? 'Nächster Druck startet gleich' : 'Nichts zu drucken') : '–';
       $('akt-projekt').textContent = '';
+      $('akt-vorschau').classList.add('fehlt');
       $('akt-balken').style.width = '0';
       ['akt-prozent', 'akt-rest', 'akt-ende'].forEach(i => $(i).textContent = '–');
     }
@@ -236,6 +261,7 @@ function laden() {
     let nr = 0;
     $('jobs').innerHTML = d.jobs.map(j => `<tr class="${j.auto ? '' : 'manuell'}">
       <td><span class="nr">${j.auto ? ++nr : '–'}</span></td>
+      <td style="width:110px">${vorschau(j.job)}</td>
       <td><b>${esc(j.titel)}</b> <span class="leise">· ${esc(j.projekt)}${j.prio == 1 ? ' · <b>dringend</b>' : ''}</span>
         ${j.grund ? `<div class="grund">Nicht automatisch: ${esc(j.grund)}</div>` : ''}</td>
       <td class="zahl opt">${j.dauer_min ? dauer(j.dauer_min) : '–'}</td>
@@ -245,7 +271,7 @@ function laden() {
         ${j.prio != 1 ? `<button class="klein" onclick="los('dringend','${j.job}')" title="nach vorn (Prio 1)">⬆</button>` : ''}
         <button class="klein" onclick="los('verwerfen','${j.job}','„${esc(j.titel)}“ verwerfen?')" title="verwerfen">✕</button></td></tr>`).join('')
       || '<tr><td class="leise">Warteschlange leer.</td></tr>';
-    $('erledigt').innerHTML = d.erledigt.map(e => `<tr><td>${esc(e.titel)}</td><td class="leise">${esc(e.ergebnis)}</td></tr>`).join('')
+    $('erledigt').innerHTML = d.erledigt.map(e => `<tr><td style="width:76px">${vorschau(e.job, 'mittel')}</td><td>${esc(e.titel)}</td><td class="leise">${esc(e.ergebnis)}</td></tr>`).join('')
       || '<tr><td class="leise">–</td></tr>';
     $('log').textContent = d.log.join('\n');
   }).catch(() => { $('verbindung').textContent = 'Druckwart nicht erreichbar'; $('verbindung').className = 'chip aus'; });

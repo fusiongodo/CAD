@@ -261,6 +261,37 @@ def job_abschliessen(ergebnis, ziel='erledigt'):
     setze(job=None, hoehe=None, gestartet=None, lief=False, fertig_100=None)
 
 
+_vorschau_cache = {}
+
+
+def vorschau_png(stem):
+    """Plattenbild aus der Druckdatei des Jobs (Bambu rendert es beim Slicen)."""
+    import zipfile
+    s, p = job_pfad(stem)
+    if not p:
+        return None
+    meta, _ = dq.parse(p)
+    for feld in ('auto', 'datei'):
+        rel = meta.get(feld, '')
+        datei = REPO / rel
+        if not rel.endswith('.3mf') or not datei.exists():
+            continue
+        schluessel = (str(datei), datei.stat().st_mtime)
+        if schluessel in _vorschau_cache:
+            return _vorschau_cache[schluessel]
+        try:
+            z = zipfile.ZipFile(datei)
+            namen = z.namelist()
+            for n in ('Metadata/plate_1.png', 'Metadata/thumbnail.png') + tuple(
+                    x for x in namen if x.startswith('Metadata/plate_') and x.endswith('.png')):
+                if n in namen:
+                    _vorschau_cache[schluessel] = z.read(n)
+                    return _vorschau_cache[schluessel]
+        except zipfile.BadZipFile:
+            pass
+    return None
+
+
 # ---------------------------------------------------------------- Ablauf
 
 def bett_pruefen(art):
@@ -489,7 +520,7 @@ def status_json():
     for p in reversed(dq.jobs('erledigt')[-60:]):
         meta, _ = dq.parse(p)
         if meta.get('gedruckt_am', '') >= (datetime.date.today() - datetime.timedelta(days=2)).isoformat():
-            erledigt.append({'titel': meta.get('titel', p.stem), 'ergebnis': meta.get('ergebnis', ''),
+            erledigt.append({'job': p.stem, 'titel': meta.get('titel', p.stem), 'ergebnis': meta.get('ergebnis', ''),
                              'am': meta.get('gedruckt_am', '')})
     return {'jetzt': jetzt, 'zustand': zu, 'drucker': {
         'verbunden': drucker.verbunden, 'fehler': drucker.fehler, 'gcode_state': drucker.zustand(),
@@ -517,6 +548,12 @@ class Web(BaseHTTPRequestHandler):
                 self._antwort(200, (HIER / 'seite.html').read_bytes(), 'text/html; charset=utf-8')
             elif pfad == '/api/status':
                 self._antwort(200, json.dumps(status_json(), ensure_ascii=False))
+            elif pfad.startswith('/api/vorschau/'):
+                png = vorschau_png(urllib.parse.unquote(pfad[len('/api/vorschau/'):]).removesuffix('.png'))
+                if png:
+                    self._antwort(200, png, 'image/png')
+                else:
+                    self._antwort(404, '{}')
             elif pfad == '/api/bild.jpg':
                 self._antwort(200, kamerabild(), 'image/jpeg')
             elif pfad == '/api/referenz.jpg' and (DATEN / 'referenz.jpg').exists():
