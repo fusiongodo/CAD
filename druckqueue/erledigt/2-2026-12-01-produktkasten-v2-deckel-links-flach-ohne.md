@@ -14,8 +14,8 @@ einstellungen:
   dauer:
   gramm:
 drucker:
-gedruckt_am:
-ergebnis:
+gedruckt_am: 2026-12-02
+ergebnis: gedruckt auf P1S unten (.46), 100 %, von Hand
 auto: nein – Teil liegt zu weit hinten (Y bis 251): Druckkopf kommt nicht dahinter. In Bambu Studio nach vorn schieben (Y-Ende höchst
 ---
 
