@@ -58,7 +58,7 @@ STANDARD = {
     'x_min': 10, 'x_max': 246,
     'foto_z': 120,            # Bettposition für Foto und Referenz (mm unter der Düse)
     'foto_stufen': [40, 80, 120],  # Druckwart: Prüffoto bei der kleinsten Stufe >= Teilhöhe + 10 (Bett oben = ganze Platte im Bild)
-    'bereiche': {'40': [0.03, 0.58, 0.97, 1.0], '80': [0.1, 0.68, 0.95, 1.0]},  # Prüfbereich je Stufe (120: 'bereich')
+    'bereiche': {'40': [0.03, 0.58, 0.97, 1.0], '80': [0.08, 0.72, 0.95, 1.0]},  # Prüfbereich je Stufe (120: 'bereich')
     'farb_schwelle': 0.35,    # Farbtonänderung, ab der ein Pixel als verändert gilt
     'hell_ab': 0.04,          # Helligkeitsanteil, der allein „belegt“ bedeutet (Licht ändert Helligkeit, kaum Farbe)
     'park_x': 65, 'park_y': 265,  # Druckkopf hinten links über dem Abfallschacht (wie Bambus Endskript)
