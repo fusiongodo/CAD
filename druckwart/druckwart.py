@@ -298,6 +298,118 @@ def vorschau_png(stem):
     return None
 
 
+# ---------------------------------------------------------------- G-Code-Vorschau (Linientyp)
+
+# Linientypen wie in Bambu Studio; nur die, die in der kleinen Vorschau etwas sagen (Innenwände/Füllung lassen wir weg)
+LINIENTYPEN = {
+    'Outer wall': ('Außenwand', '#ff8a3d'), 'Overhang wall': ('Überhang', '#4f7cff'), 'Bridge': ('Brücke', '#3fc6d9'),
+    'Top surface': ('Oberfläche', '#e8443a'), 'Bottom surface': ('Unterseite', '#b5b0a8'),
+    'Support': ('Support', '#19c44a'), 'Support interface': ('Support-Kontakt', '#0f7a2e'),
+    'Support transition': ('Support', '#19c44a'), 'Brim': ('Rand', '#7fd8c8'), 'Skirt': ('Rand', '#7fd8c8'),
+}
+BAHNEN_MAX = 45000
+_bahnen_cache = {}
+
+
+def gcode_3mf(stem):
+    """Geslicte 3MF eines Jobs: auto-Datei, sonst .dauer.gcode.3mf neben der Quelle, sonst die Quelle selbst."""
+    import re
+    s, p = job_pfad(stem)
+    if not p:
+        return None
+    meta, _ = dq.parse(p)
+    kand = [meta.get('auto', '')]
+    datei = meta.get('datei', '')
+    if datei.endswith('.3mf'):
+        kand += [re.sub(r'(\.gcode)?\.3mf$', '', datei) + '.dauer.gcode.3mf', datei]
+    for rel in kand:
+        if rel.endswith('.gcode.3mf') and (REPO / rel).exists():
+            return REPO / rel
+    return None
+
+
+def bahnen_json(stem):
+    """Extrusionsbahnen je Linientyp als Int16 (mm × 20, base64), gzip-komprimiertes JSON."""
+    import base64
+    import gzip
+    import re
+    import struct
+    import zipfile
+    datei = gcode_3mf(stem)
+    if not datei:
+        return None
+    schluessel = (str(datei), datei.stat().st_mtime)
+    if schluessel in _bahnen_cache:
+        return _bahnen_cache[schluessel]
+    z = zipfile.ZipFile(datei)
+    name = next(n for n in z.namelist() if re.fullmatch(r'Metadata/plate_\d+\.gcode', n))
+    g = z.read(name).decode(errors='ignore')
+    zahl = re.compile(r'([XYZE])(-?[\d.]+)')
+    x = y = zz = 0.0
+    lz = 0.0
+    typ = None
+    schichten = []   # je Schicht: {typ: [x0,y0,x1,y1,...]}
+    akt = None
+    letzte = {}      # typ -> (x, y, dx, dy) letzte Bahn zum Zusammenfassen
+    for zeile in g.splitlines():
+        if zeile.startswith(';'):
+            if zeile.startswith('; Z_HEIGHT:'):
+                lz = float(zeile[11:])
+                akt = {}
+                schichten.append((lz, akt))
+                letzte = {}
+            elif zeile.startswith('; FEATURE:'):
+                f = zeile[10:].strip()
+                typ = f if f in LINIENTYPEN else None
+            continue
+        if not (zeile.startswith('G1 ') or zeile.startswith('G2 ') or zeile.startswith('G3 ')):
+            continue
+        w = dict(zahl.findall(zeile.split(';')[0]))
+        nx, ny = float(w.get('X', x)), float(w.get('Y', y))
+        if 'Z' in w:
+            zz = float(w['Z'])
+        e = float(w.get('E', 0))
+        if akt is not None and typ and e > 0 and (nx != x or ny != y):
+            dx, dy = nx - x, ny - y
+            liste = akt.setdefault(typ, [])
+            v = letzte.get(typ)
+            if v and v[0] == x and v[1] == y and liste:
+                # fast gerade weiter: letzte Bahn verlängern statt neue anlegen
+                pdx, pdy = v[2], v[3]
+                kreuz = abs(pdx * dy - pdy * dx)
+                ln = (dx * dx + dy * dy) ** .5 * (pdx * pdx + pdy * pdy) ** .5
+                if ln and kreuz / ln < 0.03 and pdx * dx + pdy * dy > 0:
+                    liste[-2], liste[-1] = nx, ny
+                    letzte[typ] = (nx, ny, nx - liste[-4], ny - liste[-3])
+                    x, y = nx, ny
+                    continue
+            liste += [x, y, nx, ny]
+            letzte[typ] = (nx, ny, dx, dy)
+        x, y = nx, ny
+    gesamt = sum(len(l) // 4 for _, d in schichten for l in d.values())
+    # zu viele Bahnen: Support/Außenwand-Schichten ausdünnen (jede k-te Schicht), Oberflächen behalten
+    k = max(1, -(-gesamt // BAHNEN_MAX))
+    puffer = {}
+    for i, (lz, d) in enumerate(schichten):
+        for typ, l in d.items():
+            if k > 1 and i % k and typ not in ('Top surface', 'Bottom surface', 'Bridge', 'Overhang wall'):
+                continue
+            b = puffer.setdefault(LINIENTYPEN[typ][0], bytearray())
+            q = round(lz * 20)
+            for j in range(0, len(l), 4):
+                b += struct.pack('<6h', round(l[j] * 20), round(l[j + 1] * 20), q,
+                                 round(l[j + 2] * 20), round(l[j + 3] * 20), q)
+    farben = {v[0]: v[1] for v in LINIENTYPEN.values()}
+    daten = {'skala': 20, 'jede_schicht': k, 'hoehe': schichten[-1][0] if schichten else 0,
+             'typen': [{'name': n, 'farbe': farben[n], 'daten': base64.b64encode(bytes(b)).decode()}
+                       for n, b in puffer.items()]}
+    roh = gzip.compress(json.dumps(daten).encode(), 6)
+    if len(_bahnen_cache) > 20:
+        _bahnen_cache.clear()
+    _bahnen_cache[schluessel] = roh
+    return roh
+
+
 # ---------------------------------------------------------------- Ablauf
 
 def bett_pruefen(art):
@@ -591,11 +703,13 @@ def status_json():
 
 
 class Web(BaseHTTPRequestHandler):
-    def _antwort(self, code, daten, typ='application/json; charset=utf-8'):
+    def _antwort(self, code, daten, typ='application/json; charset=utf-8', kopf=None):
         if isinstance(daten, str):
             daten = daten.encode()
         self.send_response(code)
         self.send_header('Content-Type', typ)
+        for k, v in (kopf or {}).items():
+            self.send_header(k, v)
         self.send_header('Cache-Control', 'no-store')
         self.send_header('Content-Length', str(len(daten)))
         self.end_headers()
@@ -612,6 +726,12 @@ class Web(BaseHTTPRequestHandler):
                 png = vorschau_png(urllib.parse.unquote(pfad[len('/api/vorschau/'):]).removesuffix('.png'))
                 if png:
                     self._antwort(200, png, 'image/png')
+                else:
+                    self._antwort(404, '{}')
+            elif pfad.startswith('/api/bahnen/'):
+                gz = bahnen_json(urllib.parse.unquote(pfad[len('/api/bahnen/'):]).removesuffix('.json'))
+                if gz:
+                    self._antwort(200, gz, kopf={'Content-Encoding': 'gzip'})
                 else:
                     self._antwort(404, '{}')
             elif pfad == '/api/bild.jpg':

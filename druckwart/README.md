@@ -28,6 +28,9 @@ Ein von Hand gestarteter Druck (Bambu Studio) wird angezeigt; der Druckwart star
 - Laufender Druck mit Fortschritt, Restzeit, „Bett frei ca.“ und Kamerabild.
 - Zeitleiste: laufender + wartende Jobs mit geschätzter Fertigzeit (Druckzeit + ~6 min Vorlauf + 15 min Kühlen/Schieben).
 - Warteschlange: ⬆ = dringend (Prio 1), ✕ = verwerfen. Gründe, warum ein Job nicht automatisch läuft.
+- Neben jedem Thumbnail die G-Code-Vorschau nach Linientyp (Außenwand, Überhang, Brücke, Oberfläche, Support grün;
+  Innenwände/Füllung ausgeblendet): ziehen = drehen, Doppelklick = groß mit Legende. Daten: `/api/bahnen/<job>.json`,
+  three.js vom CDN (jsdelivr).
 - Werkzeug: Referenzbild aufnehmen (Bett leer!), Bett prüfen, Test-Push.
 
 ## Betrieb (VPS, `ssh vps`)

@@ -72,6 +72,22 @@
   .vorschau.gross { width: 150px; height: 150px; }
   .vorschau.fehlt { visibility: hidden; }
   .kopfzeile { display: flex; gap: 16px; align-items: flex-start; }
+  .bilder { display: flex; gap: 6px; }
+  .g3d { width: 96px; height: 96px; border-radius: 10px; background: var(--grau-h); border: 1px solid var(--linie);
+    cursor: grab; overflow: hidden; position: relative; flex: none; }
+  .g3d:active { cursor: grabbing; }
+  .g3d.gross { width: 150px; height: 150px; }
+  .g3d.leer { visibility: hidden; }
+  .g3d canvas { display: block; }
+  .g3d .hinweis { position: absolute; left: 0; right: 0; bottom: 3px; text-align: center; font-size: 10px; color: var(--leise);
+    pointer-events: none; }
+  .lupe3d { position: fixed; inset: 0; background: rgba(0,0,0,.7); display: none; place-items: center; z-index: 10; }
+  .lupe3d.da { display: grid; }
+  .lupe3d .fenster { background: var(--karte); border-radius: 14px; padding: 12px; position: relative; }
+  .lupe3d .flaeche { width: min(92vw, 760px); height: min(80vh, 620px); border-radius: 10px; background: var(--grau-h); cursor: grab; }
+  .lupe3d .legende { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; margin-top: 8px; color: var(--leise); }
+  .lupe3d .legende i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+  .lupe3d .zu { position: absolute; top: 18px; right: 18px; }
   .lupe { position: fixed; inset: 0; background: rgba(0,0,0,.7); display: none; place-items: center; z-index: 9; cursor: zoom-out; }
   .lupe.da { display: grid; }
   .lupe img { max-width: min(92vw, 720px); max-height: 86vh; border-radius: 14px; background: #fff; }
@@ -98,6 +114,7 @@
       <div>
         <div class="kopfzeile">
           <img class="vorschau gross fehlt" id="akt-vorschau" alt="" onclick="gross(this.src)">
+          <div id="akt-3d"></div>
           <div>
             <div class="leise" id="akt-status">Jetzt</div>
             <div class="titel" id="akt-titel">–</div>
@@ -148,6 +165,9 @@
 </main>
 <div class="meldung" id="meldung"></div>
 <div class="lupe" id="lupe" onclick="this.classList.remove('da')"><img id="lupe-bild" alt=""></div>
+<div class="lupe3d" id="lupe3d" onclick="if (event.target === this) zu3d()"><div class="fenster">
+  <div class="flaeche" id="lupe3d-flaeche"></div><div class="legende" id="lupe3d-legende"></div>
+  <button class="zu klein" onclick="zu3d()">✕</button></div></div>
 
 <script>
 let S = null;
@@ -167,6 +187,19 @@ function vorschau(job, art = '') {
   const src = 'api/vorschau/' + encodeURIComponent(job) + '.png';
   return `<img class="vorschau ${art}" loading="lazy" src="${src}" alt="" onerror="this.classList.add('fehlt')" onclick="gross(this.src)">`;
 }
+// 3D-Vorschau (G-Code nach Linientyp): Platzhalter im HTML, die Ansichten selbst bleiben über Neuzeichnen hinweg erhalten
+function g3d(job, art = '') {
+  return job ? `<div class="g3d-platz" data-job="${esc(job)}" data-art="${art}"></div>` : '';
+}
+function einsetzen3d() {
+  if (!window.V3D) return;
+  document.querySelectorAll('.g3d-platz').forEach(p => {
+    const el = V3D.ansicht(p.dataset.job, p.dataset.art);
+    if (el.parentNode !== p) { p.innerHTML = ''; p.appendChild(el); }
+  });
+}
+window.einsetzen3d = einsetzen3d;
+function zu3d() { $('lupe3d').classList.remove('da'); window.V3D && V3D.grossZu(); }
 function gross(src) { if (!src) return; $('lupe-bild').src = src; $('lupe').classList.add('da'); }
 function zeige(text) { const m = $('meldung'); m.textContent = text; m.classList.add('da'); setTimeout(() => m.classList.remove('da'), 3500); }
 
@@ -241,6 +274,7 @@ function laden() {
       const v = $('akt-vorschau'), vsrc = a.job ? 'api/vorschau/' + encodeURIComponent(a.job) + '.png' : '';
       if (vsrc && !v.src.endsWith(vsrc)) { v.classList.remove('fehlt'); v.onerror = () => v.classList.add('fehlt'); v.src = vsrc; }
       if (!vsrc) v.classList.add('fehlt');
+      if ($('akt-3d').dataset.job !== (a.job || '')) { $('akt-3d').dataset.job = a.job || ''; $('akt-3d').innerHTML = g3d(a.job, 'gross'); }
       $('akt-projekt').textContent = (a.projekt || '') + (a.schicht ? ` · Schicht ${a.schicht}/${a.schichten}` : '');
       $('akt-balken').style.width = (a.prozent || 0) + '%';
       $('akt-prozent').textContent = (a.prozent ?? '–') + ' %';
@@ -252,6 +286,7 @@ function laden() {
       $('akt-titel').textContent = z.phase === 'bereit' ? (d.jobs.some(j => j.auto) ? 'Nächster Druck startet gleich' : 'Nichts zu drucken') : '–';
       $('akt-projekt').textContent = '';
       $('akt-vorschau').classList.add('fehlt');
+      $('akt-3d').dataset.job = ''; $('akt-3d').innerHTML = '';
       $('akt-balken').style.width = '0';
       ['akt-prozent', 'akt-rest', 'akt-ende'].forEach(i => $(i).textContent = '–');
     }
@@ -261,7 +296,7 @@ function laden() {
     let nr = 0;
     $('jobs').innerHTML = d.jobs.map(j => `<tr class="${j.auto ? '' : 'manuell'}">
       <td><span class="nr">${j.auto ? ++nr : '–'}</span></td>
-      <td style="width:110px">${vorschau(j.job)}</td>
+      <td style="width:210px"><div class="bilder">${vorschau(j.job)}${g3d(j.job)}</div></td>
       <td><b>${esc(j.titel)}</b> <span class="leise">· ${esc(j.projekt)}${j.prio == 1 ? ' · <b>dringend</b>' : ''}</span>
         ${j.grund ? `<div class="grund">Nicht automatisch: ${esc(j.grund)}</div>` : ''}</td>
       <td class="zahl opt">${j.dauer_min ? dauer(j.dauer_min) : '–'}</td>
@@ -274,6 +309,7 @@ function laden() {
     $('erledigt').innerHTML = d.erledigt.map(e => `<tr><td style="width:76px">${vorschau(e.job, 'mittel')}</td><td>${esc(e.titel)}</td><td class="leise">${esc(e.ergebnis)}</td></tr>`).join('')
       || '<tr><td class="leise">–</td></tr>';
     $('log').textContent = d.log.join('\n');
+    einsetzen3d();
   }).catch(() => { $('verbindung').textContent = 'Druckwart nicht erreichbar'; $('verbindung').className = 'chip aus'; });
 }
 
@@ -287,6 +323,94 @@ laden(); setTimeout(bild, 800);
 setInterval(laden, 5000);
 setInterval(bild, 15000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { laden(); bild(); } });
+</script>
+<script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const daten = new Map();    // job -> Promise(bahnen | null)
+const ansichten = new Map(); // job|art -> Element
+let grossAnsicht = null;
+
+function laden(job) {
+  if (!daten.has(job)) daten.set(job, fetch('api/bahnen/' + encodeURIComponent(job) + '.json')
+    .then(r => r.ok ? r.json() : null).catch(() => null));
+  return daten.get(job);
+}
+
+function szene(d, mitBett) {
+  const sz = new THREE.Scene(), box = new THREE.Box3();
+  for (const t of d.typen) {
+    const roh = Uint8Array.from(atob(t.daten), c => c.charCodeAt(0));
+    const q = new Int16Array(roh.buffer), pos = new Float32Array(q.length);
+    for (let i = 0; i < q.length; i += 3) {   // G-Code X/Y/Z -> three x / -z / y (oben)
+      pos[i] = q[i] / d.skala; pos[i + 1] = q[i + 2] / d.skala; pos[i + 2] = -q[i + 1] / d.skala;
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.computeBoundingBox(); box.union(geo.boundingBox);
+    sz.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({color: t.farbe})));
+  }
+  if (mitBett) {
+    const b = [0, 0, 256, 0, 256, 256, 0, 256, 0, 0].flatMap((v, i, a) => i % 2 ? [] : [a[i], 0, -a[i + 1]]);
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(b, 3));
+    sz.add(new THREE.Line(geo, new THREE.LineBasicMaterial({color: 0x888888})));
+  }
+  return {sz, box};
+}
+
+function aufbauen(el, d, gross) {
+  const w = el.clientWidth || 96, h = el.clientHeight || 96;
+  const r = new THREE.WebGLRenderer({antialias: true, alpha: true});
+  r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.setSize(w, h);
+  el.appendChild(r.domElement);
+  const {sz, box} = szene(d, gross);
+  const mitte = box.getCenter(new THREE.Vector3()), radius = box.getBoundingSphere(new THREE.Sphere()).radius || 50;
+  const cam = new THREE.PerspectiveCamera(35, w / h, 1, 5000);
+  const abstand = radius / Math.sin(THREE.MathUtils.degToRad(17.5)) * 1.05;
+  cam.position.copy(mitte).add(new THREE.Vector3(0.45, 0.75, 1).normalize().multiplyScalar(abstand));
+  const st = new OrbitControls(cam, r.domElement);
+  st.target.copy(mitte); st.enablePan = gross; st.enableZoom = gross; st.update();
+  const zeichnen = () => r.render(sz, cam);
+  st.addEventListener('change', zeichnen); zeichnen();
+  return {r, st};
+}
+
+window.V3D = {
+  ansicht(job, art) {
+    const key = job + '|' + art;
+    if (ansichten.has(key)) return ansichten.get(key);
+    const el = document.createElement('div');
+    el.className = 'g3d ' + art; el.title = 'G-Code-Vorschau: ziehen = drehen, Doppelklick = groß';
+    ansichten.set(key, el);
+    laden(job).then(d => {
+      if (!d || !d.typen.length) { el.classList.add('leer'); return; }
+      aufbauen(el, d, false);
+      if (d.typen.some(t => t.name.startsWith('Support'))) {
+        el.insertAdjacentHTML('beforeend', '<div class="hinweis" style="color:#19c44a;font-weight:600">Support</div>');
+      }
+      el.addEventListener('dblclick', () => V3D.gross(job));
+    });
+    return el;
+  },
+  async gross(job) {
+    const d = await laden(job); if (!d) return;
+    V3D.grossZu();
+    document.getElementById('lupe3d').classList.add('da');
+    const f = document.getElementById('lupe3d-flaeche');
+    grossAnsicht = aufbauen(f, d, true);
+    document.getElementById('lupe3d-legende').innerHTML = d.typen.map(t => `<span><i style="background:${t.farbe}"></i>${t.name}</span>`).join('') +
+      '<span>Innenwände und Füllung ausgeblendet' + (d.jede_schicht > 1 ? `, jede ${d.jede_schicht}. Schicht` : '') + '</span>';
+  },
+  grossZu() {
+    if (!grossAnsicht) return;
+    grossAnsicht.st.dispose(); grossAnsicht.r.dispose(); grossAnsicht.r.forceContextLoss();
+    grossAnsicht.r.domElement.remove(); grossAnsicht = null;
+  },
+};
+window.einsetzen3d && window.einsetzen3d();
 </script>
 </body>
 </html>
