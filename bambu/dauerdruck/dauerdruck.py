@@ -40,7 +40,9 @@ STANDARD = {
     'min_hoehe': 5,           # flacher wird nicht geschoben: nur die Düsenspitze träfe die Kante (Hotend-Last, rutscht drüber)
     'kuehl_temp': 28,         # danach warten, bis das Bett so kalt ist (°C); großflächige Teile ziehen sonst die Platte mit
     'schiebe_z': 1.5,         # Düsenhöhe beim Schieben über dem Bett (mm)
-    'schiebe_f': 4000,        # Schiebegeschwindigkeit (mm/min)
+    'schiebe_f': 1200,        # Schiebegeschwindigkeit (mm/min): 20 mm/s, vorher 67 mm/s (Alex: zu schnell)
+    'schiebe_strom': 0.7,     # Motorstrom X/Y beim Schieben (A, Standard 1.2): sitzt ein Teil zu fest, verlieren die
+                              # Motoren Schritte statt mit voller Kraft auf Düse/Hotend zu drücken (Rutschkupplung)
     'spur_abstand': 20,       # Abstand der Schiebespuren in X (mm)
     'rand_x': 5,              # Spuren so weit links/rechts über das Teil hinaus (mm)
     'kopf_vorn': 40,          # so weit ragt der Druckkopf vor die Düse (mm): Abstand hinter dem Teil beim Absenken
@@ -105,11 +107,18 @@ def schiebe_gcode(box, hoehe, cfg, kuehlen=True):
                   'M140 S0']
         g += ['M106 P1 S0', 'M106 P2 S0', 'M106 P3 S0']
     g.append('G1 Z%.1f F900 ; Düse %.0f mm über dem Teil' % (z_frei, z_frei - hoehe))
+    strom = cfg.get('schiebe_strom', 0.7)
     for x in spuren(xmin, xmax, cfg):
         g += ['G1 X%.1f Y%.1f F12000 ; hinter das Teil' % (x, y_start),
               'G1 Z%.2f F900 ; Bett hoch bis Schiebehöhe' % z,
-              'G1 Y%.1f F%d ; nach vorn schieben' % (cfg['y_ende'], f),
-              'G1 Z%.1f F900' % z_frei]
+              'M400',
+              'M17 X%.2f Y%.2f ; wenig Strom: sitzt das Teil fest, rutschen die Motoren durch' % (strom, strom),
+              'G1 Y%.1f F%d ; langsam nach vorn schieben' % (cfg['y_ende'], f),
+              'M400',
+              'M17 X1.2 Y1.2 Z0.75 ; Strom wieder normal',
+              'G1 Z%.1f F900' % z_frei,
+              'G28 X ; X/Y neu referenzieren (falls beim Schieben Schritte verloren gingen)',
+              'G90']
     g += ['G1 X%.1f Y%.1f F12000 ; parken' % (cfg['park_x'], cfg['park_y']),
           'G1 Z%.1f F900 ; Fotohöhe' % cfg['foto_z'],
           'M400',
@@ -183,14 +192,13 @@ def vorbereiten(quelle, ziel, cfg):
         gcode, ok = anfangslinie_ersetzen(gcode)
         meldungen.append('Anfangslinie ersetzt' if ok else 'WARNUNG: Anfangslinie nicht gefunden, bleibt auf dem Bett')
     if aus_profil:
-        meldungen.append('Abschiebeblock aus dem Slicer-Profil übernommen')
-        if cfg.get('kuehl_temp') and not re.search(r'^M190 S\d+ ; warten, bis das Bett', gcode, re.M):
-            # ältere Profil-Blöcke warten nur fest 12 min: Temperatur-Warten nachrüsten
-            gcode, n = re.subn(r'((?:^M400 S60\n)+)(?=M106 P1 S0)',
-                               lambda m: m.group(1) + 'M190 S%d ; warten, bis das Bett so kalt ist (sonst nimmt das Teil '
-                               'die Platte mit)\nM140 S0\n' % cfg['kuehl_temp'], gcode, flags=re.M)
-            meldungen.append('Kühlen bis %d °C nachgerüstet' % cfg['kuehl_temp'] if n
-                             else 'WARNUNG: Kühlblock nicht gefunden, nur feste Wartezeit')
+        # Block aus dem Profil/Projekt durch den aktuellen ersetzen: eine Quelle für Kühlen, Tempo, Strom, Homen
+        a = re.search(r'^; ===== dauerdruck: abkühlen.*$', gcode, re.M)
+        b = re.search(r'^; ===== dauerdruck ende =====\n?', gcode[a.end():] if a else '', re.M)
+        if not (a and b):
+            raise SystemExit('Abschiebeblock aus dem Profil nicht abgegrenzt gefunden')
+        gcode = gcode[:a.start()] + schiebe_gcode(box, hoehe, cfg) + gcode[a.end() + b.end():]
+        meldungen.append('Abschiebeblock aus dem Slicer-Profil durch den aktuellen ersetzt')
     else:
         block = schiebe_gcode(box, hoehe, cfg)
         stelle = gcode.rfind('; EXECUTABLE_BLOCK_END')

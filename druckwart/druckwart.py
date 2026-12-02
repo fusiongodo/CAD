@@ -480,7 +480,7 @@ def sicher_schieben(hoehe, art, spur_abstand=None):
              'G28 Z P0 T300 ; Z referenzieren wie im Startskript\n'
              + dd.schiebe_gcode(box, hoehe, cfg, kuehlen=False).replace(dd.MARKE, ';'))
     n = len(dd.spuren(box[0], box[2], cfg))
-    dauer = 90 + n * (2 * (hoehe + 5) / 15 + 10)
+    dauer = 90 + n * (2 * (hoehe + 5) / 15 + 35)   # je Spur: Z hoch/runter, 12 s schieben, ~15 s X/Y homen
     # als eigene kleine Druckdatei starten (wie der erfolgreiche Test 01.12.), nicht per gcode_line
     import shutil
     import tempfile
