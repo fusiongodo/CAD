@@ -9,6 +9,21 @@ Referenzbild → leer: nächste Datei; belegt: einmal nachschieben, sonst anhalt
 
 Rahmen: PLA, Tür offen, **keine Wanne: Teile fallen auf den Boden** (Entscheidung Alex 01.12.2026, nicht neu diskutieren). Drucker steht waagerecht (Schrägstellen bringt nichts, siehe unten).
 
+## Standard seit 02.12.2026: Abschieben im Ende-G-Code (Prepare bleibt nutzbar)
+
+Alex: reine `.gcode` taugt nicht (öffnet nur als Vorschau, kein Prepare, Teile erscheinen schwebend). Deshalb steckt der
+Abschiebeblock jetzt als Bambu-Makro im **Machine end G-code**, Teilmaße kommen aus den Slicer-Variablen
+(`first_layer_print_min/max`, `max_layer_z`). Quelle: `profil_abschieben.py` (`block()`).
+
+- **Druckerprofil** `Bambu Lab P1S 0.4 nozzle - Abschieben` (Benutzerprofil, erbt vom P1S 0.4): in Prepare auswählen,
+  normal anordnen, slicen, drucken. Gilt für jede Datei, auch fremde.
+- **Eigene 3MF** (`ihht/bambu.py` `write_3mf`, Standard `abschieben=True`) tragen den Block in den Projekteinstellungen,
+  also auch ohne Profilwechsel. Projekteinstellungen beim Öffnen laden.
+- Liegt das Teil hinten über Y 195 (erste Schicht), überspringt das Makro das Abschieben (Kommentar im G-Code).
+- Spuren alle 20 mm in X, nur im Bereich Teil ± 25. 12 min Kühlen ist in der Druckzeit enthalten.
+- Die Anfangslinie vorn bleibt bei diesem Weg (Start-G-Code unverändert), sie ist 0,2 flach.
+- Per Bambu-CLI geprüft (Mulde: 13 Spuren ab Y 237; Deckel links: übersprungen). Am Drucker noch nicht gelaufen.
+
 ## Plan 01.12.2026: erst SimplyPrint testen, dieses Skript als Rückfall
 
 - **SimplyPrint Pro, 14 Tage gratis** (startet mit der Registrierung, danach automatisch Free, keine Kreditkarte).

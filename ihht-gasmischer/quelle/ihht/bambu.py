@@ -9,7 +9,16 @@ PROC = {'layer_height': '0.2', 'wall_loops': '4', 'sparse_infill_density': '40%'
 FIL_PREFIX = ('close_fan_the_first_x_layers', 'textured_plate_temp', 'hot_plate_temp')
 
 
-def write_3mf(PRINT, out3, proc=None, template=TEMPLATE):
+def _abschiebe_block():
+    # Abschieben nach dem Druck (CAD/bambu/dauerdruck/profil_abschieben.py), Standard seit 01.12.2026 (Alex)
+    import importlib.util
+    pfad = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'bambu', 'dauerdruck', 'profil_abschieben.py')
+    spec = importlib.util.spec_from_file_location('profil_abschieben', pfad)
+    mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
+    return mod.block()
+
+
+def write_3mf(PRINT, out3, proc=None, template=TEMPLATE, abschieben=True):
     NS = ('xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02" xmlns:BambuStudio="http://schemas.bambulab.com/package/2021" '
           'xmlns:p="http://schemas.microsoft.com/3dmanufacturing/production/2015/06" requiredextensions="p"')
 
@@ -64,6 +73,9 @@ def write_3mf(PRINT, out3, proc=None, template=TEMPLATE):
     diff = list(d['different_settings_to_system'])
     diff[0] = ';'.join(sorted((set(x for x in diff[0].split(';') if x) | set(proc) - fil) - {'support_on_build_plate_only', 'support_remove_small_overhang'}))
     diff[1] = ';'.join(sorted(set(x for x in diff[1].split(';') if x) | fil))
+    if abschieben and '; ===== dauerdruck' not in d['machine_end_gcode']:
+        d['machine_end_gcode'] = d['machine_end_gcode'].rstrip('\n') + '\n\n' + _abschiebe_block()
+        diff[-1] = ';'.join(sorted(set(x for x in diff[-1].split(';') if x) | {'machine_end_gcode'}))
     d['different_settings_to_system'] = diff
     files['Metadata/project_settings.config'] = json.dumps(d, indent=4, ensure_ascii=False)
     zout = zipfile.ZipFile(out3, 'w', zipfile.ZIP_DEFLATED, compresslevel=9)
