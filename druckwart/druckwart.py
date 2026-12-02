@@ -1,20 +1,25 @@
-"""Druckwart: arbeitet die Druckqueue (CAD/druckqueue) auf dem P1S ab und zeigt alles auf einer Webseite.
+"""Druckwart: arbeitet die Druckqueue (CAD/druckqueue) auf einem oder mehreren P1S ab und zeigt alles auf einer Webseite.
 
-Ablauf je Job: hochladen + starten -> Druck (mit Abkühlen + Abschieben am Ende, siehe bambu/dauerdruck)
--> Kamerabild gegen Referenz -> leer: Job nach erledigt/, nächster Job; belegt: einmal nachschieben,
+Ablauf je Drucker und Job: hochladen + starten -> Druck (mit Abkühlen + Abschieben am Ende, siehe bambu/dauerdruck)
+-> Kamerabild gegen Referenz -> leer: Job nach erledigt/, nächster Job; belegt: einmal nachschieben, dann kalt abräumen,
 sonst anhalten, Push aufs Handy, warten auf „Bett ist frei“ auf der Seite.
 
-Läuft im Docker-Container auf dem VPS (siehe README.md). Daten in $DRUCKWART_DATEN (Standard /data):
-  config.json   ip, seriennummer, access_code, ntfy_url, ntfy_topic, (use_ams, kuehlen_puffer_min)
-  zustand.json  Phase, aktueller Job, Modus
-  referenz.jpg  Kamerabild vom leeren Bett (Knopf auf der Seite)
-  bilder/       jedes Prüfbild mit Ergebnis
+Eine gemeinsame Queue; den nächsten automatisch druckbaren Job nimmt der Drucker, der zuerst frei ist.
+
+Daten in $DRUCKWART_DATEN (Standard /data):
+  config.json                 ntfy_url, ntfy_topic, Schwellen …, "drucker": [{id, name, ip, seriennummer, access_code,
+                              bereich, …}] (Werte je Drucker überschreiben die allgemeinen)
+  drucker/<id>/zustand.json   Phase, aktueller Job, Modus
+  drucker/<id>/referenz.jpg   Kamerabild vom leeren Bett (Knopf auf der Seite)
+  drucker/<id>/bilder/        jedes Prüfbild mit Ergebnis
+  ereignisse/<Tag>/…          jedes Ereignis mit Bildern + meta.json (Trainingsdaten)
 """
 import datetime
 import importlib.util
 import json
 import os
 import queue as warteschlange
+import shutil
 import subprocess
 import sys
 import threading
@@ -32,7 +37,7 @@ DATEN.mkdir(parents=True, exist_ok=True)
 
 sys.path.insert(0, str(REPO / 'bambu' / 'dauerdruck'))
 import dauerdruck as dd  # noqa: E402
-dd.HIER = str(DATEN)     # config.json, referenz.jpg, bilder/ liegen bei den Daten
+dd.HIER = str(DATEN)
 
 _spec = importlib.util.spec_from_file_location('dq', REPO / 'druckqueue' / 'queue.py')
 dq = importlib.util.module_from_spec(_spec)
@@ -40,35 +45,59 @@ _spec.loader.exec_module(dq)
 
 KUEHLEN_MIN = dd.STANDARD['kuehlen_min']
 VORLAUF_MIN = 6           # hochladen, Bett heizen, Leveln bis zur ersten Schicht (grob)
-NACHLAUF_MIN = KUEHLEN_MIN + 3   # Kühlen + Schieben + Prüfen
+NACHLAUF_MIN = KUEHLEN_MIN + 8   # Kühlen + Warten auf 28 °C + Schieben + Prüfen (grob)
 
-sperre = threading.RLock()
+sperre = threading.RLock()        # Log
+git_sperre = threading.RLock()    # git pull/commit/push nur von einem Thread gleichzeitig
+start_sperre = threading.Lock()   # Jobauswahl: zwei Drucker dürfen nicht denselben Job nehmen
 log_zeilen = []
+_ort = threading.local()          # welcher Drucker gerade „dran“ ist (je Ablauf-Thread bzw. Web-Anfrage)
+
+
+def aktuell():
+    return getattr(_ort, 'p', None) or PLAETZE[0]
 
 
 def log(text):
-    zeile = time.strftime('%d.%m. %H:%M:%S ') + text
+    p = getattr(_ort, 'p', None)
+    zeile = time.strftime('%d.%m. %H:%M:%S ') + ('[%s] ' % p.name if p and len(PLAETZE) > 1 else '') + text
     print(zeile, flush=True)
     with sperre:
         log_zeilen.append(zeile)
         del log_zeilen[:-200]
 
 
-def lade_cfg():
+def config_roh():
+    p = DATEN / 'config.json'
+    return json.loads(p.read_text()) if p.exists() else {}
+
+
+def drucker_eintraege():
+    roh = config_roh()
+    if roh.get('drucker'):
+        return roh['drucker']
+    # alte Form: ein Drucker direkt in config.json
+    return [{'id': 'p1', 'name': 'P1S', **{k: roh.get(k) for k in ('ip', 'seriennummer', 'access_code', 'bereich')
+                                         if roh.get(k)}}]
+
+
+def lade_cfg(p=None):
+    p = p or aktuell()
     cfg = dict(dd.STANDARD)
     cfg.update({'use_ams': False, 'ntfy_url': '', 'ntfy_topic': ''})
-    p = DATEN / 'config.json'
-    if p.exists():
-        cfg.update(json.loads(p.read_text()))
+    roh = config_roh()
+    cfg.update({k: v for k, v in roh.items() if k != 'drucker'})
+    for e in drucker_eintraege():
+        if e.get('id') == p.id:
+            cfg.update(e)
     return cfg
 
 
-# ---------------------------------------------------------------- Zustand
+# ---------------------------------------------------------------- Zustand je Drucker
 
-ZUSTAND_DATEI = DATEN / 'zustand.json'
-zustand = {
+STANDARD_ZUSTAND = {
     'modus': 'auto',              # auto | pause
-    'phase': 'warte_freigabe',    # bereit | druckt | pruefe | belegt | fehler | warte_freigabe
+    'phase': 'warte_freigabe',    # bereit | druckt | pruefe | belegt | fehler | raeumt | warte_freigabe
     'job': None,                  # Stem der Job-Datei in druckt/
     'hoehe': None,
     'gestartet': None,
@@ -80,19 +109,52 @@ zustand = {
     'kuehl': [],                  # Kühlverlauf ab 100 %: [Sekunden, Bett °C]
     'kuehl_text': '',             # Auswertung: hat M190 (Bett ≤ kuehl_temp) gewartet oder nur die feste Zeit?
 }
-if ZUSTAND_DATEI.exists():
-    zustand.update(json.loads(ZUSTAND_DATEI.read_text()))
 
 
-def speichern():
-    with sperre:
-        ZUSTAND_DATEI.write_text(json.dumps(zustand, ensure_ascii=False, indent=1))
+class Platz:
+    """Ein Drucker mit eigenem Zustand, eigener Verbindung, Referenzbild und Kamerabild-Puffer."""
+
+    def __init__(self, eintrag):
+        self.id = eintrag['id']
+        self.name = eintrag.get('name') or self.id
+        self.ordner = DATEN / 'drucker' / self.id
+        self.ordner.mkdir(parents=True, exist_ok=True)
+        self.zustand = dict(STANDARD_ZUSTAND)
+        if (self.ordner / 'zustand.json').exists():
+            self.zustand.update(json.loads((self.ordner / 'zustand.json').read_text()))
+        self.sperre = threading.RLock()
+        self.bild = {'zeit': 0, 'daten': None}
+        self.bild_sperre = threading.Lock()
+        self.drucker = Drucker(self)
 
 
 def setze(**kw):
-    with sperre:
-        zustand.update(kw)
-    speichern()
+    p = aktuell()
+    with p.sperre:
+        p.zustand.update(kw)
+        (p.ordner / 'zustand.json').write_text(json.dumps(p.zustand, ensure_ascii=False, indent=1))
+
+
+class _ZustandVertreter:
+    """`zustand[...]` meint immer den Drucker, der gerade dran ist."""
+
+    def __getitem__(self, k):
+        return aktuell().zustand[k]
+
+    def get(self, k, d=None):
+        return aktuell().zustand.get(k, d)
+
+    def keys(self):
+        return aktuell().zustand.keys()
+
+
+class _DruckerVertreter:
+    def __getattr__(self, k):
+        return getattr(aktuell().drucker, k)
+
+
+zustand = _ZustandVertreter()
+drucker = _DruckerVertreter()
 
 
 # ---------------------------------------------------------------- Push aufs Handy
@@ -111,6 +173,8 @@ def push(titel, text, bild=None, prio='high'):
     cfg = lade_cfg()
     if not (cfg['ntfy_url'] and cfg['ntfy_topic']):
         return
+    if len(PLAETZE) > 1:
+        titel = titel.replace('Druckwart', 'Druckwart %s' % aktuell().name, 1)
     q = urllib.parse.urlencode({'title': titel, 'message': text, 'priority': prio, 'tags': 'printer'})
     url = '%s/%s?%s' % (cfg['ntfy_url'].rstrip('/'), cfg['ntfy_topic'], q)
     kopf = {'Filename': 'bett.jpg'} if bild else {}
@@ -126,8 +190,9 @@ def push(titel, text, bild=None, prio='high'):
 class Drucker(threading.Thread):
     """Hält die MQTT-Verbindung. Nur dieser Thread liest/schreibt den Socket; Befehle kommen über self.auftraege."""
 
-    def __init__(self):
+    def __init__(self, platz):
         super().__init__(daemon=True)
+        self.platz = platz
         self.status = {}
         self.verbunden = False
         self.fehler = ''
@@ -135,8 +200,9 @@ class Drucker(threading.Thread):
         self.auftraege = warteschlange.Queue()
 
     def run(self):
+        _ort.p = self.platz
         while True:
-            cfg = lade_cfg()
+            cfg = lade_cfg(self.platz)
             if not all(cfg.get(k) for k in ('ip', 'seriennummer', 'access_code')):
                 self.fehler = 'config.json unvollständig (ip, seriennummer, access_code)'
                 time.sleep(10)
@@ -149,7 +215,7 @@ class Drucker(threading.Thread):
                     while not self.auftraege.empty():
                         m.senden(self.auftraege.get())
                     m.warten(1)
-                    with sperre:
+                    with self.platz.sperre:
                         self.status = dict(m.status)
             except BaseException as e:  # SystemExit aus dd.Mqtt eingeschlossen
                 if self.verbunden:
@@ -181,18 +247,17 @@ class Drucker(threading.Thread):
                                       'task_id': '0'}})
 
 
-drucker = Drucker()
-
-_bild = {'zeit': 0, 'daten': None}
-_bild_sperre = threading.Lock()
-
-
 def kamerabild(max_alter=10):
-    with _bild_sperre:
-        if time.time() - _bild['zeit'] > max_alter or not _bild['daten']:
-            _bild['daten'] = dd.kamerabild(lade_cfg())
-            _bild['zeit'] = time.time()
-        return _bild['daten']
+    p = aktuell()
+    with p.bild_sperre:
+        if time.time() - p.bild['zeit'] > max_alter or not p.bild['daten']:
+            p.bild['daten'] = dd.kamerabild(lade_cfg(p))
+            p.bild['zeit'] = time.time()
+        return p.bild['daten']
+
+
+def referenz_pfad():
+    return aktuell().ordner / 'referenz.jpg'
 
 
 # ---------------------------------------------------------------- Queue (git)
@@ -205,24 +270,26 @@ _letzter_pull = [0]
 
 
 def pull(erzwingen=False):
-    if not erzwingen and time.time() - _letzter_pull[0] < 60:
-        return
-    _letzter_pull[0] = time.time()
-    r = git('pull', '-q', '--rebase', '--autostash', check=False)
-    if r.returncode:
-        log('git pull: %s' % (r.stderr.strip()[-300:]))
+    with git_sperre:
+        if not erzwingen and time.time() - _letzter_pull[0] < 60:
+            return
+        _letzter_pull[0] = time.time()
+        r = git('pull', '-q', '--rebase', '--autostash', check=False)
+        if r.returncode:
+            log('git pull: %s' % (r.stderr.strip()[-300:]))
 
 
 def commit(msg):
     """queue.py-Änderungen committen und pushen; bei Konflikt einmal neu holen und wiederholen."""
-    git('add', '-A', '--', 'druckqueue', check=False)
-    if git('commit', '-q', '-m', 'Druckwart: ' + msg, '--', 'druckqueue', check=False).returncode:
-        return
-    for _ in range(3):
-        if git('push', '-q', check=False).returncode == 0:
+    with git_sperre:
+        git('add', '-A', '--', 'druckqueue', check=False)
+        if git('commit', '-q', '-m', 'Druckwart: ' + msg, '--', 'druckqueue', check=False).returncode:
             return
-        git('pull', '-q', '--rebase', check=False)
-    log('git push fehlgeschlagen: ' + msg)
+        for _ in range(3):
+            if git('push', '-q', check=False).returncode == 0:
+                return
+            git('pull', '-q', '--rebase', check=False)
+        log('git push fehlgeschlagen: ' + msg)
 
 
 def job_pfad(stem, statuses=dq.STATUS):
@@ -233,9 +300,8 @@ def job_pfad(stem, statuses=dq.STATUS):
     return None, None
 
 
-def jobliste():
-    """Offene Jobs in Druckreihenfolge, mit Auto-Fähigkeit und Grund."""
-    mat = drucker.material()
+def jobliste(mat=None):
+    """Offene Jobs in Druckreihenfolge, mit Auto-Fähigkeit und Grund. mat: eingelegtes Material des Druckers."""
     aus = []
     for p in dq.jobs('offen'):
         meta, body = dq.parse(p)
@@ -265,17 +331,18 @@ def job_abschliessen(ergebnis, ziel='erledigt'):
     if not stem:
         return
     pull(True)
-    s, p = job_pfad(stem, ['druckt', 'offen'])
-    if p:
-        if ziel == 'erledigt':
-            dq.set_field(p, 'gedruckt_am', datetime.date.today().isoformat())
-        dq.set_field(p, 'ergebnis', ergebnis)
-        if zustand.get('kuehl_text'):
-            dq.set_field(p, 'kuehlen', zustand['kuehl_text'])
-        dq.move(p, ziel)
-        commit('%s %s (%s)' % (ziel, stem, ergebnis))
-    setze(raeumen_nach=None, job=None, hoehe=None, hoehe_rest=None, gestartet=None, lief=False, fertig_100=None, unter_100=False,
-          kuehl=[], kuehl_text='')
+    with git_sperre:
+        s, p = job_pfad(stem, ['druckt', 'offen'])
+        if p:
+            if ziel == 'erledigt':
+                dq.set_field(p, 'gedruckt_am', datetime.date.today().isoformat())
+            dq.set_field(p, 'ergebnis', ergebnis)
+            if zustand.get('kuehl_text'):
+                dq.set_field(p, 'kuehlen', zustand['kuehl_text'])
+            dq.move(p, ziel)
+            commit('%s %s (%s)' % (ziel, stem, ergebnis))
+    setze(raeumen_nach=None, job=None, hoehe=None, hoehe_rest=None, gestartet=None, lief=False, fertig_100=None,
+          unter_100=False, kuehl=[], kuehl_text='')
 
 
 _vorschau_cache = {}
@@ -356,7 +423,7 @@ def bahnen_json(stem):
     name = next(n for n in z.namelist() if re.fullmatch(r'Metadata/plate_\d+\.gcode', n))
     g = z.read(name).decode(errors='ignore')
     zahl = re.compile(r'([XYZE])(-?[\d.]+)')
-    x = y = zz = 0.0
+    x = y = 0.0
     lz = 0.0
     typ = None
     schichten = []   # je Schicht: {typ: [x0,y0,x1,y1,...]}
@@ -377,8 +444,6 @@ def bahnen_json(stem):
             continue
         w = dict(zahl.findall(zeile.split(';')[0]))
         nx, ny = float(w.get('X', x)), float(w.get('Y', y))
-        if 'Z' in w:
-            zz = float(w['Z'])
         e = float(w.get('E', 0))
         if akt is not None and typ and e > 0 and (nx != x or ny != y):
             dx, dy = nx - x, ny - y
@@ -425,22 +490,24 @@ def bahnen_json(stem):
 
 def ereignis(art, bilder=None, daten=None):
     """Alles, was zu einer Entscheidung führt, als Ordner ablegen (Trainingsdaten für eine spätere Erkennung):
-    data/ereignisse/<Tag>/<Uhrzeit>_<art>/ mit Bildern + meta.json (Druckerwerte, Zustand, Einstellungen)."""
+    data/ereignisse/<Tag>/<Uhrzeit>_<drucker>_<art>/ mit Bildern + meta.json (Druckerwerte, Zustand, Einstellungen)."""
     try:
+        p = aktuell()
         cfg = lade_cfg()
         st = drucker.status
-        ordner = DATEN / 'ereignisse' / time.strftime('%Y-%m-%d') / (time.strftime('%H%M%S_') + art)
+        ordner = DATEN / 'ereignisse' / time.strftime('%Y-%m-%d') / (time.strftime('%H%M%S_') + p.id + '_' + art)
         ordner.mkdir(parents=True, exist_ok=True)
         for name, roh in (bilder or {}).items():
             if roh:
                 (ordner / name).write_bytes(roh)
-        meta = {'zeit': time.strftime('%Y-%m-%d %H:%M:%S'), 'art': art, 'job': zustand.get('job'),
-                'phase': zustand.get('phase'), 'modus': zustand.get('modus'),
+        meta = {'zeit': time.strftime('%Y-%m-%d %H:%M:%S'), 'art': art, 'drucker_id': p.id, 'drucker_name': p.name,
+                'job': zustand.get('job'), 'phase': zustand.get('phase'), 'modus': zustand.get('modus'),
                 'drucker': {k: st.get(k) for k in ('gcode_state', 'mc_percent', 'layer_num', 'total_layer_num',
                                                    'bed_temper', 'nozzle_temper', 'print_error', 'mc_print_stage')},
                 'zustand': {k: zustand.get(k) for k in ('hoehe', 'hoehe_rest', 'kuehl_text', 'raeumen_nach', 'pruefung')},
                 'einstellungen': {k: cfg.get(k) for k in ('schwelle', 'belegt_ab', 'bereich', 'schiebe_z', 'schiebe_f',
-                                                          'spur_abstand', 'kuehl_temp', 'kuehlen_min', 'foto_z')}}
+                                                          'schiebe_strom', 'spur_abstand', 'kuehl_temp', 'kuehlen_min',
+                                                          'foto_z')}}
         meta.update(daten or {})
         (ordner / 'meta.json').write_text(json.dumps(meta, ensure_ascii=False, indent=1))
         setze(letztes_ereignis=str(ordner.relative_to(DATEN)))
@@ -451,14 +518,14 @@ def ereignis(art, bilder=None, daten=None):
 
 def bett_pruefen(art):
     cfg = lade_cfg()
-    if not (DATEN / 'referenz.jpg').exists():
+    if not referenz_pfad().exists():
         return None, None, 'Kein Referenzbild: Bett leer machen und „Referenzbild aufnehmen“ drücken.'
     drucker.licht(True)
     time.sleep(4)
     jpeg = kamerabild(0)
-    anteil, diff = dd.vergleich(jpeg, cfg)
+    anteil, diff = dd.vergleich(jpeg, cfg, ref=str(referenz_pfad()))
     belegt = anteil > cfg['belegt_ab']
-    dd.protokoll(art, jpeg, anteil, belegt, diff, zustand.get('job') or '')
+    dd.protokoll(art, jpeg, anteil, belegt, diff, zustand.get('job') or '', ordner=str(aktuell().ordner / 'bilder'))
     setze(pruefung=round(anteil * 100, 2))
     ereignis('pruefung_' + art, {'bild.jpg': jpeg, 'diff.png': diff},
              {'anteil': anteil, 'entscheidung': 'belegt' if belegt else 'leer'})
@@ -469,6 +536,7 @@ def sicher_schieben(hoehe, art, spur_abstand=None):
     """Abschieben außerhalb einer Druckdatei (nach FINISH, nach Abbruch). Immer erst ALLES referenzieren:
     X/Y homen, dann Z hinten über der Stahlkante homen (Y 253, hinter jedem Teil; Bambus Standard-Homing in der
     Bettmitte würde auf ein liegendes Teil fahren). Danach Spuren bei Z = schiebe_z über dem Bett."""
+    import tempfile
     cfg = lade_cfg()
     if spur_abstand:
         cfg['spur_abstand'] = spur_abstand
@@ -482,8 +550,6 @@ def sicher_schieben(hoehe, art, spur_abstand=None):
     n = len(dd.spuren(box[0], box[2], cfg))
     dauer = 90 + n * (2 * (hoehe + 5) / 15 + 35)   # je Spur: Z hoch/runter, 12 s schieben, ~15 s X/Y homen
     # als eigene kleine Druckdatei starten (wie der erfolgreiche Test 01.12.), nicht per gcode_line
-    import shutil
-    import tempfile
     tmp = Path(tempfile.mkdtemp())
     name = 'dw-abschieben.gcode.3mf'
     try:
@@ -517,45 +583,48 @@ def abraeumen_starten(nach, grund):
     log('Abräumen gestartet (%s)' % grund)
 
 
-
 def naechsten_starten():
-    pull(True)
-    kandidaten = [j for j in jobliste() if j['auto']]
-    if not kandidaten:
-        return
-    j = kandidaten[0]
-    s, p = job_pfad(j['job'], ['offen'])
-    meta, _ = dq.parse(p)
-    datei = REPO / meta['auto']
-    cfg = lade_cfg()
-    name = ('dw-' + j['job'])[:60] + '.gcode.3mf'
-    log('Starte %s: hochladen' % j['job'])
-    import shutil
+    import re
     import tempfile
-    tmp = Path(tempfile.mkdtemp()) / name
-    shutil.copy(datei, tmp)
-    try:
-        dd.hochladen(str(tmp), cfg)
-    except Exception as e:
-        setze(phase='fehler', meldung='Hochladen fehlgeschlagen: %s' % e)
-        push('Druckwart: Hochladen fehlgeschlagen', str(e))
-        return
-    finally:
-        shutil.rmtree(tmp.parent, ignore_errors=True)
-    hoehe = None
-    try:
-        import zipfile
-        import re
-        g = zipfile.ZipFile(datei).read('Metadata/plate_1.gcode')[:4000].decode(errors='ignore')
-        hoehe = float(re.search(r'max_z_height: ([\d.]+)', g).group(1))
-    except Exception:
-        pass
-    drucker.starten(name, cfg['use_ams'])
-    dq.set_field(p, 'drucker', 'P1S (Druckwart)')
-    dq.move(p, 'druckt')
-    commit('start ' + j['job'])
-    setze(phase='druckt', job=j['job'], hoehe=hoehe, gestartet=time.time(), lief=False, fertig_100=None,
-          meldung='')
+    import zipfile
+    p_ort = aktuell()
+    with start_sperre:   # der andere Drucker soll nicht gleichzeitig denselben Job greifen
+        pull(True)
+        kandidaten = [j for j in jobliste(drucker.material()) if j['auto']]
+        if not kandidaten:
+            return
+        j = kandidaten[0]
+        s, p = job_pfad(j['job'], ['offen'])
+        if not p:
+            return
+        meta, _ = dq.parse(p)
+        datei = REPO / meta['auto']
+        cfg = lade_cfg()
+        name = ('dw-' + j['job'])[:60] + '.gcode.3mf'
+        log('Starte %s: hochladen' % j['job'])
+        tmp = Path(tempfile.mkdtemp()) / name
+        shutil.copy(datei, tmp)
+        try:
+            dd.hochladen(str(tmp), cfg)
+        except Exception as e:
+            setze(phase='fehler', meldung='Hochladen fehlgeschlagen: %s' % e)
+            push('Druckwart: Hochladen fehlgeschlagen', str(e))
+            return
+        finally:
+            shutil.rmtree(tmp.parent, ignore_errors=True)
+        hoehe = None
+        try:
+            g = zipfile.ZipFile(datei).read('Metadata/plate_1.gcode')[:4000].decode(errors='ignore')
+            hoehe = float(re.search(r'max_z_height: ([\d.]+)', g).group(1))
+        except Exception:
+            pass
+        drucker.starten(name, cfg['use_ams'])
+        with git_sperre:
+            dq.set_field(p, 'drucker', '%s (Druckwart)' % p_ort.name)
+            dq.move(p, 'druckt')
+            commit('start %s auf %s' % (j['job'], p_ort.name))
+        setze(phase='druckt', job=j['job'], hoehe=hoehe, gestartet=time.time(), lief=False, fertig_100=None,
+              meldung='')
     log('Gestartet: %s' % j['titel'])
 
 
@@ -593,6 +662,7 @@ def kuehl_auswerten():
     kurve = [(t / 60, b) for t, b in zustand.get('kuehl') or [] if b is not None]
     if not kurve:
         return
+
     def bei(minute):
         return min(kurve, key=lambda k: abs(k[0] - minute))[1]
     b100, bfest, bende = kurve[0][1], bei(fest + 1), kurve[-1][1]
@@ -607,12 +677,13 @@ def kuehl_auswerten():
         urteil, ende, b100, bfest, fest + 1, bende)
     setze(kuehl_text=text)
     log('Kühlen: ' + text)
-    neu = not (DATEN / 'kuehlen.csv').exists()
-    with open(DATEN / 'kuehlen.csv', 'a') as f:
+    datei = DATEN / 'kuehlen.csv'
+    neu = not datei.exists()
+    with open(datei, 'a') as f:
         if neu:
-            f.write('zeit;job;bett_100;bett_nach_fest;ziel_erreicht_min;ende_min;bett_ende;urteil;kurve_s_C\n')
-        f.write('%s;%s;%s;%s;%s;%.1f;%s;%s;%s\n' % (
-            time.strftime('%Y-%m-%d %H:%M'), zustand.get('job'), b100, bfest,
+            f.write('zeit;drucker;job;bett_100;bett_nach_fest;ziel_erreicht_min;ende_min;bett_ende;urteil;kurve_s_C\n')
+        f.write('%s;%s;%s;%s;%s;%s;%.1f;%s;%s;%s\n' % (
+            time.strftime('%Y-%m-%d %H:%M'), aktuell().id, zustand.get('job'), b100, bfest,
             '' if t_ziel is None else '%.1f' % t_ziel, ende, bende, urteil,
             ' '.join('%d:%s' % (t, b) for t, b in zustand.get('kuehl') or [])))
 
@@ -646,7 +717,8 @@ def schritt():
             st = drucker.status
             if zustand.get('hoehe') and st.get('total_layer_num') and st.get('layer_num') is not None:
                 # gedruckte Höhe aus der Schicht (+2 mm Reserve, Schichten sind nicht ganz gleich hoch)
-                setze(hoehe_rest=round(min(zustand['hoehe'], zustand['hoehe'] * st['layer_num'] / st['total_layer_num'] + 2), 1))
+                setze(hoehe_rest=round(min(zustand['hoehe'],
+                                           zustand['hoehe'] * st['layer_num'] / st['total_layer_num'] + 2), 1))
             ereignis('fehlschlag', {'jetzt.jpg': kamerabild(0)}, {'zustand_drucker': gs, 'fehler': fehler,
                                                                  'hoehe_rest': zustand.get('hoehe_rest')})
             cfg = lade_cfg()
@@ -731,10 +803,12 @@ def schritt():
 
 
 class Ablauf(threading.Thread):
-    def __init__(self):
+    def __init__(self, platz):
         super().__init__(daemon=True)
+        self.platz = platz
 
     def run(self):
+        _ort.p = self.platz
         while True:
             try:
                 schritt()
@@ -747,8 +821,7 @@ class Ablauf(threading.Thread):
 # ---------------------------------------------------------------- Aktionen von der Seite
 
 def aktion(a, job=None):
-    with sperre:
-        phase = zustand['phase']
+    phase = zustand['phase']
     if a in ('frei', 'fehler_verwerfen', 'fehler_erledigt', 'abraeumen', 'verwerfen', 'dringend'):
         try:
             jetzt = kamerabild(0) if a in ('frei', 'fehler_erledigt', 'abraeumen') else None
@@ -785,19 +858,21 @@ def aktion(a, job=None):
         setze(modus=a)
     elif a == 'dringend' and job:
         pull(True)
-        s, p = job_pfad(job, ['offen'])
-        if p and not p.name.startswith('1-'):
-            ziel = p.with_name('1' + p.name[1:])
-            git('mv', str(p), str(ziel), check=False)
-            dq.set_field(ziel, 'prio', '1')
-            commit('dringend ' + job)
+        with git_sperre:
+            s, p = job_pfad(job, ['offen'])
+            if p and not p.name.startswith('1-'):
+                ziel = p.with_name('1' + p.name[1:])
+                git('mv', str(p), str(ziel), check=False)
+                dq.set_field(ziel, 'prio', '1')
+                commit('dringend ' + job)
     elif a == 'verwerfen' and job:
         pull(True)
-        s, p = job_pfad(job, ['offen'])
-        if p:
-            dq.set_field(p, 'ergebnis', 'verworfen: auf der Druckwart-Seite')
-            dq.move(p, 'verworfen')
-            commit('verworfen ' + job)
+        with git_sperre:
+            s, p = job_pfad(job, ['offen'])
+            if p:
+                dq.set_field(p, 'ergebnis', 'verworfen: auf der Druckwart-Seite')
+                dq.move(p, 'verworfen')
+                commit('verworfen ' + job)
     elif a == 'referenz':
         if drucker.zustand() in ('RUNNING', 'PREPARE', 'PAUSE'):
             return 'Drucker druckt gerade'
@@ -805,14 +880,17 @@ def aktion(a, job=None):
         drucker.gcode('G28\nG90\nG1 X%.1f Y%.1f F12000\nG1 Z%.1f F900\nM400'
                       % (cfg['park_x'], cfg['park_y'], cfg['foto_z']))
         log('Referenzfahrt, Bild in 90 s')
+        platz = aktuell()
 
         def spaeter():
+            _ort.p = platz
             time.sleep(90)
             drucker.licht(True)
             time.sleep(4)
             jpeg = kamerabild(0)
-            (DATEN / 'referenz.jpg').write_bytes(jpeg)
-            dd.protokoll('referenz', jpeg, 0, False, None)
+            referenz_pfad().write_bytes(jpeg)
+            dd.protokoll('referenz', jpeg, 0, False, None, ordner=str(platz.ordner / 'bilder'))
+            ereignis('referenz', {'bild.jpg': jpeg})
             log('Referenzbild gespeichert')
         threading.Thread(target=spaeter, daemon=True).start()
     elif a == 'pruefen':
@@ -827,49 +905,64 @@ def aktion(a, job=None):
 
 # ---------------------------------------------------------------- Webseite
 
-def status_json():
-    s = drucker.status
-    jetzt = time.time()
-    with sperre:
-        zu = dict(zustand)
+def platz_status(p, jetzt):
+    """Zustand + laufender Druck eines Druckers; frei_ab = wann er den nächsten Queue-Job nehmen könnte (None: nie)."""
+    _ort.p = p
+    s = p.drucker.status
+    with p.sperre:
+        zu = dict(p.zustand)
     rest = s.get('mc_remaining_time') or 0
     akt = None
     ende = jetzt
     if zu['job'] and zu['phase'] in ('druckt', 'pruefe'):
-        st, p = job_pfad(zu['job'], ['druckt'])
-        meta = dq.parse(p)[0] if p else {}
-        if zu['fertig_100']:
-            nach = max(0, NACHLAUF_MIN * 60 - (jetzt - zu['fertig_100']))
-        else:
-            nach = NACHLAUF_MIN * 60
+        st, pf = job_pfad(zu['job'], ['druckt'])
+        meta = dq.parse(pf)[0] if pf else {}
+        nach = max(0, NACHLAUF_MIN * 60 - (jetzt - zu['fertig_100'])) if zu['fertig_100'] else NACHLAUF_MIN * 60
         ende = jetzt + rest * 60 + nach
         akt = {'job': zu['job'], 'titel': meta.get('titel', zu['job']), 'projekt': meta.get('projekt', ''),
                'prozent': s.get('mc_percent'), 'schicht': s.get('layer_num'), 'schichten': s.get('total_layer_num'),
                'rest_min': rest, 'kuehlt': bool(zu['fertig_100']), 'ende': ende}
-    elif drucker.zustand() in ('RUNNING', 'PREPARE', 'PAUSE'):   # Fremddruck, z. B. aus Bambu Studio
+    elif p.drucker.zustand() in ('RUNNING', 'PREPARE', 'PAUSE'):   # Fremddruck, z. B. aus Bambu Studio
         ende = jetzt + rest * 60
         akt = {'job': None, 'titel': s.get('subtask_name') or 'Druck von Hand', 'projekt': '',
                'prozent': s.get('mc_percent'), 'schicht': s.get('layer_num'), 'schichten': s.get('total_layer_num'),
                'rest_min': rest, 'kuehlt': False, 'ende': ende}
-    jobs = jobliste()
-    t = ende
-    for j in jobs:
-        if j['auto'] and j['dauer_min']:
-            j['start'] = t + VORLAUF_MIN * 60 * 0.5
-            t = j['start'] + (VORLAUF_MIN + j['dauer_min'] + NACHLAUF_MIN) * 60
-            j['ende'] = t
-    erledigt = []
-    for p in reversed(dq.jobs('erledigt')[-60:]):
-        meta, _ = dq.parse(p)
-        if meta.get('gedruckt_am', '') >= (datetime.date.today() - datetime.timedelta(days=2)).isoformat():
-            erledigt.append({'job': p.stem, 'titel': meta.get('titel', p.stem), 'ergebnis': meta.get('ergebnis', ''),
-                             'am': meta.get('gedruckt_am', '')})
-    return {'jetzt': jetzt, 'zustand': zu, 'drucker': {
-        'verbunden': drucker.verbunden, 'fehler': drucker.fehler, 'gcode_state': drucker.zustand(),
-        'material': drucker.material(), 'bett': s.get('bed_temper'), 'duese': s.get('nozzle_temper'),
+    frei_ab = ende if (zu['modus'] == 'auto' and p.drucker.verbunden
+                       and zu['phase'] in ('bereit', 'druckt', 'pruefe')) else None
+    return {'id': p.id, 'name': p.name, 'zustand': zu, 'drucker': {
+        'verbunden': p.drucker.verbunden, 'fehler': p.drucker.fehler, 'gcode_state': p.drucker.zustand(),
+        'material': p.drucker.material(), 'bett': s.get('bed_temper'), 'duese': s.get('nozzle_temper'),
         'fehlercode': s.get('print_error')},
-        'aktuell': akt, 'jobs': jobs, 'erledigt': erledigt[:12],
-        'referenz': (DATEN / 'referenz.jpg').exists(), 'log': log_zeilen[-15:]}
+        'aktuell': akt, 'referenz': referenz_pfad().exists(), 'frei_ab': frei_ab}
+
+
+def status_json():
+    jetzt = time.time()
+    plaetze = [platz_status(p, jetzt) for p in PLAETZE]
+    jobs = jobliste()
+    # Zeitleiste: jeder automatisch druckbare Job geht an den Drucker, der zuerst frei ist
+    frei = {pl['id']: pl['frei_ab'] for pl in plaetze if pl['frei_ab'] is not None}
+    for j in jobs:
+        if j['auto'] and j['dauer_min'] and frei:
+            pid = min(frei, key=frei.get)
+            j['platz'] = pid
+            j['start'] = frei[pid] + VORLAUF_MIN * 60 * 0.5
+            j['ende'] = j['start'] + (VORLAUF_MIN + j['dauer_min'] + NACHLAUF_MIN) * 60
+            frei[pid] = j['ende']
+    erledigt = []
+    for pf in reversed(dq.jobs('erledigt')[-60:]):
+        meta, _ = dq.parse(pf)
+        if meta.get('gedruckt_am', '') >= (datetime.date.today() - datetime.timedelta(days=2)).isoformat():
+            erledigt.append({'job': pf.stem, 'titel': meta.get('titel', pf.stem), 'ergebnis': meta.get('ergebnis', ''),
+                             'am': meta.get('gedruckt_am', ''), 'drucker': meta.get('drucker', '')})
+    return {'jetzt': jetzt, 'plaetze': plaetze, 'jobs': jobs, 'erledigt': erledigt[:12], 'log': log_zeilen[-20:]}
+
+
+def platz_von(kennung):
+    for p in PLAETZE:
+        if p.id == kennung:
+            return p
+    return PLAETZE[0]
 
 
 class Web(BaseHTTPRequestHandler):
@@ -886,7 +979,8 @@ class Web(BaseHTTPRequestHandler):
         self.wfile.write(daten)
 
     def do_GET(self):
-        pfad = self.path.split('?')[0]
+        pfad, _, q = self.path.partition('?')
+        _ort.p = platz_von((urllib.parse.parse_qs(q).get('p') or [''])[0])
         try:
             if pfad == '/':
                 self._antwort(200, (HIER / 'seite.html').read_bytes(), 'text/html; charset=utf-8')
@@ -906,12 +1000,15 @@ class Web(BaseHTTPRequestHandler):
                     self._antwort(404, '{}')
             elif pfad == '/api/bild.jpg':
                 self._antwort(200, kamerabild(), 'image/jpeg')
-            elif pfad == '/api/referenz.jpg' and (DATEN / 'referenz.jpg').exists():
-                self._antwort(200, (DATEN / 'referenz.jpg').read_bytes(), 'image/jpeg')
+            elif pfad == '/api/referenz.jpg' and referenz_pfad().exists():
+                self._antwort(200, referenz_pfad().read_bytes(), 'image/jpeg')
             else:
                 self._antwort(404, '{}')
         except BaseException as e:
-            self._antwort(503, json.dumps({'fehler': str(e)}))
+            try:
+                self._antwort(503, json.dumps({'fehler': str(e)}))
+            except OSError:
+                pass
 
     def do_POST(self):
         if self.path != '/api/aktion':
@@ -919,6 +1016,7 @@ class Web(BaseHTTPRequestHandler):
         n = int(self.headers.get('Content-Length') or 0)
         try:
             d = json.loads(self.rfile.read(n) or b'{}')
+            _ort.p = platz_von(d.get('platz') or '')
             log('Aktion: %s %s' % (d.get('aktion'), d.get('job') or ''))
             r = aktion(d.get('aktion'), d.get('job'))
             self._antwort(200, json.dumps({'ergebnis': r}, ensure_ascii=False))
@@ -930,11 +1028,27 @@ class Web(BaseHTTPRequestHandler):
         pass
 
 
+def umziehen_alte_daten():
+    """Bis 02.12. lag alles eines einzigen Druckers direkt in DATEN: zum ersten Drucker verschieben."""
+    ziel = DATEN / 'drucker' / PLAETZE[0].id
+    for name in ('zustand.json', 'referenz.jpg'):
+        alt = DATEN / name
+        if alt.exists() and not (ziel / name).exists():
+            shutil.move(str(alt), str(ziel / name))
+            if name == 'zustand.json':
+                PLAETZE[0].zustand.update(json.loads((ziel / name).read_text()))
+
+
+PLAETZE = [Platz(e) for e in drucker_eintraege()]
+
+
 def main():
-    drucker.start()
-    Ablauf().start()
+    umziehen_alte_daten()
+    for p in PLAETZE:
+        p.drucker.start()
+        Ablauf(p).start()
     port = int(os.environ.get('PORT', 8020))
-    log('Druckwart läuft auf Port %d' % port)
+    log('Druckwart läuft auf Port %d mit %s' % (port, ', '.join(p.name for p in PLAETZE)))
     ThreadingHTTPServer(('0.0.0.0', port), Web).serve_forever()
 
 

@@ -441,11 +441,11 @@ def _grau(jpeg):
     return np.asarray(im, dtype=float)
 
 
-def vergleich(jpeg, cfg):
+def vergleich(jpeg, cfg, ref=None):
     """Anteil veränderter Pixel im Prüfbereich gegenüber dem Referenzbild + Differenzbild (PNG)."""
     import numpy as np
     from PIL import Image
-    ref = os.path.join(HIER, 'referenz.jpg')
+    ref = ref or os.path.join(HIER, 'referenz.jpg')
     if not os.path.exists(ref):
         raise SystemExit('Kein Referenzbild. Bett leer machen, dann: dauerdruck.py referenz')
     a, r = _grau(jpeg), _grau(open(ref, 'rb').read())
@@ -460,9 +460,9 @@ def vergleich(jpeg, cfg):
     return anteil, buf.getvalue()
 
 
-def protokoll(art, jpeg, anteil, belegt, diff, datei=''):
+def protokoll(art, jpeg, anteil, belegt, diff, datei='', ordner=None):
     """Jedes Prüfbild mit Ergebnis aufheben: damit lassen sich Schwelle und Bereich später einstellen."""
-    d = os.path.join(HIER, 'bilder')
+    d = ordner or os.path.join(HIER, 'bilder')
     os.makedirs(d, exist_ok=True)
     t = time.strftime('%Y-%m-%d_%H%M%S')
     open(os.path.join(d, t + '.jpg'), 'wb').write(jpeg)

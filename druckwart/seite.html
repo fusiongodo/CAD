@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Druckwart P1S</title>
+<title>Druckwart</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🖨</text></svg>">
 <style>
   :root {
@@ -94,48 +94,29 @@
   .meldung { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg);
     padding: 8px 14px; border-radius: 10px; font-size: 13px; opacity: 0; transition: opacity .3s; pointer-events: none; }
   .meldung.da { opacity: 1; }
+  .platz { margin-bottom: 16px; }
+  .platz .kopf { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  .platz .kopf h3 { margin: 0; font-size: 17px; }
+  .platz .alarm { margin: 0 0 14px; }
+  .platz .werkzeug { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .zeile-name { font-size: 12px; color: var(--leise); margin-top: 6px; }
+  .zeitleiste .tick { top: 48px; }
   @media (max-width: 760px) { .aktuell, .alarm { grid-template-columns: 1fr; } td.opt, th.opt { display: none; } }
 </style>
 </head>
 <body>
 <main>
   <header>
-    <h1>Druckwart · P1S</h1>
-    <span id="verbindung" class="chip">…</span>
-    <span id="material" class="chip"></span>
+    <h1>Druckwart</h1>
     <span class="spacer"></span>
-    <button id="modus" onclick="modusWechseln()">…</button>
+    <button onclick="los('testpush')">Test-Push</button>
   </header>
 
-  <div id="alarm"></div>
-
-  <section class="karte">
-    <div class="aktuell">
-      <div>
-        <div class="kopfzeile">
-          <img class="vorschau gross fehlt" id="akt-vorschau" alt="" onclick="gross(this.src)">
-          <div id="akt-3d"></div>
-          <div>
-            <div class="leise" id="akt-status">Jetzt</div>
-            <div class="titel" id="akt-titel">–</div>
-            <div class="leise" id="akt-projekt"></div>
-          </div>
-        </div>
-        <div class="balken"><div id="akt-balken" style="width:0"></div></div>
-        <div class="zahlen">
-          <div><b id="akt-prozent">–</b><span>Fortschritt</span></div>
-          <div><b id="akt-rest">–</b><span>Restzeit</span></div>
-          <div><b id="akt-ende">–</b><span>Bett frei ca.</span></div>
-          <div><b id="akt-temp">–</b><span>Bett / Düse</span></div>
-        </div>
-      </div>
-      <img class="kamera" id="kamera" alt="Kamerabild">
-    </div>
-  </section>
+  <div id="plaetze"></div>
 
   <h2>Zeitleiste</h2>
   <section class="karte">
-    <div class="zeitleiste" id="zeitleiste"></div>
+    <div id="zeitleisten"></div>
     <div class="leise" id="zeitleiste-text" style="font-size:13px"></div>
   </section>
 
@@ -152,16 +133,8 @@
     <table><tbody id="erledigt"></tbody></table>
   </section>
 
-  <h2>Werkzeug</h2>
-  <section class="karte">
-    <div style="display:flex;gap:8px;flex-wrap:wrap">
-      <button onclick="los('referenz', null, 'Bett leer? Drucker fährt zur Referenz und nimmt das Vergleichsbild auf.')">Referenzbild aufnehmen (Bett leer)</button>
-      <button onclick="los('pruefen')">Bett jetzt prüfen</button>
-      <button onclick="los('testpush')">Test-Push</button>
-      <a href="api/referenz.jpg" target="_blank"><button>Referenzbild ansehen</button></a>
-    </div>
-    <details style="margin-top:14px"><summary>Protokoll</summary><div class="log" id="log"></div></details>
-  </section>
+  <h2>Protokoll</h2>
+  <section class="karte"><div class="log" id="log"></div></section>
 </main>
 <div class="meldung" id="meldung"></div>
 <div class="lupe" id="lupe" onclick="this.classList.remove('da')"><img id="lupe-bild" alt=""></div>
@@ -181,6 +154,7 @@ const tagUhr = t => {
   return tag + uhr(t);
 };
 const dauer = min => min >= 60 ? Math.floor(min / 60) + ' h ' + String(Math.round(min % 60)).padStart(2, '0') : Math.round(min) + ' min';
+const name = id => (S && S.plaetze.find(p => p.id === id) || {}).name || id;
 
 function vorschau(job, art = '') {
   if (!job) return '';
@@ -203,101 +177,135 @@ function zu3d() { $('lupe3d').classList.remove('da'); window.V3D && V3D.grossZu(
 function gross(src) { if (!src) return; $('lupe-bild').src = src; $('lupe').classList.add('da'); }
 function zeige(text) { const m = $('meldung'); m.textContent = text; m.classList.add('da'); setTimeout(() => m.classList.remove('da'), 3500); }
 
-async function los(aktion, job, frage) {
+async function los(aktion, job, frage, platz) {
   if (frage && !confirm(frage)) return;
-  const r = await fetch('api/aktion', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({aktion, job})});
+  const r = await fetch('api/aktion', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({aktion, job, platz})});
   const d = await r.json().catch(() => ({}));
   zeige(d.ergebnis || 'ok');
   laden();
 }
-function modusWechseln() { los(S.zustand.modus === 'auto' ? 'pause' : 'auto'); }
 
-function alarm(z) {
-  const el = $('alarm');
-  const p = z.phase;
+// eine Karte je Drucker; einmal anlegen, danach nur Inhalte tauschen (Kamerabild flackert nicht)
+function karte(p) {
+  let k = $('platz-' + p.id);
+  if (k) return k;
+  k = document.createElement('section');
+  k.className = 'karte platz'; k.id = 'platz-' + p.id;
+  k.innerHTML = `<div class="kopf"><h3>${esc(p.name)}</h3><span class="chip" data-f="verbindung">…</span>
+      <span class="chip" data-f="material"></span><span class="spacer"></span><button data-f="modus">…</button></div>
+    <div data-f="alarm"></div>
+    <div class="aktuell"><div>
+      <div class="kopfzeile"><img class="vorschau gross fehlt" data-f="vorschau" alt="" onclick="gross(this.src)">
+        <div data-f="g3d"></div>
+        <div><div class="leise" data-f="status">Jetzt</div><div class="titel" data-f="titel">–</div><div class="leise" data-f="projekt"></div></div></div>
+      <div class="balken"><div data-f="balken" style="width:0"></div></div>
+      <div class="zahlen">
+        <div><b data-f="prozent">–</b><span>Fortschritt</span></div>
+        <div><b data-f="rest">–</b><span>Restzeit</span></div>
+        <div><b data-f="ende">–</b><span>Bett frei ca.</span></div>
+        <div><b data-f="temp">–</b><span>Bett / Düse</span></div></div>
+      <div class="werkzeug">
+        <button onclick="los('referenz', null, 'Bett ${esc(p.name)} leer? Drucker fährt zur Referenz und nimmt das Vergleichsbild auf.', '${p.id}')">Referenzbild aufnehmen (Bett leer)</button>
+        <button onclick="los('pruefen', null, null, '${p.id}')">Bett jetzt prüfen</button>
+        <a href="api/referenz.jpg?p=${p.id}" target="_blank"><button>Referenzbild ansehen</button></a></div>
+    </div><img class="kamera" data-f="kamera" alt="Kamerabild"></div>`;
+  k.querySelector('[data-f=modus]').onclick = () => {
+    const z = S.plaetze.find(x => x.id === p.id).zustand;
+    los(z.modus === 'auto' ? 'pause' : 'auto', null, null, p.id);
+  };
+  $('plaetze').appendChild(k);
+  return k;
+}
+
+function alarm(p) {
+  const z = p.zustand, ph = z.phase, id = p.id;
+  const bild = `<img src="api/bild.jpg?p=${id}&${Date.now()}">`;
   const job = z.job ? `<div class="bilder" style="margin-top:12px">${vorschau(z.job)}${g3d(z.job)}</div>` : '';
-  if (p === 'belegt') {
-    el.innerHTML = `<div class="karte alarm"><div><h3>Bett belegt – bitte abräumen</h3><div>${esc(z.meldung)}</div>
-      <div class="knoepfe"><button class="haupt" onclick="los('frei', null, 'Bett ist wirklich frei?')">Bett ist frei, weiter</button>
-      <button onclick="los('abraeumen', null, 'Warten, bis das Bett kalt ist, dann nochmal abschieben?')">Abkühlen + nochmal abschieben</button>
-      <button onclick="los('pruefen')">Nochmal prüfen</button></div>${job}</div><img src="api/bild.jpg?${Date.now()}"></div>`;
-  } else if (p === 'fehler') {
-    el.innerHTML = `<div class="karte alarm"><div><h3>Druck gestoppt</h3><div>${esc(z.meldung)}</div>
-      <div class="knoepfe"><button class="haupt" onclick="los('frei', null, 'Bett frei? Job kommt wieder in die Warteschlange.')">Bett frei, Job nochmal drucken</button>
-      <button onclick="los('fehler_erledigt', null, 'Teil ist doch ok und Bett frei?')">Teil ist ok, weiter</button>
-      <button onclick="los('fehler_verwerfen', null, 'Job verwerfen? Bett frei?')">Job verwerfen</button>
-      <button onclick="los('abraeumen', null, 'Warten, bis das Bett kalt ist, Reste abschieben und den Job verwerfen?')">Abkühlen + abschieben, Job verwerfen</button></div>${job}</div>
-      <img src="api/bild.jpg?${Date.now()}"></div>`;
-  } else if (p === 'raeumt') {
-    el.innerHTML = `<div class="karte alarm gelb"><div><h3>Räumt ab</h3><div>${esc(z.meldung)}</div>${job}</div>
-      <img src="api/bild.jpg?${Date.now()}"></div>`;
-  } else if (p === 'warte_freigabe') {
-    el.innerHTML = `<div class="karte alarm gelb"><div><h3>Bett frei?</h3><div>${esc(z.meldung)}</div>
-      <div class="knoepfe"><button class="haupt" onclick="los('frei', null, 'Bett ist frei?')">Bett ist frei, loslegen</button></div></div>
-      <img src="api/bild.jpg?${Date.now()}"></div>`;
-  } else el.innerHTML = '';
+  const k = (a, text, frage, haupt) => `<button ${haupt ? 'class="haupt"' : ''} onclick="los('${a}', null, ${frage ? `'${frage}'` : 'null'}, '${id}')">${text}</button>`;
+  if (ph === 'belegt') return `<div class="karte alarm"><div><h3>Bett belegt – bitte abräumen</h3><div>${esc(z.meldung)}</div>
+      <div class="knoepfe">${k('frei', 'Bett ist frei, weiter', 'Bett ist wirklich frei?', 1)}
+      ${k('abraeumen', 'Abkühlen + nochmal abschieben', 'Warten, bis das Bett kalt ist, dann nochmal abschieben?')}
+      ${k('pruefen', 'Nochmal prüfen')}</div>${job}</div>${bild}</div>`;
+  if (ph === 'fehler') return `<div class="karte alarm"><div><h3>Druck gestoppt</h3><div>${esc(z.meldung)}</div>
+      <div class="knoepfe">${k('frei', 'Bett frei, Job nochmal drucken', 'Bett frei? Job kommt wieder in die Warteschlange.', 1)}
+      ${k('fehler_erledigt', 'Teil ist ok, weiter', 'Teil ist doch ok und Bett frei?')}
+      ${k('fehler_verwerfen', 'Job verwerfen', 'Job verwerfen? Bett frei?')}
+      ${k('abraeumen', 'Abkühlen + abschieben, Job verwerfen', 'Warten, bis das Bett kalt ist, Reste abschieben und den Job verwerfen?')}</div>${job}</div>${bild}</div>`;
+  if (ph === 'raeumt') return `<div class="karte alarm gelb"><div><h3>Räumt ab</h3><div>${esc(z.meldung)}</div>${job}</div>${bild}</div>`;
+  if (ph === 'warte_freigabe') {
+    const ref = p.referenz ? '' : '<div style="margin-top:8px"><b>Erst Referenzbild aufnehmen</b> (Bett leer, Knopf unten), dann loslegen.</div>';
+    return `<div class="karte alarm gelb"><div><h3>Bett frei?</h3><div>${esc(z.meldung)}</div>${ref}
+      <div class="knoepfe">${k('frei', 'Bett ist frei, loslegen', 'Bett ist frei?', 1)}</div></div>${bild}</div>`;
+  }
+  return '';
+}
+
+function platzZeigen(p, d) {
+  const k = karte(p), f = n => k.querySelector(`[data-f=${n}]`);
+  const z = p.zustand, dr = p.drucker, a = p.aktuell;
+  f('verbindung').textContent = dr.verbunden ? 'Drucker: ' + dr.gcode_state : 'Drucker offline';
+  f('verbindung').className = 'chip ' + (dr.verbunden ? 'ok' : 'aus');
+  f('verbindung').title = dr.fehler || '';
+  f('material').textContent = dr.material ? 'Filament: ' + dr.material : 'kein Filament gemeldet';
+  f('modus').textContent = z.modus === 'auto' ? '⏸ Automatik pausieren' : '▶ Automatik an';
+  f('alarm').innerHTML = alarm(p);
+  const v = f('vorschau');
+  if (a) {
+    f('status').textContent = a.kuehlt ? 'Kühlt ab, danach abschieben' : (a.job ? 'Druckt (Queue)' : 'Druckt (von Hand gestartet)');
+    f('titel').textContent = a.titel;
+    const vsrc = a.job ? 'api/vorschau/' + encodeURIComponent(a.job) + '.png' : '';
+    if (vsrc && !v.src.endsWith(vsrc)) { v.classList.remove('fehlt'); v.onerror = () => v.classList.add('fehlt'); v.src = vsrc; }
+    if (!vsrc) v.classList.add('fehlt');
+    if (f('g3d').dataset.job !== (a.job || '')) { f('g3d').dataset.job = a.job || ''; f('g3d').innerHTML = g3d(a.job, 'gross'); }
+    f('projekt').textContent = (a.projekt || '') + (a.schicht ? ` · Schicht ${a.schicht}/${a.schichten}` : '');
+    f('balken').style.width = (a.prozent || 0) + '%';
+    f('prozent').textContent = (a.prozent ?? '–') + ' %';
+    f('rest').textContent = a.kuehlt ? 'kühlt' : dauer(a.rest_min || 0);
+    f('ende').textContent = tagUhr(a.ende);
+  } else {
+    f('status').textContent = {bereit: 'Bereit', pruefe: 'Prüft das Bett', raeumt: 'Räumt ab', belegt: 'Wartet auf dich', fehler: 'Gestoppt',
+      warte_freigabe: 'Wartet auf Freigabe'}[z.phase] || z.phase;
+    f('titel').textContent = z.phase === 'bereit' ? (d.jobs.some(j => j.auto && j.platz === p.id) ? 'Nächster Druck startet gleich' : 'Nichts zu drucken') : '–';
+    f('projekt').textContent = '';
+    v.classList.add('fehlt');
+    f('g3d').dataset.job = ''; f('g3d').innerHTML = '';
+    f('balken').style.width = '0';
+    ['prozent', 'rest', 'ende'].forEach(i => f(i).textContent = '–');
+  }
+  f('temp').textContent = dr.verbunden ? `${Math.round(dr.bett || 0)}° / ${Math.round(dr.duese || 0)}°` : '–';
 }
 
 function zeitleiste(d) {
-  const tl = $('zeitleiste');
-  const bloecke = [];
-  if (d.aktuell) bloecke.push({von: d.jetzt, bis: d.aktuell.ende, titel: d.aktuell.titel, art: 'jetzt'});
-  d.jobs.filter(j => j.auto && j.start).forEach(j => bloecke.push({von: j.start, bis: j.ende, titel: j.titel, art: 'wartet'}));
-  if (!bloecke.length) { tl.innerHTML = ''; $('zeitleiste-text').textContent = 'Nichts geplant.'; return; }
-  const von = d.jetzt, bis = Math.max(...bloecke.map(b => b.bis));
+  const zeilen = d.plaetze.map(p => {
+    const b = [];
+    if (p.aktuell) b.push({von: d.jetzt, bis: p.aktuell.ende, titel: p.aktuell.titel, art: 'jetzt'});
+    d.jobs.filter(j => j.auto && j.start && j.platz === p.id).forEach(j => b.push({von: j.start, bis: j.ende, titel: j.titel, art: 'wartet'}));
+    return {p, b};
+  });
+  const alle = zeilen.flatMap(z => z.b);
+  if (!alle.length) { $('zeitleisten').innerHTML = ''; $('zeitleiste-text').textContent = 'Nichts geplant.'; return; }
+  const von = d.jetzt, bis = Math.max(...alle.map(b => b.bis));
   const spanne = Math.max(bis - von, 3600);
   const x = t => ((t - von) / spanne * 100);
-  let html = '';
   const schritt = spanne > 36 * 3600 ? 6 * 3600 : spanne > 12 * 3600 ? 3 * 3600 : spanne > 5 * 3600 ? 3600 : 1800;
-  for (let t = Math.ceil(von / schritt) * schritt; t < von + spanne; t += schritt) {
-    html += `<div class="tickstrich" style="left:${x(t)}%"></div><div class="tick" style="left:${x(t)}%">${uhr(t)}</div>`;
-  }
-  bloecke.forEach(b => {
-    html += `<div class="block ${b.art}" style="left:${x(b.von)}%;width:calc(${x(b.bis) - x(b.von)}% - 3px)" title="${esc(b.titel)}: ${tagUhr(b.von)} – ${tagUhr(b.bis)}">
-      <b>${esc(b.titel)}</b><br>bis ${tagUhr(b.bis)}</div>`;
-  });
-  tl.innerHTML = html;
-  const n = bloecke.length;
-  $('zeitleiste-text').textContent = `${n} Druck${n > 1 ? 'e' : ''}, alles fertig ca. ${tagUhr(bis)}.` +
-    (d.zustand.modus === 'pause' ? ' Automatik pausiert: nach dem aktuellen Druck startet nichts.' : '');
+  $('zeitleisten').innerHTML = zeilen.map(({p, b}) => {
+    let html = '';
+    for (let t = Math.ceil(von / schritt) * schritt; t < von + spanne; t += schritt) {
+      html += `<div class="tickstrich" style="left:${x(t)}%"></div><div class="tick" style="left:${x(t)}%">${uhr(t)}</div>`;
+    }
+    b.forEach(c => {
+      html += `<div class="block ${c.art}" style="left:${x(c.von)}%;width:calc(${x(c.bis) - x(c.von)}% - 3px)" title="${esc(c.titel)}: ${tagUhr(c.von)} – ${tagUhr(c.bis)}">
+        <b>${esc(c.titel)}</b><br>bis ${tagUhr(c.bis)}</div>`;
+    });
+    return `<div class="zeile-name">${esc(p.name)}${p.frei_ab === null ? ' · nimmt keine Queue-Jobs (Pause/Alarm)' : ''}</div><div class="zeitleiste">${html}</div>`;
+  }).join('');
+  $('zeitleiste-text').textContent = `${alle.length} Druck${alle.length > 1 ? 'e' : ''}, alles fertig ca. ${tagUhr(bis)}.`;
 }
 
 function laden() {
   fetch('api/status').then(r => r.json()).then(d => {
     S = d;
-    const z = d.zustand, dr = d.drucker;
-    $('verbindung').textContent = dr.verbunden ? 'Drucker: ' + dr.gcode_state : 'Drucker offline';
-    $('verbindung').className = 'chip ' + (dr.verbunden ? 'ok' : 'aus');
-    $('verbindung').title = dr.fehler || '';
-    $('material').textContent = dr.material ? 'Filament: ' + dr.material : '';
-    $('modus').textContent = z.modus === 'auto' ? '⏸ Automatik pausieren' : '▶ Automatik an';
-    alarm(z);
-
-    const a = d.aktuell;
-    if (a) {
-      $('akt-status').textContent = a.kuehlt ? 'Kühlt ab, danach abschieben' : (a.job ? 'Druckt (Queue)' : 'Druckt (von Hand gestartet)');
-      $('akt-titel').textContent = a.titel;
-      const v = $('akt-vorschau'), vsrc = a.job ? 'api/vorschau/' + encodeURIComponent(a.job) + '.png' : '';
-      if (vsrc && !v.src.endsWith(vsrc)) { v.classList.remove('fehlt'); v.onerror = () => v.classList.add('fehlt'); v.src = vsrc; }
-      if (!vsrc) v.classList.add('fehlt');
-      if ($('akt-3d').dataset.job !== (a.job || '')) { $('akt-3d').dataset.job = a.job || ''; $('akt-3d').innerHTML = g3d(a.job, 'gross'); }
-      $('akt-projekt').textContent = (a.projekt || '') + (a.schicht ? ` · Schicht ${a.schicht}/${a.schichten}` : '');
-      $('akt-balken').style.width = (a.prozent || 0) + '%';
-      $('akt-prozent').textContent = (a.prozent ?? '–') + ' %';
-      $('akt-rest').textContent = a.kuehlt ? 'kühlt' : dauer(a.rest_min || 0);
-      $('akt-ende').textContent = tagUhr(a.ende);
-    } else {
-      $('akt-status').textContent = {bereit: 'Bereit', pruefe: 'Prüft das Bett', raeumt: 'Räumt ab', belegt: 'Wartet auf dich', fehler: 'Gestoppt',
-        warte_freigabe: 'Wartet auf Freigabe'}[z.phase] || z.phase;
-      $('akt-titel').textContent = z.phase === 'bereit' ? (d.jobs.some(j => j.auto) ? 'Nächster Druck startet gleich' : 'Nichts zu drucken') : '–';
-      $('akt-projekt').textContent = '';
-      $('akt-vorschau').classList.add('fehlt');
-      $('akt-3d').dataset.job = ''; $('akt-3d').innerHTML = '';
-      $('akt-balken').style.width = '0';
-      ['akt-prozent', 'akt-rest', 'akt-ende'].forEach(i => $(i).textContent = '–');
-    }
-    $('akt-temp').textContent = dr.verbunden ? `${Math.round(dr.bett || 0)}° / ${Math.round(dr.duese || 0)}°` : '–';
-
+    d.plaetze.forEach(p => platzZeigen(p, d));
     zeitleiste(d);
     let nr = 0;
     $('jobs').innerHTML = d.jobs.map(j => `<tr class="${j.auto ? '' : 'manuell'}">
@@ -307,23 +315,25 @@ function laden() {
         ${j.grund ? `<div class="grund">Nicht automatisch: ${esc(j.grund)}</div>` : ''}</td>
       <td class="zahl opt">${j.dauer_min ? dauer(j.dauer_min) : '–'}</td>
       <td class="opt">${esc(j.material)}${j.gramm ? ' · ' + esc(j.gramm) + ' g' : ''}</td>
-      <td class="zahl">${j.start ? tagUhr(j.start) + ' – ' + tagUhr(j.ende) : '–'}</td>
+      <td class="zahl">${j.start ? tagUhr(j.start) + ' – ' + tagUhr(j.ende) + (d.plaetze.length > 1 ? `<div class="leise">${esc(name(j.platz))}</div>` : '') : '–'}</td>
       <td style="white-space:nowrap;text-align:right">
         ${j.prio != 1 ? `<button class="klein" onclick="los('dringend','${j.job}')" title="nach vorn (Prio 1)">⬆</button>` : ''}
         <button class="klein" onclick="los('verwerfen','${j.job}','„${esc(j.titel)}“ verwerfen?')" title="verwerfen">✕</button></td></tr>`).join('')
       || '<tr><td class="leise">Warteschlange leer.</td></tr>';
-    $('erledigt').innerHTML = d.erledigt.map(e => `<tr><td style="width:76px">${vorschau(e.job, 'mittel')}</td><td>${esc(e.titel)}</td><td class="leise">${esc(e.ergebnis)}</td></tr>`).join('')
+    $('erledigt').innerHTML = d.erledigt.map(e => `<tr><td style="width:76px">${vorschau(e.job, 'mittel')}</td><td>${esc(e.titel)}</td><td class="leise">${esc(e.drucker)}</td><td class="leise">${esc(e.ergebnis)}</td></tr>`).join('')
       || '<tr><td class="leise">–</td></tr>';
     $('log').textContent = d.log.join('\n');
     einsetzen3d();
-  }).catch(() => { $('verbindung').textContent = 'Druckwart nicht erreichbar'; $('verbindung').className = 'chip aus'; });
+  }).catch(() => zeige('Druckwart nicht erreichbar'));
 }
 
 function bild() {
-  if (document.hidden || !S || !S.drucker.verbunden) return;
-  const img = new Image();
-  img.onload = () => { $('kamera').src = img.src; };
-  img.src = 'api/bild.jpg?' + Date.now();
+  if (document.hidden || !S) return;
+  S.plaetze.filter(p => p.drucker.verbunden).forEach(p => {
+    const img = new Image();
+    img.onload = () => { karte(p).querySelector('[data-f=kamera]').src = img.src; };
+    img.src = `api/bild.jpg?p=${p.id}&${Date.now()}`;
+  });
 }
 laden(); setTimeout(bild, 800);
 setInterval(laden, 5000);

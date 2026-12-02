@@ -1,6 +1,6 @@
 # Druckwart
 
-Arbeitet die Druckqueue (`../druckqueue`) auf dem P1S ab, ohne dass Alex Jobs startet. Eingreifen muss er nur, wenn nach
+Arbeitet die Druckqueue (`../druckqueue`) auf den P1S ab (seit 02.12. zwei: „oben“ .63, „unten“ .46), ohne dass Alex Jobs startet. Eingreifen muss er nur, wenn nach
 dem Druck etwas auf dem Bett liegt oder ein Druck fehlschlägt: dann Push aufs Handy und roter Kasten auf der Seite.
 
 **Lesezeichen:** https://druck.studyme.org (Zugang in `zugang.txt`, nur lokal, nicht im Repo)
@@ -28,15 +28,27 @@ Kamera prüfen. Leer → weiter (fehlgeschlagener Job wird verworfen), sonst Pus
 
 Ein von Hand gestarteter Druck (Bambu Studio) wird angezeigt; der Druckwart startet danach erst nach „Bett ist frei“.
 
+## Mehrere Drucker
+
+- Eine gemeinsame Queue. Den nächsten automatisch druckbaren Job nimmt der Drucker, der zuerst frei ist
+  (Jobauswahl unter einer Sperre, damit nicht beide denselben greifen). Im Job steht `drucker: <name> (Druckwart)`.
+- `config.json`: allgemeine Werte oben, je Drucker ein Eintrag in `"drucker": [{id, name, ip, seriennummer, access_code,
+  bereich, …}]`; Werte im Eintrag überschreiben die allgemeinen. Ohne Liste gilt die alte Form (ein Drucker).
+- Je Drucker eigener Ordner `data/drucker/<id>/` mit `zustand.json`, `referenz.jpg`, `bilder/`; eigener Ablauf-Thread,
+  eigene MQTT-Verbindung. Ereignisse tragen `drucker_id` im Ordnernamen und in `meta.json`, `kuehlen.csv` eine Spalte `drucker`.
+- Neuer Drucker startet in „Bett frei?“: erst Referenzbild aufnehmen (Bett leer), dann „Bett ist frei, loslegen“.
+  Drucker: LAN-only + Entwicklermodus, microSD-Karte drin.
+
 ## Seite
 
-- Laufender Druck mit Fortschritt, Restzeit, „Bett frei ca.“ und Kamerabild.
-- Zeitleiste: laufender + wartende Jobs mit geschätzter Fertigzeit (Druckzeit + ~6 min Vorlauf + 15 min Kühlen/Schieben).
+- Eine Karte je Drucker: Alarm/Knöpfe, laufender Druck mit Fortschritt, Restzeit, „Bett frei ca.“, Kamerabild,
+  Automatik an/aus, Referenzbild aufnehmen, Bett prüfen.
+- Zeitleiste je Drucker: laufender + wartende Jobs mit geschätzter Fertigzeit (Druckzeit + ~6 min Vorlauf + 15 min Kühlen/Schieben).
 - Warteschlange: ⬆ = dringend (Prio 1), ✕ = verwerfen. Gründe, warum ein Job nicht automatisch läuft.
 - Neben jedem Thumbnail die G-Code-Vorschau nach Linientyp (Außenwand, Überhang, Brücke, Oberfläche, Support grün;
   Innenwände/Füllung ausgeblendet): ziehen = drehen, Doppelklick = groß mit Legende. Daten: `/api/bahnen/<job>.json`,
   three.js vom CDN (jsdelivr).
-- Werkzeug: Referenzbild aufnehmen (Bett leer!), Bett prüfen, Test-Push.
+- Oben rechts: Test-Push.
 
 ## Betrieb (VPS, `ssh vps`)
 
@@ -78,7 +90,7 @@ docker compose logs -f druckwart
 
 ## Ereignis-Log (Trainingsdaten)
 
-Jeder Schritt, der zu einer Entscheidung führt, landet als Ordner in `data/ereignisse/<Tag>/<Uhrzeit>_<art>/`:
+Jeder Schritt, der zu einer Entscheidung führt, landet als Ordner in `data/ereignisse/<Tag>/<Uhrzeit>_<drucker>_<art>/`:
 Bilder (`bild.jpg` + `diff.png` bei Prüfungen, `vorher.jpg` vor jedem Schieben, `jetzt.jpg` bei Fehlschlag und bei
 Alex' Knöpfen) und `meta.json` (Druckerwerte, Zustand, Schwellen, gesendeter G-Code, Kühlverlauf).
 Arten: `fertig_gedruckt` (Foto bei 100 %, Teil noch auf dem Bett), `druckende`, `pruefung_*` (Entscheidung leer/belegt + Anteil), `nachschieben`, `fehlschlag`, `abraeumen`,
