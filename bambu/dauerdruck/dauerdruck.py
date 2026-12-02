@@ -150,7 +150,10 @@ def vorbereiten(quelle, ziel, cfg):
         r = subprocess.run([BAMBU, '--slice', '0', '--outputdir', d, '--export-3mf', 'sliced.gcode.3mf', os.path.abspath(quelle)],
                            capture_output=True, text=True)
         if not os.path.exists(sliced):
-            raise SystemExit('Slicen fehlgeschlagen:\n' + (r.stdout + r.stderr)[-2000:])
+            aus = (r.stdout + r.stderr).splitlines()
+            kern = [re.sub(r'^(\s*\[[^\]]*\])+\s*', '', z).strip() for z in aus if re.search(r"error|doesn't|invalid|failed", z, re.I)
+                    and 'run found error' not in z]
+            raise SystemExit('Slicen fehlgeschlagen: ' + ' | '.join(kern[-3:] or aus[-3:]))
     zin = zipfile.ZipFile(sliced)
     platten = sorted(n for n in zin.namelist() if re.fullmatch(r'Metadata/plate_\d+\.gcode', n))
     if len(platten) != 1:
@@ -194,6 +197,16 @@ def vorbereiten(quelle, ziel, cfg):
     meldungen.append('Teil X %.0f–%.0f, Y %.0f–%.0f, Höhe %.1f mm, %d Schiebespuren'
                      % (box[0], box[2], box[1], box[3], hoehe, len(spuren(box[0], box[2], cfg))))
     return ziel, box, hoehe, meldungen
+
+
+def druckinfo(pfad):
+    """Dauer (s), Gramm und Material einer geslicten .gcode.3mf aus slice_info.config."""
+    z = zipfile.ZipFile(pfad)
+    s = z.read('Metadata/slice_info.config').decode()
+    m = lambda k: (re.search(r'key="%s" value="([^"]*)"' % k, s) or [None, None])[1]
+    mats = sorted(set(re.findall(r'<filament [^>]*?type="([^"]+)"', s)))
+    return {'sekunden': int(float(m('prediction') or 0)), 'gramm': float(m('weight') or 0),
+            'material': ','.join(mats)}
 
 
 # ---------------------------------------------------------------- Verbindung

@@ -1,0 +1,43 @@
+# Auf dem VPS unter /root/druckwart: docker compose up -d --build
+# .env daneben (nicht im Repo): DRUCKWART_AUTH='alex:<apr1-hash>'  und  HOST_DRUCK / HOST_NTFY
+services:
+  druckwart:
+    build: .
+    restart: unless-stopped
+    volumes:
+      - ./data:/data
+    networks: [coolify]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=coolify
+      - traefik.http.routers.druckwart.rule=Host(`${HOST_DRUCK}`)
+      - traefik.http.routers.druckwart.entrypoints=https
+      - traefik.http.routers.druckwart.tls.certresolver=letsencrypt
+      - traefik.http.routers.druckwart.middlewares=druckwart-auth
+      - traefik.http.middlewares.druckwart-auth.basicauth.users=${DRUCKWART_AUTH}
+      - traefik.http.routers.druckwart-http.rule=Host(`${HOST_DRUCK}`)
+      - traefik.http.routers.druckwart-http.entrypoints=http
+      - traefik.http.routers.druckwart-http.middlewares=redirect-to-https
+      - traefik.http.services.druckwart.loadbalancer.server.port=8020
+  ntfy:
+    image: binwiederhier/ntfy
+    command: serve
+    restart: unless-stopped
+    environment:
+      - NTFY_BASE_URL=https://${HOST_NTFY}
+      - NTFY_BEHIND_PROXY=true
+      - NTFY_ATTACHMENT_CACHE_DIR=/var/cache/ntfy/attachments
+      - NTFY_CACHE_FILE=/var/cache/ntfy/cache.db
+    volumes:
+      - ./ntfy:/var/cache/ntfy
+    networks: [coolify]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=coolify
+      - traefik.http.routers.druckwart-ntfy.rule=Host(`${HOST_NTFY}`)
+      - traefik.http.routers.druckwart-ntfy.entrypoints=https
+      - traefik.http.routers.druckwart-ntfy.tls.certresolver=letsencrypt
+      - traefik.http.services.druckwart-ntfy.loadbalancer.server.port=80
+networks:
+  coolify:
+    external: true

@@ -1,2 +1,3 @@
 # reine G-Code-Kopie nur für Bambu Studio von Hand, nicht ins Repo
 *.dauer.gcode
+__pycache__/

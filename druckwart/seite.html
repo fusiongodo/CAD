@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Druckwart P1S</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🖨</text></svg>">
+<style>
+  :root {
+    --bg: #f4f3ef; --karte: #ffffff; --text: #1d1d1b; --leise: #6b6a65; --linie: #e2e0d9;
+    --gruen: #2f7d4f; --gruen-h: #e3f1e8; --rot: #b3261e; --rot-h: #fbe7e5; --gelb: #9a6a00; --gelb-h: #fbf1d9;
+    --blau: #2a5d9f; --blau-h: #e4ecf7; --grau-h: #ecebe6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #161614; --karte: #21211e; --text: #ecebe6; --leise: #9d9b94; --linie: #34332f;
+      --gruen: #6cc08f; --gruen-h: #1d3326; --rot: #f08a80; --rot-h: #3d1f1c; --gelb: #e8b850; --gelb-h: #3a2f15;
+      --blau: #8bb4ea; --blau-h: #1c2a3d; --grau-h: #2a2a26; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 20px 16px 60px; }
+  header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+  h1 { font-size: 20px; margin: 0; letter-spacing: -.01em; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--leise); margin: 28px 0 10px; }
+  .chip { font-size: 12px; padding: 3px 9px; border-radius: 99px; background: var(--grau-h); color: var(--leise); }
+  .chip.ok { background: var(--gruen-h); color: var(--gruen); }
+  .chip.aus { background: var(--rot-h); color: var(--rot); }
+  .spacer { flex: 1; }
+  button { font: inherit; font-size: 13px; border: 1px solid var(--linie); background: var(--karte); color: var(--text);
+    border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  button:hover { border-color: var(--leise); }
+  button.haupt { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; padding: 9px 16px; }
+  button.klein { padding: 3px 8px; font-size: 12px; }
+  .karte { background: var(--karte); border: 1px solid var(--linie); border-radius: 14px; padding: 16px; }
+  .alarm { border-color: var(--rot); background: var(--rot-h); margin-bottom: 16px; display: grid;
+    grid-template-columns: 1fr 320px; gap: 16px; align-items: start; }
+  .alarm.gelb { border-color: var(--gelb); background: var(--gelb-h); }
+  .alarm h3 { margin: 0 0 6px; font-size: 18px; }
+  .alarm .knoepfe { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  .alarm img { width: 100%; border-radius: 10px; }
+  .aktuell { display: grid; grid-template-columns: 1fr 380px; gap: 18px; }
+  .aktuell .titel { font-size: 22px; font-weight: 650; letter-spacing: -.01em; }
+  .leise { color: var(--leise); }
+  .balken { height: 12px; background: var(--grau-h); border-radius: 99px; overflow: hidden; margin: 14px 0 8px; }
+  .balken > div { height: 100%; background: var(--gruen); border-radius: 99px; transition: width .6s; }
+  .zahlen { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 10px; }
+  .zahlen b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+  .zahlen span { font-size: 12px; color: var(--leise); }
+  .kamera { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 10px; background: var(--grau-h); display: block; }
+  .zeitleiste { position: relative; height: 64px; margin: 6px 0 4px; }
+  .zeitleiste .block { position: absolute; top: 0; height: 44px; border-radius: 8px; padding: 4px 8px; overflow: hidden;
+    font-size: 12px; line-height: 1.3; white-space: nowrap; text-overflow: ellipsis; border: 1px solid transparent; }
+  .block.jetzt { background: var(--gruen-h); border-color: var(--gruen); color: var(--gruen); }
+  .block.wartet { background: var(--blau-h); border-color: var(--blau); color: var(--blau); }
+  .zeitleiste .tick { position: absolute; top: 48px; font-size: 11px; color: var(--leise); transform: translateX(-50%); }
+  .zeitleiste .tickstrich { position: absolute; top: 0; height: 46px; border-left: 1px dashed var(--linie); }
+  table { width: 100%; border-collapse: collapse; }
+  td, th { text-align: left; padding: 9px 8px; border-top: 1px solid var(--linie); vertical-align: top; }
+  th { font-size: 12px; color: var(--leise); font-weight: 500; border-top: 0; }
+  td.zahl { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tr.manuell td { color: var(--leise); }
+  .grund { font-size: 12px; color: var(--gelb); }
+  .nr { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: var(--blau-h);
+    color: var(--blau); font-size: 12px; font-weight: 600; }
+  tr.manuell .nr { background: var(--grau-h); color: var(--leise); }
+  .log { font: 12px/1.5 ui-monospace, Menlo, monospace; color: var(--leise); white-space: pre-wrap; max-height: 220px; overflow: auto; }
+  details summary { cursor: pointer; color: var(--leise); font-size: 13px; }
+  .meldung { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg);
+    padding: 8px 14px; border-radius: 10px; font-size: 13px; opacity: 0; transition: opacity .3s; pointer-events: none; }
+  .meldung.da { opacity: 1; }
+  @media (max-width: 760px) { .aktuell, .alarm { grid-template-columns: 1fr; } td.opt, th.opt { display: none; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Druckwart · P1S</h1>
+    <span id="verbindung" class="chip">…</span>
+    <span id="material" class="chip"></span>
+    <span class="spacer"></span>
+    <button id="modus" onclick="modusWechseln()">…</button>
+  </header>
+
+  <div id="alarm"></div>
+
+  <section class="karte">
+    <div class="aktuell">
+      <div>
+        <div class="leise" id="akt-status">Jetzt</div>
+        <div class="titel" id="akt-titel">–</div>
+        <div class="leise" id="akt-projekt"></div>
+        <div class="balken"><div id="akt-balken" style="width:0"></div></div>
+        <div class="zahlen">
+          <div><b id="akt-prozent">–</b><span>Fortschritt</span></div>
+          <div><b id="akt-rest">–</b><span>Restzeit</span></div>
+          <div><b id="akt-ende">–</b><span>Bett frei ca.</span></div>
+          <div><b id="akt-temp">–</b><span>Bett / Düse</span></div>
+        </div>
+      </div>
+      <img class="kamera" id="kamera" alt="Kamerabild">
+    </div>
+  </section>
+
+  <h2>Zeitleiste</h2>
+  <section class="karte">
+    <div class="zeitleiste" id="zeitleiste"></div>
+    <div class="leise" id="zeitleiste-text" style="font-size:13px"></div>
+  </section>
+
+  <h2>Warteschlange</h2>
+  <section class="karte" style="padding:6px 10px">
+    <table>
+      <thead><tr><th></th><th>Teil</th><th class="opt">Dauer</th><th class="opt">Material</th><th>Start – Ende</th><th></th></tr></thead>
+      <tbody id="jobs"></tbody>
+    </table>
+  </section>
+
+  <h2>Fertig (letzte 2 Tage)</h2>
+  <section class="karte" style="padding:6px 10px">
+    <table><tbody id="erledigt"></tbody></table>
+  </section>
+
+  <h2>Werkzeug</h2>
+  <section class="karte">
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button onclick="los('referenz', null, 'Bett leer? Drucker fährt zur Referenz und nimmt das Vergleichsbild auf.')">Referenzbild aufnehmen (Bett leer)</button>
+      <button onclick="los('pruefen')">Bett jetzt prüfen</button>
+      <button onclick="los('testpush')">Test-Push</button>
+      <a href="api/referenz.jpg" target="_blank"><button>Referenzbild ansehen</button></a>
+    </div>
+    <details style="margin-top:14px"><summary>Protokoll</summary><div class="log" id="log"></div></details>
+  </section>
+</main>
+<div class="meldung" id="meldung"></div>
+
+<script>
+let S = null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const uhr = t => new Date(t * 1000).toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'});
+const tagUhr = t => {
+  const d = new Date(t * 1000), heute = new Date();
+  const tag = d.toDateString() === heute.toDateString() ? '' :
+    (d.getDate() === new Date(heute.getTime() + 864e5).getDate() ? 'morgen ' : d.toLocaleDateString('de-DE', {weekday: 'short'}) + ' ');
+  return tag + uhr(t);
+};
+const dauer = min => min >= 60 ? Math.floor(min / 60) + ' h ' + String(Math.round(min % 60)).padStart(2, '0') : Math.round(min) + ' min';
+
+function zeige(text) { const m = $('meldung'); m.textContent = text; m.classList.add('da'); setTimeout(() => m.classList.remove('da'), 3500); }
+
+async function los(aktion, job, frage) {
+  if (frage && !confirm(frage)) return;
+  const r = await fetch('api/aktion', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({aktion, job})});
+  const d = await r.json().catch(() => ({}));
+  zeige(d.ergebnis || 'ok');
+  laden();
+}
+function modusWechseln() { los(S.zustand.modus === 'auto' ? 'pause' : 'auto'); }
+
+function alarm(z) {
+  const el = $('alarm');
+  const p = z.phase;
+  if (p === 'belegt') {
+    el.innerHTML = `<div class="karte alarm"><div><h3>Bett belegt – bitte abräumen</h3><div>${esc(z.meldung)}</div>
+      <div class="knoepfe"><button class="haupt" onclick="los('frei', null, 'Bett ist wirklich frei?')">Bett ist frei, weiter</button>
+      <button onclick="los('pruefen')">Nochmal prüfen</button></div></div><img src="api/bild.jpg?${Date.now()}"></div>`;
+  } else if (p === 'fehler') {
+    el.innerHTML = `<div class="karte alarm"><div><h3>Druck gestoppt</h3><div>${esc(z.meldung)}</div>
+      <div class="knoepfe"><button class="haupt" onclick="los('frei', null, 'Bett frei? Job kommt wieder in die Warteschlange.')">Bett frei, Job nochmal drucken</button>
+      <button onclick="los('fehler_erledigt', null, 'Teil ist doch ok und Bett frei?')">Teil ist ok, weiter</button>
+      <button onclick="los('fehler_verwerfen', null, 'Job verwerfen? Bett frei?')">Job verwerfen</button></div></div>
+      <img src="api/bild.jpg?${Date.now()}"></div>`;
+  } else if (p === 'warte_freigabe') {
+    el.innerHTML = `<div class="karte alarm gelb"><div><h3>Bett frei?</h3><div>${esc(z.meldung)}</div>
+      <div class="knoepfe"><button class="haupt" onclick="los('frei', null, 'Bett ist frei?')">Bett ist frei, loslegen</button></div></div>
+      <img src="api/bild.jpg?${Date.now()}"></div>`;
+  } else el.innerHTML = '';
+}
+
+function zeitleiste(d) {
+  const tl = $('zeitleiste');
+  const bloecke = [];
+  if (d.aktuell) bloecke.push({von: d.jetzt, bis: d.aktuell.ende, titel: d.aktuell.titel, art: 'jetzt'});
+  d.jobs.filter(j => j.auto && j.start).forEach(j => bloecke.push({von: j.start, bis: j.ende, titel: j.titel, art: 'wartet'}));
+  if (!bloecke.length) { tl.innerHTML = ''; $('zeitleiste-text').textContent = 'Nichts geplant.'; return; }
+  const von = d.jetzt, bis = Math.max(...bloecke.map(b => b.bis));
+  const spanne = Math.max(bis - von, 3600);
+  const x = t => ((t - von) / spanne * 100);
+  let html = '';
+  const schritt = spanne > 36 * 3600 ? 6 * 3600 : spanne > 12 * 3600 ? 3 * 3600 : spanne > 5 * 3600 ? 3600 : 1800;
+  for (let t = Math.ceil(von / schritt) * schritt; t < von + spanne; t += schritt) {
+    html += `<div class="tickstrich" style="left:${x(t)}%"></div><div class="tick" style="left:${x(t)}%">${uhr(t)}</div>`;
+  }
+  bloecke.forEach(b => {
+    html += `<div class="block ${b.art}" style="left:${x(b.von)}%;width:calc(${x(b.bis) - x(b.von)}% - 3px)" title="${esc(b.titel)}: ${tagUhr(b.von)} – ${tagUhr(b.bis)}">
+      <b>${esc(b.titel)}</b><br>bis ${tagUhr(b.bis)}</div>`;
+  });
+  tl.innerHTML = html;
+  const n = bloecke.length;
+  $('zeitleiste-text').textContent = `${n} Druck${n > 1 ? 'e' : ''}, alles fertig ca. ${tagUhr(bis)}.` +
+    (d.zustand.modus === 'pause' ? ' Automatik pausiert: nach dem aktuellen Druck startet nichts.' : '');
+}
+
+function laden() {
+  fetch('api/status').then(r => r.json()).then(d => {
+    S = d;
+    const z = d.zustand, dr = d.drucker;
+    $('verbindung').textContent = dr.verbunden ? 'Drucker: ' + dr.gcode_state : 'Drucker offline';
+    $('verbindung').className = 'chip ' + (dr.verbunden ? 'ok' : 'aus');
+    $('verbindung').title = dr.fehler || '';
+    $('material').textContent = dr.material ? 'Filament: ' + dr.material : '';
+    $('modus').textContent = z.modus === 'auto' ? '⏸ Automatik pausieren' : '▶ Automatik an';
+    alarm(z);
+
+    const a = d.aktuell;
+    if (a) {
+      $('akt-status').textContent = a.kuehlt ? 'Kühlt ab, danach abschieben' : (a.job ? 'Druckt (Queue)' : 'Druckt (von Hand gestartet)');
+      $('akt-titel').textContent = a.titel;
+      $('akt-projekt').textContent = (a.projekt || '') + (a.schicht ? ` · Schicht ${a.schicht}/${a.schichten}` : '');
+      $('akt-balken').style.width = (a.prozent || 0) + '%';
+      $('akt-prozent').textContent = (a.prozent ?? '–') + ' %';
+      $('akt-rest').textContent = a.kuehlt ? 'kühlt' : dauer(a.rest_min || 0);
+      $('akt-ende').textContent = tagUhr(a.ende);
+    } else {
+      $('akt-status').textContent = {bereit: 'Bereit', pruefe: 'Prüft das Bett', belegt: 'Wartet auf dich', fehler: 'Gestoppt',
+        warte_freigabe: 'Wartet auf Freigabe'}[z.phase] || z.phase;
+      $('akt-titel').textContent = z.phase === 'bereit' ? (d.jobs.some(j => j.auto) ? 'Nächster Druck startet gleich' : 'Nichts zu drucken') : '–';
+      $('akt-projekt').textContent = '';
+      $('akt-balken').style.width = '0';
+      ['akt-prozent', 'akt-rest', 'akt-ende'].forEach(i => $(i).textContent = '–');
+    }
+    $('akt-temp').textContent = dr.verbunden ? `${Math.round(dr.bett || 0)}° / ${Math.round(dr.duese || 0)}°` : '–';
+
+    zeitleiste(d);
+    let nr = 0;
+    $('jobs').innerHTML = d.jobs.map(j => `<tr class="${j.auto ? '' : 'manuell'}">
+      <td><span class="nr">${j.auto ? ++nr : '–'}</span></td>
+      <td><b>${esc(j.titel)}</b> <span class="leise">· ${esc(j.projekt)}${j.prio == 1 ? ' · <b>dringend</b>' : ''}</span>
+        ${j.grund ? `<div class="grund">Nicht automatisch: ${esc(j.grund)}</div>` : ''}</td>
+      <td class="zahl opt">${j.dauer_min ? dauer(j.dauer_min) : '–'}</td>
+      <td class="opt">${esc(j.material)}${j.gramm ? ' · ' + esc(j.gramm) + ' g' : ''}</td>
+      <td class="zahl">${j.start ? tagUhr(j.start) + ' – ' + tagUhr(j.ende) : '–'}</td>
+      <td style="white-space:nowrap;text-align:right">
+        ${j.prio != 1 ? `<button class="klein" onclick="los('dringend','${j.job}')" title="nach vorn (Prio 1)">⬆</button>` : ''}
+        <button class="klein" onclick="los('verwerfen','${j.job}','„${esc(j.titel)}“ verwerfen?')" title="verwerfen">✕</button></td></tr>`).join('')
+      || '<tr><td class="leise">Warteschlange leer.</td></tr>';
+    $('erledigt').innerHTML = d.erledigt.map(e => `<tr><td>${esc(e.titel)}</td><td class="leise">${esc(e.ergebnis)}</td></tr>`).join('')
+      || '<tr><td class="leise">–</td></tr>';
+    $('log').textContent = d.log.join('\n');
+  }).catch(() => { $('verbindung').textContent = 'Druckwart nicht erreichbar'; $('verbindung').className = 'chip aus'; });
+}
+
+function bild() {
+  if (document.hidden || !S || !S.drucker.verbunden) return;
+  const img = new Image();
+  img.onload = () => { $('kamera').src = img.src; };
+  img.src = 'api/bild.jpg?' + Date.now();
+}
+laden(); setTimeout(bild, 800);
+setInterval(laden, 5000);
+setInterval(bild, 15000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { laden(); bild(); } });
+</script>
+</body>
+</html>

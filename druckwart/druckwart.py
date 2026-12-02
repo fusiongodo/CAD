@@ -1,0 +1,555 @@
+"""Druckwart: arbeitet die Druckqueue (CAD/druckqueue) auf dem P1S ab und zeigt alles auf einer Webseite.
+
+Ablauf je Job: hochladen + starten -> Druck (mit Abkühlen + Abschieben am Ende, siehe bambu/dauerdruck)
+-> Kamerabild gegen Referenz -> leer: Job nach erledigt/, nächster Job; belegt: einmal nachschieben,
+sonst anhalten, Push aufs Handy, warten auf „Bett ist frei“ auf der Seite.
+
+Läuft im Docker-Container auf dem VPS (siehe README.md). Daten in $DRUCKWART_DATEN (Standard /data):
+  config.json   ip, seriennummer, access_code, ntfy_url, ntfy_topic, (use_ams, kuehlen_puffer_min)
+  zustand.json  Phase, aktueller Job, Modus
+  referenz.jpg  Kamerabild vom leeren Bett (Knopf auf der Seite)
+  bilder/       jedes Prüfbild mit Ergebnis
+"""
+import datetime
+import importlib.util
+import json
+import os
+import queue as warteschlange
+import subprocess
+import sys
+import threading
+import time
+import traceback
+import urllib.parse
+import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+HIER = Path(__file__).resolve().parent
+REPO = HIER.parent
+DATEN = Path(os.environ.get('DRUCKWART_DATEN', '/data'))
+DATEN.mkdir(parents=True, exist_ok=True)
+
+sys.path.insert(0, str(REPO / 'bambu' / 'dauerdruck'))
+import dauerdruck as dd  # noqa: E402
+dd.HIER = str(DATEN)     # config.json, referenz.jpg, bilder/ liegen bei den Daten
+
+_spec = importlib.util.spec_from_file_location('dq', REPO / 'druckqueue' / 'queue.py')
+dq = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(dq)
+
+KUEHLEN_MIN = dd.STANDARD['kuehlen_min']
+VORLAUF_MIN = 6           # hochladen, Bett heizen, Leveln bis zur ersten Schicht (grob)
+NACHLAUF_MIN = KUEHLEN_MIN + 3   # Kühlen + Schieben + Prüfen
+
+sperre = threading.RLock()
+log_zeilen = []
+
+
+def log(text):
+    zeile = time.strftime('%d.%m. %H:%M:%S ') + text
+    print(zeile, flush=True)
+    with sperre:
+        log_zeilen.append(zeile)
+        del log_zeilen[:-200]
+
+
+def lade_cfg():
+    cfg = dict(dd.STANDARD)
+    cfg.update({'use_ams': False, 'ntfy_url': '', 'ntfy_topic': ''})
+    p = DATEN / 'config.json'
+    if p.exists():
+        cfg.update(json.loads(p.read_text()))
+    return cfg
+
+
+# ---------------------------------------------------------------- Zustand
+
+ZUSTAND_DATEI = DATEN / 'zustand.json'
+zustand = {
+    'modus': 'auto',              # auto | pause
+    'phase': 'warte_freigabe',    # bereit | druckt | pruefe | belegt | fehler | warte_freigabe
+    'job': None,                  # Stem der Job-Datei in druckt/
+    'hoehe': None,
+    'gestartet': None,
+    'lief': False,                # Drucker hat den Job angenommen (RUNNING gesehen)
+    'meldung': 'Neu gestartet: Bitte bestätigen, dass das Bett frei ist.',
+    'pruefung': None,             # letzter Anteil veränderter Pixel
+    'fertig_100': None,           # Zeitpunkt, an dem 100 % erreicht wurden (Kühlen läuft)
+}
+if ZUSTAND_DATEI.exists():
+    zustand.update(json.loads(ZUSTAND_DATEI.read_text()))
+
+
+def speichern():
+    with sperre:
+        ZUSTAND_DATEI.write_text(json.dumps(zustand, ensure_ascii=False, indent=1))
+
+
+def setze(**kw):
+    with sperre:
+        zustand.update(kw)
+    speichern()
+
+
+# ---------------------------------------------------------------- Push aufs Handy
+
+def push(titel, text, bild=None, prio='high'):
+    cfg = lade_cfg()
+    if not (cfg['ntfy_url'] and cfg['ntfy_topic']):
+        return
+    q = urllib.parse.urlencode({'title': titel, 'message': text, 'priority': prio, 'tags': 'printer'})
+    url = '%s/%s?%s' % (cfg['ntfy_url'].rstrip('/'), cfg['ntfy_topic'], q)
+    kopf = {'Filename': 'bett.jpg'} if bild else {}
+    try:
+        urllib.request.urlopen(urllib.request.Request(url, data=bild or b'', headers=kopf, method='PUT'), timeout=20)
+    except Exception as e:
+        log('Push fehlgeschlagen: %s' % e)
+
+
+# ---------------------------------------------------------------- Drucker
+
+class Drucker(threading.Thread):
+    """Hält die MQTT-Verbindung. Nur dieser Thread liest/schreibt den Socket; Befehle kommen über self.auftraege."""
+
+    def __init__(self):
+        super().__init__(daemon=True)
+        self.status = {}
+        self.verbunden = False
+        self.fehler = ''
+        self.seit = 0
+        self.auftraege = warteschlange.Queue()
+
+    def run(self):
+        while True:
+            cfg = lade_cfg()
+            if not all(cfg.get(k) for k in ('ip', 'seriennummer', 'access_code')):
+                self.fehler = 'config.json unvollständig (ip, seriennummer, access_code)'
+                time.sleep(10)
+                continue
+            try:
+                m = dd.Mqtt(cfg)
+                self.verbunden, self.fehler, self.seit = True, '', time.time()
+                log('Drucker verbunden')
+                while True:
+                    while not self.auftraege.empty():
+                        m.senden(self.auftraege.get())
+                    m.warten(1)
+                    with sperre:
+                        self.status = dict(m.status)
+            except BaseException as e:  # SystemExit aus dd.Mqtt eingeschlossen
+                if self.verbunden:
+                    log('Drucker getrennt: %s' % e)
+                self.verbunden, self.fehler = False, str(e) or e.__class__.__name__
+                time.sleep(15)
+
+    def zustand(self):
+        return self.status.get('gcode_state', '?') if self.verbunden else 'OFFLINE'
+
+    def material(self):
+        t = (self.status.get('vt_tray') or {}).get('tray_type') or ''
+        return t.upper()
+
+    def gcode(self, zeilen):
+        self.auftraege.put({'print': {'sequence_id': '0', 'command': 'gcode_line', 'param': zeilen.strip() + '\n'}})
+
+    def licht(self, an=True):
+        self.auftraege.put({'system': {'sequence_id': '0', 'command': 'ledctrl', 'led_node': 'chamber_light',
+                                       'led_mode': 'on' if an else 'off', 'led_on_time': 500, 'led_off_time': 500,
+                                       'loop_times': 0, 'interval_time': 0}})
+
+    def starten(self, name, use_ams):
+        self.auftraege.put({'print': {'sequence_id': '0', 'command': 'project_file', 'param': 'Metadata/plate_1.gcode',
+                                      'url': 'file:///sdcard/' + name, 'subtask_name': name.replace('.gcode.3mf', ''),
+                                      'bed_type': 'auto', 'timelapse': False, 'bed_leveling': True, 'flow_cali': False,
+                                      'vibration_cali': False, 'layer_inspect': False, 'use_ams': bool(use_ams),
+                                      'ams_mapping': '', 'profile_id': '0', 'project_id': '0', 'subtask_id': '0',
+                                      'task_id': '0'}})
+
+
+drucker = Drucker()
+
+_bild = {'zeit': 0, 'daten': None}
+_bild_sperre = threading.Lock()
+
+
+def kamerabild(max_alter=10):
+    with _bild_sperre:
+        if time.time() - _bild['zeit'] > max_alter or not _bild['daten']:
+            _bild['daten'] = dd.kamerabild(lade_cfg())
+            _bild['zeit'] = time.time()
+        return _bild['daten']
+
+
+# ---------------------------------------------------------------- Queue (git)
+
+def git(*args, check=True):
+    return subprocess.run(['git', '-C', str(REPO)] + list(args), capture_output=True, text=True, check=check)
+
+
+_letzter_pull = [0]
+
+
+def pull(erzwingen=False):
+    if not erzwingen and time.time() - _letzter_pull[0] < 60:
+        return
+    _letzter_pull[0] = time.time()
+    r = git('pull', '-q', '--rebase', '--autostash', check=False)
+    if r.returncode:
+        log('git pull: %s' % (r.stderr.strip()[-300:]))
+
+
+def commit(msg):
+    """queue.py-Änderungen committen und pushen; bei Konflikt einmal neu holen und wiederholen."""
+    git('add', '-A', '--', 'druckqueue', check=False)
+    if git('commit', '-q', '-m', 'Druckwart: ' + msg, '--', 'druckqueue', check=False).returncode:
+        return
+    for _ in range(3):
+        if git('push', '-q', check=False).returncode == 0:
+            return
+        git('pull', '-q', '--rebase', check=False)
+    log('git push fehlgeschlagen: ' + msg)
+
+
+def job_pfad(stem, statuses=dq.STATUS):
+    for s in statuses:
+        p = dq.Q / s / (stem + '.md')
+        if p.exists():
+            return s, p
+    return None, None
+
+
+def jobliste():
+    """Offene Jobs in Druckreihenfolge, mit Auto-Fähigkeit und Grund."""
+    mat = drucker.material()
+    aus = []
+    for p in dq.jobs('offen'):
+        meta, body = dq.parse(p)
+        auto = meta.get('auto', '')
+        grund = ''
+        if not auto:
+            grund = 'nicht vorbereitet (queue.py vorbereiten)'
+        elif auto.startswith('nein'):
+            grund = auto[4:].strip(' –-')
+        elif not (REPO / auto).exists():
+            grund = 'Druckdatei fehlt im Repo'
+        elif mat and meta.get('auto_material') and mat not in meta['auto_material'].upper().split(','):
+            grund = 'braucht %s, eingelegt ist %s' % (meta['auto_material'], mat)
+        try:
+            dauer = int(meta.get('auto_dauer_min') or 0)
+        except ValueError:
+            dauer = 0
+        aus.append({'job': p.stem, 'titel': meta.get('titel', p.stem), 'projekt': meta.get('projekt', ''),
+                    'prio': meta.get('prio', ''), 'dauer_min': dauer, 'gramm': meta.get('auto_gramm', ''),
+                    'material': meta.get('auto_material', '') or (meta.get('einstellungen') or {}).get('material', ''),
+                    'auto': not grund, 'grund': grund, 'notiz': body.splitlines()[0] if body else ''})
+    return aus
+
+
+def job_abschliessen(ergebnis, ziel='erledigt'):
+    stem = zustand.get('job')
+    if not stem:
+        return
+    pull(True)
+    s, p = job_pfad(stem, ['druckt', 'offen'])
+    if p:
+        if ziel == 'erledigt':
+            dq.set_field(p, 'gedruckt_am', datetime.date.today().isoformat())
+        dq.set_field(p, 'ergebnis', ergebnis)
+        dq.move(p, ziel)
+        commit('%s %s (%s)' % (ziel, stem, ergebnis))
+    setze(job=None, hoehe=None, gestartet=None, lief=False, fertig_100=None)
+
+
+# ---------------------------------------------------------------- Ablauf
+
+def bett_pruefen(art):
+    cfg = lade_cfg()
+    if not (DATEN / 'referenz.jpg').exists():
+        return None, None, 'Kein Referenzbild: Bett leer machen und „Referenzbild aufnehmen“ drücken.'
+    drucker.licht(True)
+    time.sleep(4)
+    jpeg = kamerabild(0)
+    anteil, diff = dd.vergleich(jpeg, cfg)
+    belegt = anteil > cfg['belegt_ab']
+    dd.protokoll(art, jpeg, anteil, belegt, diff, zustand.get('job') or '')
+    setze(pruefung=round(anteil * 100, 2))
+    return belegt, jpeg, ''
+
+
+def nachschieben(hoehe):
+    cfg = lade_cfg()
+    box = (cfg['x_min'], 0, cfg['x_max'], cfg['y_start_max'] - cfg['kopf_vorn'] - 5)
+    block = dd.schiebe_gcode(box, hoehe or 100, cfg, kuehlen=False)
+    drucker.gcode('G28 X ; XY neu referenzieren\n' + block.replace(dd.MARKE, ';'))
+    n = len(dd.spuren(box[0], box[2], cfg))
+    dauer = 30 + n * (2 * ((hoehe or 100) + 5) / 15 + 10)
+    log('Nachschieben: %d Spuren, warte %d s' % (n, dauer))
+    time.sleep(dauer)
+
+
+def naechsten_starten():
+    pull(True)
+    kandidaten = [j for j in jobliste() if j['auto']]
+    if not kandidaten:
+        return
+    j = kandidaten[0]
+    s, p = job_pfad(j['job'], ['offen'])
+    meta, _ = dq.parse(p)
+    datei = REPO / meta['auto']
+    cfg = lade_cfg()
+    name = ('dw-' + j['job'])[:60] + '.gcode.3mf'
+    log('Starte %s: hochladen' % j['job'])
+    import shutil
+    import tempfile
+    tmp = Path(tempfile.mkdtemp()) / name
+    shutil.copy(datei, tmp)
+    try:
+        dd.hochladen(str(tmp), cfg)
+    except Exception as e:
+        setze(phase='fehler', meldung='Hochladen fehlgeschlagen: %s' % e)
+        push('Druckwart: Hochladen fehlgeschlagen', str(e))
+        return
+    finally:
+        shutil.rmtree(tmp.parent, ignore_errors=True)
+    hoehe = None
+    try:
+        import zipfile
+        import re
+        g = zipfile.ZipFile(datei).read('Metadata/plate_1.gcode')[:4000].decode(errors='ignore')
+        hoehe = float(re.search(r'max_z_height: ([\d.]+)', g).group(1))
+    except Exception:
+        pass
+    drucker.starten(name, cfg['use_ams'])
+    dq.set_field(p, 'drucker', 'P1S (Druckwart)')
+    dq.move(p, 'druckt')
+    commit('start ' + j['job'])
+    setze(phase='druckt', job=j['job'], hoehe=hoehe, gestartet=time.time(), lief=False, fertig_100=None,
+          meldung='')
+    log('Gestartet: %s' % j['titel'])
+
+
+def schritt():
+    pull()
+    z = zustand['phase']
+    gs = drucker.zustand()
+    if gs == 'OFFLINE':
+        return
+    if z == 'bereit':
+        if zustand['modus'] == 'auto' and gs in ('IDLE', 'FINISH', 'FAILED'):
+            naechsten_starten()
+    elif z == 'druckt':
+        if gs in ('RUNNING', 'PREPARE', 'PAUSE'):
+            if not zustand['lief']:
+                setze(lief=True)
+            if (drucker.status.get('mc_percent') or 0) >= 100 and not zustand['fertig_100']:
+                setze(fertig_100=time.time())
+            if gs == 'PAUSE' and not zustand.get('pause_gemeldet'):
+                setze(pause_gemeldet=True)
+                push('Druckwart: Drucker pausiert', 'Fehler %s bei %s' % (drucker.status.get('print_error'),
+                                                                           zustand['job']))
+            elif gs != 'PAUSE' and zustand.get('pause_gemeldet'):
+                setze(pause_gemeldet=False)
+        elif zustand['lief'] and gs == 'FINISH':
+            setze(phase='pruefe')
+        elif zustand['lief'] and gs in ('FAILED', 'IDLE'):
+            setze(phase='fehler', meldung='Druck endete mit %s (Fehler %s). Bett prüfen.'
+                  % (gs, drucker.status.get('print_error')))
+            push('Druckwart: Druck fehlgeschlagen', '%s: %s' % (zustand['job'], gs))
+        elif not zustand['lief'] and time.time() - (zustand['gestartet'] or 0) > 600:
+            setze(phase='fehler', meldung='Drucker hat den Job nach 10 min nicht angenommen (Zustand %s). '
+                                          'SD-Karte drin? LAN-only + Entwicklermodus an?' % gs)
+            push('Druckwart: Start klappt nicht', zustand['meldung'])
+    elif z == 'pruefe':
+        belegt, jpeg, warum = bett_pruefen('nach_druck')
+        if belegt:
+            log('Bett belegt (%.2f %%), schiebe nach' % zustand['pruefung'])
+            nachschieben(zustand.get('hoehe'))
+            belegt, jpeg, warum = bett_pruefen('nach_nachschieben')
+        if belegt is False:
+            log('Bett leer (%.2f %%)' % zustand['pruefung'])
+            job_abschliessen('gedruckt %s, automatisch abgeschoben' % time.strftime('%d.%m. %H:%M'))
+            setze(phase='bereit', meldung='')
+        else:
+            text = warum or 'Nach dem Nachschieben liegt noch etwas auf dem Bett (%.1f %% verändert).' \
+                % zustand['pruefung']
+            setze(phase='belegt', meldung=text)
+            push('Druckwart: Bett belegt – bitte abräumen', text, jpeg)
+
+
+class Ablauf(threading.Thread):
+    def __init__(self):
+        super().__init__(daemon=True)
+
+    def run(self):
+        while True:
+            try:
+                schritt()
+            except Exception:
+                log('Fehler im Ablauf:\n' + traceback.format_exc()[-1500:])
+                time.sleep(30)
+            time.sleep(5)
+
+
+# ---------------------------------------------------------------- Aktionen von der Seite
+
+def aktion(a, job=None):
+    with sperre:
+        phase = zustand['phase']
+    if a == 'frei':                       # Bett ist frei, weiter
+        if phase == 'belegt':
+            job_abschliessen('gedruckt %s, von Hand abgeräumt' % time.strftime('%d.%m. %H:%M'))
+        elif phase == 'fehler' and zustand.get('job'):
+            job_abschliessen('Druck fehlgeschlagen %s, wieder eingereiht' % time.strftime('%d.%m.'), ziel='offen')
+        setze(phase='bereit', meldung='')
+    elif a == 'fehler_verwerfen':
+        job_abschliessen('verworfen: Druck fehlgeschlagen', ziel='verworfen')
+        setze(phase='bereit', meldung='')
+    elif a == 'fehler_erledigt':
+        job_abschliessen('gedruckt %s (trotz Meldung)' % time.strftime('%d.%m.'))
+        setze(phase='bereit', meldung='')
+    elif a in ('auto', 'pause'):
+        setze(modus=a)
+    elif a == 'dringend' and job:
+        pull(True)
+        s, p = job_pfad(job, ['offen'])
+        if p and not p.name.startswith('1-'):
+            ziel = p.with_name('1' + p.name[1:])
+            git('mv', str(p), str(ziel), check=False)
+            dq.set_field(ziel, 'prio', '1')
+            commit('dringend ' + job)
+    elif a == 'verwerfen' and job:
+        pull(True)
+        s, p = job_pfad(job, ['offen'])
+        if p:
+            dq.set_field(p, 'ergebnis', 'verworfen: auf der Druckwart-Seite')
+            dq.move(p, 'verworfen')
+            commit('verworfen ' + job)
+    elif a == 'referenz':
+        if drucker.zustand() in ('RUNNING', 'PREPARE', 'PAUSE'):
+            return 'Drucker druckt gerade'
+        cfg = lade_cfg()
+        drucker.gcode('G28\nG90\nG1 X%.1f Y%.1f F12000\nG1 Z%.1f F900\nM400'
+                      % (cfg['park_x'], cfg['park_y'], cfg['foto_z']))
+        log('Referenzfahrt, Bild in 90 s')
+
+        def spaeter():
+            time.sleep(90)
+            drucker.licht(True)
+            time.sleep(4)
+            jpeg = kamerabild(0)
+            (DATEN / 'referenz.jpg').write_bytes(jpeg)
+            dd.protokoll('referenz', jpeg, 0, False, None)
+            log('Referenzbild gespeichert')
+        threading.Thread(target=spaeter, daemon=True).start()
+    elif a == 'pruefen':
+        belegt, _, warum = bett_pruefen('von_hand')
+        return warum or ('BELEGT' if belegt else 'leer') + ' (%.2f %%)' % zustand['pruefung']
+    elif a == 'testpush':
+        push('Druckwart: Test', 'Push kommt an.', prio='default')
+    else:
+        return 'unbekannte Aktion'
+    return 'ok'
+
+
+# ---------------------------------------------------------------- Webseite
+
+def status_json():
+    s = drucker.status
+    jetzt = time.time()
+    with sperre:
+        zu = dict(zustand)
+    rest = s.get('mc_remaining_time') or 0
+    akt = None
+    ende = jetzt
+    if zu['job'] and zu['phase'] in ('druckt', 'pruefe'):
+        st, p = job_pfad(zu['job'], ['druckt'])
+        meta = dq.parse(p)[0] if p else {}
+        if zu['fertig_100']:
+            nach = max(0, NACHLAUF_MIN * 60 - (jetzt - zu['fertig_100']))
+        else:
+            nach = NACHLAUF_MIN * 60
+        ende = jetzt + rest * 60 + nach
+        akt = {'job': zu['job'], 'titel': meta.get('titel', zu['job']), 'projekt': meta.get('projekt', ''),
+               'prozent': s.get('mc_percent'), 'schicht': s.get('layer_num'), 'schichten': s.get('total_layer_num'),
+               'rest_min': rest, 'kuehlt': bool(zu['fertig_100']), 'ende': ende}
+    elif drucker.zustand() in ('RUNNING', 'PREPARE', 'PAUSE'):   # Fremddruck, z. B. aus Bambu Studio
+        ende = jetzt + rest * 60
+        akt = {'job': None, 'titel': s.get('subtask_name') or 'Druck von Hand', 'projekt': '',
+               'prozent': s.get('mc_percent'), 'schicht': s.get('layer_num'), 'schichten': s.get('total_layer_num'),
+               'rest_min': rest, 'kuehlt': False, 'ende': ende}
+    jobs = jobliste()
+    t = ende
+    for j in jobs:
+        if j['auto'] and j['dauer_min']:
+            j['start'] = t + VORLAUF_MIN * 60 * 0.5
+            t = j['start'] + (VORLAUF_MIN + j['dauer_min'] + NACHLAUF_MIN) * 60
+            j['ende'] = t
+    erledigt = []
+    for p in reversed(dq.jobs('erledigt')[-60:]):
+        meta, _ = dq.parse(p)
+        if meta.get('gedruckt_am', '') >= (datetime.date.today() - datetime.timedelta(days=2)).isoformat():
+            erledigt.append({'titel': meta.get('titel', p.stem), 'ergebnis': meta.get('ergebnis', ''),
+                             'am': meta.get('gedruckt_am', '')})
+    return {'jetzt': jetzt, 'zustand': zu, 'drucker': {
+        'verbunden': drucker.verbunden, 'fehler': drucker.fehler, 'gcode_state': drucker.zustand(),
+        'material': drucker.material(), 'bett': s.get('bed_temper'), 'duese': s.get('nozzle_temper'),
+        'fehlercode': s.get('print_error')},
+        'aktuell': akt, 'jobs': jobs, 'erledigt': erledigt[:12],
+        'referenz': (DATEN / 'referenz.jpg').exists(), 'log': log_zeilen[-15:]}
+
+
+class Web(BaseHTTPRequestHandler):
+    def _antwort(self, code, daten, typ='application/json; charset=utf-8'):
+        if isinstance(daten, str):
+            daten = daten.encode()
+        self.send_response(code)
+        self.send_header('Content-Type', typ)
+        self.send_header('Cache-Control', 'no-store')
+        self.send_header('Content-Length', str(len(daten)))
+        self.end_headers()
+        self.wfile.write(daten)
+
+    def do_GET(self):
+        pfad = self.path.split('?')[0]
+        try:
+            if pfad == '/':
+                self._antwort(200, (HIER / 'seite.html').read_bytes(), 'text/html; charset=utf-8')
+            elif pfad == '/api/status':
+                self._antwort(200, json.dumps(status_json(), ensure_ascii=False))
+            elif pfad == '/api/bild.jpg':
+                self._antwort(200, kamerabild(), 'image/jpeg')
+            elif pfad == '/api/referenz.jpg' and (DATEN / 'referenz.jpg').exists():
+                self._antwort(200, (DATEN / 'referenz.jpg').read_bytes(), 'image/jpeg')
+            else:
+                self._antwort(404, '{}')
+        except BaseException as e:
+            self._antwort(503, json.dumps({'fehler': str(e)}))
+
+    def do_POST(self):
+        if self.path != '/api/aktion':
+            return self._antwort(404, '{}')
+        n = int(self.headers.get('Content-Length') or 0)
+        try:
+            d = json.loads(self.rfile.read(n) or b'{}')
+            log('Aktion: %s %s' % (d.get('aktion'), d.get('job') or ''))
+            r = aktion(d.get('aktion'), d.get('job'))
+            self._antwort(200, json.dumps({'ergebnis': r}, ensure_ascii=False))
+        except BaseException as e:
+            log('Aktion fehlgeschlagen: %s' % e)
+            self._antwort(500, json.dumps({'ergebnis': 'Fehler: %s' % e}, ensure_ascii=False))
+
+    def log_message(self, *a):
+        pass
+
+
+def main():
+    drucker.start()
+    Ablauf().start()
+    port = int(os.environ.get('PORT', 8020))
+    log('Druckwart läuft auf Port %d' % port)
+    ThreadingHTTPServer(('0.0.0.0', port), Web).serve_forever()
+
+
+if __name__ == '__main__':
+    main()
