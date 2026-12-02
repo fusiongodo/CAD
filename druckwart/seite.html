@@ -474,6 +474,11 @@ function kompZeilen(pr, k) {
       nach[t.druckdatei].push(t);
     } else gruppen.push([t]);
   });
+  // Reihenfolge nach Dringlichkeit: offen zuerst, dann in Arbeit, unklar, gedruckt, eingebaut (Platte zählt mit ihrem dringendsten Teil)
+  const RANG = {'fehlt': 0, 'queue': 1, 'druckt': 2, '?': 3, 'gedruckt': 4, 'eingebaut': 5, 'entfällt': 6, 'kauf': 7};
+  const rang = g => Math.min(...g.map(t => RANG[t.status] ?? 3));
+  gruppen.forEach(g => g.sort((a, b) => (RANG[a.status] ?? 3) - (RANG[b.status] ?? 3)));
+  gruppen.sort((a, b) => rang(a) - rang(b));   // stabil: gleiche Stufe behält die Reihenfolge aus der Stückliste
   return gruppen.map(g => g[0].druckdatei && g[0].status !== 'kauf' ? plattenZeile(pr, g) : teilZeile(pr, g[0])).join('');
 }
 async function platteBambu(rel) {
