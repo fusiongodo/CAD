@@ -740,6 +740,7 @@ def job_abschliessen(ergebnis, ziel='erledigt'):
             setze(zuletzt=stem, zuletzt_titel=dq.parse(p)[0].get('titel', stem))
             if ziel == 'erledigt':
                 dq.set_field(p, 'gedruckt_am', datetime.date.today().isoformat())
+                dq.set_field(p, 'fertig_um', time.strftime('%H:%M'))
             dq.set_field(p, 'ergebnis', ergebnis)
             if zustand.get('kuehl_text'):
                 dq.set_field(p, 'kuehlen', zustand['kuehl_text'])
@@ -1466,13 +1467,19 @@ def status_json():
             j['ende'] = j['start'] + (VORLAUF_MIN + j['dauer_min'] + NACHLAUF_MIN) * 60
             frei[pid] = j['ende']
     erledigt = []
-    for pf in reversed(dq.jobs('erledigt')[-60:]):
+    grenze = (datetime.date.today() - datetime.timedelta(days=2)).isoformat()
+    for pf in dq.jobs('erledigt'):
         meta, _ = dq.parse(pf)
-        if meta.get('gedruckt_am', '') >= (datetime.date.today() - datetime.timedelta(days=2)).isoformat():
+        if meta.get('gedruckt_am', '') >= grenze:
+            # neueste zuerst: nach Fertig-Zeitpunkt, nicht nach Dateiname (der beginnt mit der Prio)
             erledigt.append({'job': pf.stem, 'titel': meta.get('titel', pf.stem), 'ergebnis': meta.get('ergebnis', ''),
                              'am': meta.get('gedruckt_am', ''), 'drucker': meta.get('drucker', ''),
-                             'beobachtung': meta.get('beobachtung', '')})
-    return {'jetzt': jetzt, 'plaetze': plaetze, 'jobs': jobs, 'erledigt': erledigt[:12], 'log': log_zeilen[-20:],
+                             'beobachtung': meta.get('beobachtung', ''),
+                             '_sort': (meta.get('gedruckt_am', ''), meta.get('fertig_um', ''), pf.stat().st_mtime)})
+    erledigt.sort(key=lambda e: e['_sort'], reverse=True)
+    for e in erledigt:
+        e.pop('_sort')
+    return {'jetzt': jetzt, 'plaetze': plaetze, 'jobs': jobs, 'erledigt': erledigt[:20], 'log': log_zeilen[-20:],
             'produkte': produkte}
 
 
