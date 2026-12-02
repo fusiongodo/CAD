@@ -1,0 +1,45 @@
+# Druckwart
+
+Arbeitet die Druckqueue (`../druckqueue`) auf dem P1S ab, ohne dass Alex Jobs startet. Eingreifen muss er nur, wenn nach
+dem Druck etwas auf dem Bett liegt oder ein Druck fehlschlägt: dann Push aufs Handy und roter Kasten auf der Seite.
+
+**Lesezeichen:** https://druck.studyme.org (Zugang in `zugang.txt`, nur lokal, nicht im Repo)
+
+## Ablauf
+
+1. Ein Chat reiht ein: `queue.py neu …` baut dabei den Abschiebeblock ein (`bambu/dauerdruck`) und schreibt
+   `auto: <datei.dauer.gcode.3mf>`, `auto_dauer_min`, `auto_material` ins Frontmatter. Geht das nicht (Teil zu weit
+   hinten, mehrere Platten, Slicer-Fehler), steht `auto: nein – <Grund>` drin; der Job bleibt für Handarbeit.
+2. Der Druckwart (VPS) holt die Queue alle 60 s per git. Ist das Bett frei und die Automatik an, lädt er den ersten
+   automatisch druckbaren Job hoch (FTPS) und startet ihn (MQTT). Job wandert nach `druckt/`.
+3. Am Druckende kühlt der Drucker 12 min und schiebt das Teil nach vorn auf den Boden (Tür offen!).
+4. Kamerabild gegen `referenz.jpg`: leer → Job nach `erledigt/`, nächster Job. Belegt → einmal nachschieben, wieder
+   prüfen, sonst anhalten + Push. Auf der Seite „Bett ist frei, weiter“.
+
+Jobs mit anderem Material als dem eingelegten (`vt_tray`) werden übersprungen und grau angezeigt.
+Ein von Hand gestarteter Druck (Bambu Studio) wird angezeigt; der Druckwart startet danach erst nach „Bett ist frei“.
+
+## Seite
+
+- Laufender Druck mit Fortschritt, Restzeit, „Bett frei ca.“ und Kamerabild.
+- Zeitleiste: laufender + wartende Jobs mit geschätzter Fertigzeit (Druckzeit + ~6 min Vorlauf + 15 min Kühlen/Schieben).
+- Warteschlange: ⬆ = dringend (Prio 1), ✕ = verwerfen. Gründe, warum ein Job nicht automatisch läuft.
+- Werkzeug: Referenzbild aufnehmen (Bett leer!), Bett prüfen, Test-Push.
+
+## Betrieb (VPS, `ssh vps`)
+
+```
+/root/druckwart/            Dockerfile, start.sh, compose.yml (Kopien aus diesem Ordner), .env (Passwort-Hash, Hosts)
+/root/druckwart/data/       config.json (Drucker-IP, Seriennummer, Access-Code, ntfy), zustand.json, referenz.jpg,
+                            bilder/ (jedes Prüfbild), ssh/ (Deploy-Key), CAD/ (sparse Klon: druckqueue, bambu/dauerdruck, druckwart)
+cd /root/druckwart && docker compose up -d --build      # starten / nach Dockerfile-Änderung
+docker compose restart druckwart                        # nach Code-Änderung (Code kommt per git pull beim Start)
+docker compose logs -f druckwart
+```
+
+- Der Drucker ist nur im Heimnetz erreichbar: WireGuard-Tunnel VPS → FritzBox (`/etc/wireguard/fritzbox.conf`,
+  `AllowedIPs` nur das Heimnetz, sonst kappt der Tunnel die Internetverbindung des VPS).
+- P1S: LAN-only + Entwicklermodus an (sonst keine Startbefehle per MQTT), microSD-Karte drin.
+- Push: ntfy-Server im selben Compose (`push.studyme.org`); auf dem Handy die ntfy-App, Server + Thema aus `zugang.txt`.
+- Schreibzugriff aufs CAD-Repo: Deploy-Key `data/ssh/id_ed25519` (in GitHub unter Settings → Deploy keys, mit Schreibrecht).
+  Ohne Key läuft alles, nur die Statuswechsel bleiben lokal auf dem VPS liegen.
