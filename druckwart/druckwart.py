@@ -263,8 +263,8 @@ def job_abschliessen(ergebnis, ziel='erledigt'):
             dq.set_field(p, 'kuehlen', zustand['kuehl_text'])
         dq.move(p, ziel)
         commit('%s %s (%s)' % (ziel, stem, ergebnis))
-    setze(job=None, hoehe=None, gestartet=None, lief=False, fertig_100=None, unter_100=False, kuehl=[],
-          kuehl_text='')
+    setze(job=None, hoehe=None, hoehe_rest=None, gestartet=None, lief=False, fertig_100=None, unter_100=False,
+          kuehl=[], kuehl_text='')
 
 
 _vorschau_cache = {}
@@ -412,6 +412,32 @@ def bahnen_json(stem):
 
 # ---------------------------------------------------------------- Ablauf
 
+def ereignis(art, bilder=None, daten=None):
+    """Alles, was zu einer Entscheidung führt, als Ordner ablegen (Trainingsdaten für eine spätere Erkennung):
+    data/ereignisse/<Tag>/<Uhrzeit>_<art>/ mit Bildern + meta.json (Druckerwerte, Zustand, Einstellungen)."""
+    try:
+        cfg = lade_cfg()
+        st = drucker.status
+        ordner = DATEN / 'ereignisse' / time.strftime('%Y-%m-%d') / (time.strftime('%H%M%S_') + art)
+        ordner.mkdir(parents=True, exist_ok=True)
+        for name, roh in (bilder or {}).items():
+            if roh:
+                (ordner / name).write_bytes(roh)
+        meta = {'zeit': time.strftime('%Y-%m-%d %H:%M:%S'), 'art': art, 'job': zustand.get('job'),
+                'phase': zustand.get('phase'), 'modus': zustand.get('modus'),
+                'drucker': {k: st.get(k) for k in ('gcode_state', 'mc_percent', 'layer_num', 'total_layer_num',
+                                                   'bed_temper', 'nozzle_temper', 'print_error', 'mc_print_stage')},
+                'zustand': {k: zustand.get(k) for k in ('hoehe', 'hoehe_rest', 'kuehl_text', 'raeumen_nach', 'pruefung')},
+                'einstellungen': {k: cfg.get(k) for k in ('schwelle', 'belegt_ab', 'bereich', 'schiebe_z', 'schiebe_f',
+                                                          'spur_abstand', 'kuehl_temp', 'kuehlen_min', 'foto_z')}}
+        meta.update(daten or {})
+        (ordner / 'meta.json').write_text(json.dumps(meta, ensure_ascii=False, indent=1))
+        setze(letztes_ereignis=str(ordner.relative_to(DATEN)))
+        return ordner
+    except Exception as e:
+        log('Ereignis %s nicht gespeichert: %s' % (art, e))
+
+
 def bett_pruefen(art):
     cfg = lade_cfg()
     if not (DATEN / 'referenz.jpg').exists():
@@ -423,18 +449,31 @@ def bett_pruefen(art):
     belegt = anteil > cfg['belegt_ab']
     dd.protokoll(art, jpeg, anteil, belegt, diff, zustand.get('job') or '')
     setze(pruefung=round(anteil * 100, 2))
+    ereignis('pruefung_' + art, {'bild.jpg': jpeg, 'diff.png': diff},
+             {'anteil': anteil, 'entscheidung': 'belegt' if belegt else 'leer'})
     return belegt, jpeg, ''
 
 
-def nachschieben(hoehe):
+def sicher_schieben(hoehe, art, spur_abstand=None):
+    """Abschieben außerhalb einer Druckdatei (nach FINISH, nach Abbruch). Immer erst ALLES referenzieren:
+    X/Y homen, dann Z hinten über der Stahlkante homen (Y 253, hinter jedem Teil; Bambus Standard-Homing in der
+    Bettmitte würde auf ein liegendes Teil fahren). Danach Spuren bei Z = schiebe_z über dem Bett."""
     cfg = lade_cfg()
+    if spur_abstand:
+        cfg['spur_abstand'] = spur_abstand
     box = (cfg['x_min'], 0, cfg['x_max'], cfg['y_start_max'] - cfg['kopf_vorn'] - 5)
-    block = dd.schiebe_gcode(box, hoehe or 100, cfg, kuehlen=False)
-    drucker.gcode('G28 X ; XY neu referenzieren\n' + block.replace(dd.MARKE, ';'))
+    hoehe = max(hoehe or 100, 5)
+    gcode = ('M106 P1 S0\nM106 P2 S0\nM106 P3 S0\nM17 X1.2 Y1.2 Z0.75\nM104 S0\nM140 S0\nG90\n'
+             'G28 X ; X und Y referenzieren\n'
+             'G1 X135 Y253 F12000 ; hinten über die Stahlkante, weg von allen Teilen\n'
+             'G28 Z P0 T300 ; Z referenzieren wie im Startskript\n'
+             + dd.schiebe_gcode(box, hoehe, cfg, kuehlen=False).replace(dd.MARKE, ';'))
     n = len(dd.spuren(box[0], box[2], cfg))
-    dauer = 30 + n * (2 * ((hoehe or 100) + 5) / 15 + 10)
-    log('Nachschieben: %d Spuren, warte %d s' % (n, dauer))
-    time.sleep(dauer)
+    dauer = 90 + n * (2 * (hoehe + 5) / 15 + 10)
+    drucker.gcode(gcode)
+    log('%s: Z neu gehomt, %d Spuren bei Z %.1f, Kopf frei bei Z %.1f, warte %d s'
+        % (art, n, cfg['schiebe_z'], hoehe + 5, dauer))
+    return gcode, n, dauer
 
 
 def abraeumen_starten(nach, grund):
@@ -444,21 +483,6 @@ def abraeumen_starten(nach, grund):
           meldung='Abräumen: Lüfter laufen, warte auf kaltes Bett …')
     log('Abräumen gestartet (%s)' % grund)
 
-
-def abraeumen_fahren(hoehe):
-    """Fremdes/gescheitertes Teil abschieben, ohne Z in der Bettmitte zu messen (dort liegt das Teil):
-    X/Y referenzieren, Z hinten an der Stahlkante referenzieren (wie im ersten Test), dann Spuren über das ganze Bett."""
-    cfg = lade_cfg()
-    box = (cfg['x_min'], 0, cfg['x_max'], cfg['y_start_max'] - cfg['kopf_vorn'] - 5)
-    block = dd.schiebe_gcode(box, hoehe or 100, cfg, kuehlen=False)
-    drucker.gcode('M106 P1 S0\nM106 P2 S0\nM106 P3 S0\nM17 X1.2 Y1.2 Z0.75\nM104 S0\nM140 S0\nG90\n'
-                  'G28 X ; X und Y referenzieren\n'
-                  'G1 X135 Y253 F12000 ; hinten über die Stahlkante, weg vom Teil\n'
-                  'G28 Z P0 T300 ; Z referenzieren wie im Startskript\n' + block.replace(dd.MARKE, ';'))
-    n = len(dd.spuren(box[0], box[2], cfg))
-    dauer = 90 + n * (2 * ((hoehe or 100) + 5) / 15 + 10)
-    log('Abräumen: %d Spuren, warte %d s' % (n, dauer))
-    time.sleep(dauer)
 
 
 def naechsten_starten():
@@ -578,9 +602,16 @@ def schritt():
                 setze(pause_gemeldet=False)
         elif zustand['lief'] and gs == 'FINISH':
             kuehl_auswerten()
+            ereignis('druckende', None, {'kuehlverlauf_s_C': zustand.get('kuehl'), 'kuehl_text': zustand.get('kuehl_text')})
             setze(phase='pruefe')
         elif zustand['lief'] and gs in ('FAILED', 'IDLE'):
             fehler = drucker.status.get('print_error')
+            st = drucker.status
+            if zustand.get('hoehe') and st.get('total_layer_num') and st.get('layer_num') is not None:
+                # gedruckte Höhe aus der Schicht (+2 mm Reserve, Schichten sind nicht ganz gleich hoch)
+                setze(hoehe_rest=round(min(zustand['hoehe'], zustand['hoehe'] * st['layer_num'] / st['total_layer_num'] + 2), 1))
+            ereignis('fehlschlag', {'jetzt.jpg': kamerabild(0)}, {'zustand_drucker': gs, 'fehler': fehler,
+                                                                 'hoehe_rest': zustand.get('hoehe_rest')})
             if zustand['modus'] == 'auto':
                 abraeumen_starten('verworfen', 'Druck endete mit %s, Fehler %s' % (gs, fehler))
                 push('Druckwart: Druck fehlgeschlagen, räume ab',
@@ -603,7 +634,12 @@ def schritt():
                       % (ziel, bett))
             return
         log('Abräumen startet bei Bett %.1f °C' % bett)
-        abraeumen_fahren(zustand.get('hoehe'))
+        hoehe = zustand.get('hoehe_rest') or zustand.get('hoehe')
+        vor = kamerabild(0)
+        gcode, n, dauer = sicher_schieben(hoehe, 'Abräumen', spur_abstand=10)
+        ereignis('abraeumen', {'vorher.jpg': vor}, {'gcode': gcode, 'spuren': n, 'hoehe': hoehe,
+                                                   'kuehlverlauf': zustand.get('kuehl')})
+        time.sleep(dauer)
         belegt, jpeg, warum = bett_pruefen('abraeumen')
         if belegt is False:
             log('Abgeräumt, Bett leer (%.2f %%)' % zustand['pruefung'])
@@ -622,7 +658,10 @@ def schritt():
         belegt, jpeg, warum = bett_pruefen('nach_druck')
         if belegt:
             log('Bett belegt (%.2f %%), schiebe nach' % zustand['pruefung'])
-            nachschieben(zustand.get('hoehe'))
+            vor = kamerabild(0)
+            gcode, n, dauer = sicher_schieben(zustand.get('hoehe'), 'Nachschieben')
+            ereignis('nachschieben', {'vorher.jpg': vor}, {'gcode': gcode, 'spuren': n, 'hoehe': zustand.get('hoehe')})
+            time.sleep(dauer)
             belegt, jpeg, warum = bett_pruefen('nach_nachschieben')
         if belegt is False:
             log('Bett leer (%.2f %%)' % zustand['pruefung'])
@@ -656,6 +695,17 @@ class Ablauf(threading.Thread):
 def aktion(a, job=None):
     with sperre:
         phase = zustand['phase']
+    if a in ('frei', 'fehler_verwerfen', 'fehler_erledigt', 'abraeumen', 'verwerfen', 'dringend'):
+        try:
+            jetzt = kamerabild(0) if a in ('frei', 'fehler_erledigt', 'abraeumen') else None
+        except Exception:
+            jetzt = None
+        ereignis('alex_' + a, {'jetzt.jpg': jetzt}, {'phase_vorher': phase, 'bezug': zustand.get('letztes_ereignis'),
+                                                    'job_aktion': job,
+                                                    'bedeutung': {'frei': 'Alex: Bett ist frei',
+                                                                  'fehler_erledigt': 'Alex: Teil trotz Fehler ok',
+                                                                  'fehler_verwerfen': 'Alex: Job verwerfen',
+                                                                  'abraeumen': 'Alex: abräumen lassen'}.get(a, a)})
     if a == 'frei':                       # Bett ist frei, weiter
         if phase == 'belegt':
             job_abschliessen('gedruckt %s, von Hand abgeräumt' % time.strftime('%d.%m. %H:%M'))

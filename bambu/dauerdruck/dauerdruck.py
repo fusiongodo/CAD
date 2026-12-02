@@ -89,6 +89,8 @@ def schiebe_gcode(box, hoehe, cfg, kuehlen=True):
                          'In Bambu Studio nach vorn schieben (Y-Ende höchstens %.0f).'
                          % (ymax, cfg['y_start_max'] - cfg['kopf_vorn'] - 5))
     z, f = cfg['schiebe_z'], cfg['schiebe_f']
+    if not 1.0 <= z <= 5.0:   # Sicherung: Düse nie näher als 1 mm ans Bett (Z ist vorher immer referenziert)
+        raise SystemExit('schiebe_z %.2f außerhalb 1–5 mm' % z)
     g = [MARKE + ': abkühlen + abschieben (CAD/bambu/dauerdruck) =====',
          'M400',
          'M17 X1.2 Y1.2 Z0.75 ; Motorstrom wieder auf Standard (Endskript hat ihn gesenkt)',

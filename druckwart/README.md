@@ -55,3 +55,25 @@ docker compose logs -f druckwart
 - Push: ntfy-Server im selben Compose (`push.studyme.org`); auf dem Handy die ntfy-App, Server + Thema aus `zugang.txt`.
 - Schreibzugriff aufs CAD-Repo: Deploy-Key `data/ssh/id_ed25519` (in GitHub unter Settings → Deploy keys, mit Schreibrecht).
   Ohne Key läuft alles, nur die Statuswechsel bleiben lokal auf dem VPS liegen.
+
+## Sicherheit beim Schieben (Kopf nie ins Bett)
+
+- **Abschieben in der Druckdatei** (Normalfall): Z ist seit dem Start des Drucks referenziert, die Motoren bleiben bis
+  zum Ende bestromt. Schiebehöhe `schiebe_z` 1,5 mm über dem Bett, also am Fuß des Teils (kleinster Hebel).
+- **Abschieben aus dem Druckwart** (Nachschieben nach FINISH, Abräumen nach Abbruch): immer erst X/Y homen, dann Z
+  hinten über der Stahlkante homen (X 135, Y 253, hinter jedem Teil); Bambus normales Z-Homing in der Bettmitte würde
+  auf ein liegendes Teil fahren. Erst danach runter auf `schiebe_z`.
+- Freifahrhöhe zwischen den Spuren: Teilhöhe + 5 mm. Bei Abbruch: Höhe aus der Schicht beim Abbruch
+  (`layer_num / total_layer_num × Teilhöhe + 2 mm`).
+- Spuren: in der Druckdatei alle 20 mm über Teil ± 25 mm; beim Abräumen alle 10 mm über das ganze Bett (dünne Reste,
+  Baum-Support-Äste).
+- `dauerdruck.schiebe_gcode` bricht ab, wenn `schiebe_z` außerhalb 1–5 mm liegt.
+
+## Ereignis-Log (Trainingsdaten)
+
+Jeder Schritt, der zu einer Entscheidung führt, landet als Ordner in `data/ereignisse/<Tag>/<Uhrzeit>_<art>/`:
+Bilder (`bild.jpg` + `diff.png` bei Prüfungen, `vorher.jpg` vor jedem Schieben, `jetzt.jpg` bei Fehlschlag und bei
+Alex' Knöpfen) und `meta.json` (Druckerwerte, Zustand, Schwellen, gesendeter G-Code, Kühlverlauf).
+Arten: `druckende`, `pruefung_*` (Entscheidung leer/belegt + Anteil), `nachschieben`, `fehlschlag`, `abraeumen`,
+`alex_*` (Alex' Knopf = Beschriftung; `bezug` zeigt auf die Prüfung davor, z. B. „belegt“ gemeldet, Alex: „frei“).
+
