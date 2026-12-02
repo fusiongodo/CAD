@@ -113,6 +113,23 @@ def auto_vorbereiten(p):
         set_field(p, "auto", "nein – keine 3MF im Repo")
         return False
     ziel = src.parent / (re.sub(r"(\.gcode)?\.3mf$", "", src.name) + ".dauer.gcode.3mf")
+    if src.name.endswith(".gcode.3mf"):  # schon mit dauerdruck vorbereitet? dann direkt nehmen
+        import zipfile
+        try:
+            z = zipfile.ZipFile(src)
+            platten = [n for n in z.namelist() if re.fullmatch(r"Metadata/plate_\d+\.gcode", n)]
+            if len(platten) == 1 and dauerdruck.MARKE.encode() in z.read(platten[0]):
+                ziel = src
+        except zipfile.BadZipFile:
+            pass
+    if ziel == src:
+        info = dauerdruck.druckinfo(str(src))
+        set_field(p, "auto", datei)
+        set_field(p, "auto_dauer_min", round(info["sekunden"] / 60))
+        set_field(p, "auto_gramm", round(info["gramm"]))
+        set_field(p, "auto_material", info["material"])
+        print("  schon vorbereitet, übernommen")
+        return True
     try:
         ziel, _, _, meld = dauerdruck.vorbereiten(str(src), str(ziel), dauerdruck.lade_config(False))
     except SystemExit as e:
