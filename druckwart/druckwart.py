@@ -437,13 +437,22 @@ def nachschieben(hoehe):
     time.sleep(dauer)
 
 
+def abraeumen_starten(nach, grund):
+    """Phase raeumt: Lüfter voll, warten bis Bett kalt, dann abschieben (siehe schritt)."""
+    drucker.gcode('M104 S0\nM140 S0\nM106 P1 S255\nM106 P2 S255\nM106 P3 S255 ; alle Lüfter: Bett schneller kalt')
+    setze(phase='raeumt', raeumen_nach=nach, raeumen_seit=time.time(),
+          meldung='Abräumen: Lüfter laufen, warte auf kaltes Bett …')
+    log('Abräumen gestartet (%s)' % grund)
+
+
 def abraeumen_fahren(hoehe):
     """Fremdes/gescheitertes Teil abschieben, ohne Z in der Bettmitte zu messen (dort liegt das Teil):
     X/Y referenzieren, Z hinten an der Stahlkante referenzieren (wie im ersten Test), dann Spuren über das ganze Bett."""
     cfg = lade_cfg()
     box = (cfg['x_min'], 0, cfg['x_max'], cfg['y_start_max'] - cfg['kopf_vorn'] - 5)
     block = dd.schiebe_gcode(box, hoehe or 100, cfg, kuehlen=False)
-    drucker.gcode('M17 X1.2 Y1.2 Z0.75\nM104 S0\nM140 S0\nG90\nG28 X ; X und Y referenzieren\n'
+    drucker.gcode('M106 P1 S0\nM106 P2 S0\nM106 P3 S0\nM17 X1.2 Y1.2 Z0.75\nM104 S0\nM140 S0\nG90\n'
+                  'G28 X ; X und Y referenzieren\n'
                   'G1 X135 Y253 F12000 ; hinten über die Stahlkante, weg vom Teil\n'
                   'G28 Z P0 T300 ; Z referenzieren wie im Startskript\n' + block.replace(dd.MARKE, ';'))
     n = len(dd.spuren(box[0], box[2], cfg))
@@ -571,9 +580,15 @@ def schritt():
             kuehl_auswerten()
             setze(phase='pruefe')
         elif zustand['lief'] and gs in ('FAILED', 'IDLE'):
-            setze(phase='fehler', meldung='Druck endete mit %s (Fehler %s). Bett prüfen.'
-                  % (gs, drucker.status.get('print_error')))
-            push('Druckwart: Druck fehlgeschlagen', '%s: %s' % (zustand['job'], gs))
+            fehler = drucker.status.get('print_error')
+            if zustand['modus'] == 'auto':
+                abraeumen_starten('verworfen', 'Druck endete mit %s, Fehler %s' % (gs, fehler))
+                push('Druckwart: Druck fehlgeschlagen, räume ab',
+                     '%s: %s (Fehler %s). Bett kühlt, dann schiebe ich die Reste ab; der Job wird verworfen.'
+                     % (zustand['job'], gs, fehler), prio='default')
+            else:
+                setze(phase='fehler', meldung='Druck endete mit %s (Fehler %s). Bett prüfen.' % (gs, fehler))
+                push('Druckwart: Druck fehlgeschlagen', '%s: %s' % (zustand['job'], gs))
         elif not zustand['lief'] and time.time() - (zustand['gestartet'] or 0) > 600:
             setze(phase='fehler', meldung='Drucker hat den Job nach 10 min nicht angenommen (Zustand %s). '
                                           'SD-Karte drin? LAN-only + Entwicklermodus an?' % gs)
@@ -584,7 +599,8 @@ def schritt():
         bett = drucker.status.get('bed_temper')
         if bett is None or (bett > ziel + 0.5 and time.time() - (zustand.get('raeumen_seit') or 0) < 3600):
             if bett is not None:
-                setze(meldung='Abräumen: warte, bis das Bett %d °C hat (jetzt %.1f °C), dann schiebe ich ab.' % (ziel, bett))
+                setze(meldung='Abräumen: Lüfter laufen, warte bis das Bett %d °C hat (jetzt %.1f °C), dann schiebe ich ab.'
+                      % (ziel, bett))
             return
         log('Abräumen startet bei Bett %.1f °C' % bett)
         abraeumen_fahren(zustand.get('hoehe'))
@@ -612,6 +628,8 @@ def schritt():
             log('Bett leer (%.2f %%)' % zustand['pruefung'])
             job_abschliessen('gedruckt %s, automatisch abgeschoben' % time.strftime('%d.%m. %H:%M'))
             setze(phase='bereit', meldung='')
+        elif belegt and zustand['modus'] == 'auto':
+            abraeumen_starten('erledigt', 'nach dem Nachschieben noch belegt (%.1f %%)' % zustand['pruefung'])
         else:
             text = warum or 'Nach dem Nachschieben liegt noch etwas auf dem Bett (%.1f %% verändert).' \
                 % zustand['pruefung']
@@ -649,9 +667,7 @@ def aktion(a, job=None):
             return 'Nur bei Fehler oder belegtem Bett'
         if drucker.zustand() in ('RUNNING', 'PREPARE', 'PAUSE'):
             return 'Drucker druckt gerade'
-        setze(phase='raeumt', raeumen_nach='verworfen' if phase == 'fehler' else 'erledigt',
-              raeumen_seit=time.time(), meldung='Abräumen: warte auf kaltes Bett …')
-        log('Abräumen angefordert (%s)' % phase)
+        abraeumen_starten('verworfen' if phase == 'fehler' else 'erledigt', 'Knopf auf der Seite, Phase %s' % phase)
     elif a == 'fehler_verwerfen':
         job_abschliessen('verworfen: Druck fehlgeschlagen', ziel='verworfen')
         setze(phase='bereit', meldung='')
