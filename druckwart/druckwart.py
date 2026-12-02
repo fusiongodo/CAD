@@ -280,11 +280,11 @@ def pull(erzwingen=False):
             log('git pull: %s' % (r.stderr.strip()[-300:]))
 
 
-def commit(msg):
-    """queue.py-Änderungen committen und pushen; bei Konflikt einmal neu holen und wiederholen."""
+def commit(msg, pfad='druckqueue'):
+    """Änderungen (Queue bzw. Stücklisten) committen und pushen; bei Konflikt einmal neu holen und wiederholen."""
     with git_sperre:
-        git('add', '-A', '--', 'druckqueue', check=False)
-        if git('commit', '-q', '-m', 'Druckwart: ' + msg, '--', 'druckqueue', check=False).returncode:
+        git('add', '-A', '--', pfad, check=False)
+        if git('commit', '-q', '-m', 'Druckwart: ' + msg, '--', pfad, check=False).returncode:
             return
         for _ in range(3):
             if git('push', '-q', check=False).returncode == 0:
@@ -299,6 +299,95 @@ def job_pfad(stem, statuses=dq.STATUS):
         if p.exists():
             return s, p
     return None, None
+
+
+# ---------------------------------------------------------------- Produkte (Stücklisten, CAD/produkte/*.json)
+
+PRODUKTE = REPO / 'produkte'
+STUFEN = ['fehlt', 'queue', 'druckt', 'gedruckt', 'eingebaut']           # angezeigter Status, aufsteigend
+JOB_STUFE = {'offen': 'queue', 'druckt': 'druckt', 'erledigt': 'gedruckt'}
+
+
+def job_schluessel(stem):
+    """Job ohne Prio-Ziffer: 2-2026-11-30-x -> 2026-11-30-x (Prio-Änderung benennt die Datei um)."""
+    return stem[2:] if len(stem) > 2 and stem[1] == '-' and stem[0].isdigit() else stem
+
+
+def produkte_laden():
+    aus = []
+    for f in sorted(PRODUKTE.glob('*.json')):
+        try:
+            d = json.loads(f.read_text())
+            d['_datei'] = f.name
+            aus.append(d)
+        except Exception as e:
+            log('Stückliste %s unlesbar: %s' % (f.name, e))
+    return aus
+
+
+def produkte_status():
+    """Stücklisten mit angezeigtem Status je Teil (höherer aus Hand-Status und Queue-Jobs) und Fortschritt je Komponente.
+    Dazu: Job-Schlüssel -> [„Produkt › Komponente › Teil“] für die Warteschlange."""
+    jobs = {}                                   # Schlüssel -> (Ordner, Stem)
+    for st in dq.STATUS:
+        for pf in dq.jobs(st):
+            jobs.setdefault(job_schluessel(pf.stem), (st, pf.stem))
+    zugehoerig = {}
+    produkte = []
+    for pr in produkte_laden():
+        p_aus = {'id': pr.get('id'), 'name': pr.get('name'), 'notiz': pr.get('notiz', ''), 'komponenten': []}
+        for ko in pr.get('komponenten', []):
+            k_aus = {'id': ko.get('id'), 'name': ko.get('name'), 'notiz': ko.get('notiz', ''), 'teile': []}
+            for t in ko.get('teile', []):
+                hand = t.get('status') or '?'
+                stufe = STUFEN.index(hand) if hand in STUFEN else -1
+                bild, jliste = None, []
+                for key in t.get('jobs', []):
+                    st, stem = jobs.get(key, (None, None))
+                    if not stem:
+                        jliste.append({'job': key, 'ordner': 'fehlt'})
+                        continue
+                    jliste.append({'job': stem, 'ordner': st})
+                    zugehoerig.setdefault(key, []).append('%s › %s › %s' % (pr.get('name'), ko.get('name'), t.get('name')))
+                    if st in JOB_STUFE:
+                        stufe = max(stufe, STUFEN.index(JOB_STUFE[st]))
+                        bild = stem if (bild is None or st != 'offen') else bild
+                    elif bild is None:
+                        bild = stem             # verworfener Job: wenigstens das Bild
+                status = 'entfällt' if hand == 'entfällt' else ('kauf' if t.get('kauf') else
+                                                               (STUFEN[stufe] if stufe >= 0 else '?'))
+                k_aus['teile'].append({'id': t.get('id'), 'name': t.get('name'), 'anzahl': t.get('anzahl'),
+                                       'version': t.get('version', ''), 'notiz': t.get('notiz', ''), 'hand': hand,
+                                       'status': status, 'jobs': jliste, 'bild': bild})
+            zaehl = [t for t in k_aus['teile'] if t['status'] not in ('entfällt', 'kauf')]
+            k_aus['n'] = len(zaehl)
+            k_aus['gedruckt'] = sum(t['status'] in ('gedruckt', 'eingebaut') for t in zaehl)
+            k_aus['eingebaut'] = sum(t['status'] == 'eingebaut' for t in zaehl)
+            k_aus['offen'] = sum(t['status'] in ('fehlt', '?') for t in zaehl)
+            p_aus['komponenten'].append(k_aus)
+        for k in ('n', 'gedruckt', 'eingebaut', 'offen'):
+            p_aus[k] = sum(ko[k] for ko in p_aus['komponenten'])
+        produkte.append(p_aus)
+    return produkte, zugehoerig
+
+
+def teil_status_setzen(produkt, teil, status):
+    if status not in ('fehlt', 'gedruckt', 'eingebaut', '?', 'entfällt'):
+        return 'unbekannter Status'
+    pull(True)
+    with git_sperre:
+        for f in PRODUKTE.glob('*.json'):
+            d = json.loads(f.read_text())
+            if d.get('id') != produkt:
+                continue
+            for ko in d.get('komponenten', []):
+                for t in ko.get('teile', []):
+                    if t.get('id') == teil:
+                        t['status'] = status
+                        f.write_text(json.dumps(d, ensure_ascii=False, indent=2) + '\n')
+                        commit('%s/%s: %s' % (produkt, teil, status), 'produkte')
+                        return 'ok'
+    return 'Teil nicht gefunden'
 
 
 def jobliste(mat=None):
@@ -824,7 +913,8 @@ class Ablauf(threading.Thread):
 
 # ---------------------------------------------------------------- Aktionen von der Seite
 
-def aktion(a, job=None):
+def aktion(a, job=None, d=None):
+    d = d or {}
     phase = zustand['phase']
     if a in ('frei', 'fehler_verwerfen', 'fehler_erledigt', 'abraeumen', 'verwerfen', 'dringend'):
         try:
@@ -900,6 +990,8 @@ def aktion(a, job=None):
     elif a == 'pruefen':
         belegt, _, warum = bett_pruefen('von_hand')
         return warum or ('BELEGT' if belegt else 'leer') + ' (%.2f %%)' % zustand['pruefung']
+    elif a == 'teil_status':
+        return teil_status_setzen(d.get('produkt'), d.get('teil'), d.get('status'))
     elif a == 'testpush':
         push('Druckwart: Test', 'Push kommt an.', prio='default')
     else:
@@ -943,6 +1035,13 @@ def status_json():
     jetzt = time.time()
     plaetze = [platz_status(p, jetzt) for p in PLAETZE]
     jobs = jobliste()
+    try:
+        produkte, zugehoerig = produkte_status()
+    except Exception as e:
+        log('Produkte: %s' % e)
+        produkte, zugehoerig = [], {}
+    for j in jobs:
+        j['gehoert'] = zugehoerig.get(job_schluessel(j['job']), [])
     # Zeitleiste: jeder automatisch druckbare Job geht an den Drucker, der zuerst frei ist
     frei = {pl['id']: pl['frei_ab'] for pl in plaetze if pl['frei_ab'] is not None}
     for j in jobs:
@@ -958,7 +1057,8 @@ def status_json():
         if meta.get('gedruckt_am', '') >= (datetime.date.today() - datetime.timedelta(days=2)).isoformat():
             erledigt.append({'job': pf.stem, 'titel': meta.get('titel', pf.stem), 'ergebnis': meta.get('ergebnis', ''),
                              'am': meta.get('gedruckt_am', ''), 'drucker': meta.get('drucker', '')})
-    return {'jetzt': jetzt, 'plaetze': plaetze, 'jobs': jobs, 'erledigt': erledigt[:12], 'log': log_zeilen[-20:]}
+    return {'jetzt': jetzt, 'plaetze': plaetze, 'jobs': jobs, 'erledigt': erledigt[:12], 'log': log_zeilen[-20:],
+            'produkte': produkte}
 
 
 def platz_von(kennung):
@@ -1021,7 +1121,7 @@ class Web(BaseHTTPRequestHandler):
             d = json.loads(self.rfile.read(n) or b'{}')
             _ort.p = platz_von(d.get('platz') or '')
             log('Aktion: %s %s' % (d.get('aktion'), d.get('job') or ''))
-            r = aktion(d.get('aktion'), d.get('job'))
+            r = aktion(d.get('aktion'), d.get('job'), d)
             self._antwort(200, json.dumps({'ergebnis': r}, ensure_ascii=False))
         except BaseException as e:
             log('Aktion fehlgeschlagen: %s' % e)

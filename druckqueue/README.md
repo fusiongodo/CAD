@@ -50,7 +50,8 @@ Wofür das Teil ist, in 1–3 Sätzen.
 
 ## Abläufe
 
-- **Neuer Druck:** Datei nach `dateien/<job>/` kopieren, `offen/<job>.md` anlegen.
+- **Neuer Druck:** Datei nach `dateien/<job>/` kopieren, `offen/<job>.md` anlegen. Gehört der Druck zu einem Produkt, mit
+  `queue.py neu … --teil <produkt>/<teil-id>` (mehrfach möglich) beim Teil eintragen: Stücklisten in `../produkte/` (README dort).
 - **„Was drucke ich als Nächstes?“:** oberste Datei in `druckt/` (falls dort etwas liegt, das zuerst nennen), sonst erste in `offen/`. Titel, Einstellungen und Datei-Link nennen. Raw-Link: `https://raw.githubusercontent.com/fusiongodo/CAD/main/<datei>`.
 - **Druck gestartet:** `offen/<job>.md` → `druckt/<job>.md`.
 - **„Gedruckt“:** → `erledigt/<job>.md`, `gedruckt_am` und `ergebnis` setzen. Das Drucklog des Projekts (z. B. `ihht-gasmischer/drucklog.md`) zusätzlich nachführen.

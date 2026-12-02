@@ -62,9 +62,10 @@ def find(name, statuses=STATUS):
     return hits[0]
 
 
-def git(msg, push):
-    subprocess.run(["git", "-C", str(REPO), "add", "-A", "--", str(Q)], check=True)
-    r = subprocess.run(["git", "-C", str(REPO), "commit", "-q", "-m", msg, "--", str(Q)])
+def git(msg, push, extra=()):
+    pfade = [str(Q)] + [str(x) for x in extra]
+    subprocess.run(["git", "-C", str(REPO), "add", "-A", "--"] + pfade, check=True)
+    r = subprocess.run(["git", "-C", str(REPO), "commit", "-q", "-m", msg, "--"] + pfade)
     if r.returncode == 0 and push:
         subprocess.run(["git", "-C", str(REPO), "push", "-q"], check=True)
 
@@ -182,6 +183,7 @@ def cmd_neu(a):
         sys.exit(f"Datei fehlt: {src}")
     heute = a.datum or datetime.date.today().isoformat()
     name = f"{a.prio}-{heute}-{slug(a.kurzname or a.titel)}"
+    teil_verknuepfen(name, a.teil or [], nur_pruefen=True)   # falsche Teil-Angabe vor dem Anlegen abfangen
     if any((Q / s / f"{name}.md").exists() for s in STATUS):
         sys.exit(f"Job existiert schon: {name}")
     ziel = Q / "dateien" / name
@@ -210,8 +212,34 @@ def cmd_neu(a):
     p.write_text(text, encoding="utf-8")
     if a.abschieben:
         auto_vorbereiten(p)
-    git(f"Druckqueue: neu {name}", a.push)
+    extra = teil_verknuepfen(name, a.teil or [])
+    git(f"Druckqueue: neu {name}", a.push, extra)
     zeige("offen", p)
+
+
+def teil_verknuepfen(name, teile, nur_pruefen=False):
+    """Job bei Teilen der Stückliste eintragen (produkte/<produkt>.json, siehe produkte/README.md). teile: ['produkt/teil']."""
+    import json
+    key = name.split("-", 1)[1]           # ohne Prio-Ziffer
+    geaendert = []
+    for t in teile:
+        produkt, _, teil = t.partition("/")
+        f = REPO / "produkte" / f"{produkt}.json"
+        if not f.exists():
+            sys.exit(f"Stückliste fehlt: {f}")
+        d = json.loads(f.read_text())
+        treffer = [x for k in d.get("komponenten", []) for x in k.get("teile", []) if x.get("id") == teil]
+        if not treffer:
+            sys.exit(f"Teil {teil} nicht in {f.name}")
+        if nur_pruefen:
+            continue
+        for x in treffer:
+            if key not in x.setdefault("jobs", []):
+                x["jobs"].append(key)
+        f.write_text(json.dumps(d, ensure_ascii=False, indent=2) + "\n")
+        geaendert.append(f)
+        print(f"  gehört zu: {produkt} › {teil}")
+    return geaendert
 
 
 def cmd_vorbereiten(a):
@@ -292,6 +320,7 @@ def main():
     for k in EINST:
         n.add_argument(f"--{k}")
     n.add_argument("--ohne-abschieben", dest="abschieben", action="store_false")
+    n.add_argument("--teil", action="append", help="produkt/teil-id aus produkte/<produkt>.json (mehrfach möglich)")
     vb = sub.add_parser("vorbereiten")
     vb.add_argument("job", nargs="?")
     sub.add_parser("naechster")

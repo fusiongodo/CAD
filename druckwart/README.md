@@ -46,6 +46,10 @@ Ein von Hand gestarteter Druck (Bambu Studio) wird angezeigt; der Druckwart star
 
 - Eine Karte je Drucker: Alarm/Knöpfe, laufender Druck mit Fortschritt, Restzeit, „Bett frei ca.“, Kamerabild,
   Automatik an/aus, Referenzbild aufnehmen, Bett prüfen.
+- **Produkte:** je Produkt und Komponente Fortschritt (gedruckt/eingebaut, fehlend rot), aufklappbar bis zum Teil mit
+  Bild (Klick = 3D der Druckplatte), Status-Chip und Knöpfen „eingebaut / gedruckt / fehlt“ (schreibt in
+  `produkte/<produkt>.json` und committet). Status = höherer aus Hand-Status und Queue-Jobs (siehe `../produkte/README.md`).
+  In der Warteschlange steht an jedem Job „gehört zu: Produkt › Komponente › Teil“ (oder „?“).
 - Zeitleiste je Drucker: laufender + wartende Jobs mit geschätzter Fertigzeit (Druckzeit + ~6 min Vorlauf + 15 min Kühlen/Schieben).
 - Warteschlange: ⬆ = dringend (Prio 1), ✕ = verwerfen. Gründe, warum ein Job nicht automatisch läuft.
 - Neben jedem Thumbnail die G-Code-Vorschau nach Linientyp (Außenwand, Überhang, Brücke, Oberfläche, Support grün;
@@ -58,7 +62,7 @@ Ein von Hand gestarteter Druck (Bambu Studio) wird angezeigt; der Druckwart star
 ```
 /root/druckwart/            Dockerfile, start.sh, compose.yml (Kopien aus diesem Ordner), .env (Passwort-Hash, Hosts)
 /root/druckwart/data/       config.json (Drucker-IP, Seriennummer, Access-Code, ntfy), zustand.json, referenz.jpg,
-                            bilder/ (jedes Prüfbild), ssh/ (Deploy-Key), CAD/ (sparse Klon: druckqueue, bambu/dauerdruck, druckwart)
+                            bilder/ (jedes Prüfbild), ssh/ (Deploy-Key), CAD/ (sparse Klon: druckqueue, produkte, bambu/dauerdruck, druckwart)
 cd /root/druckwart && docker compose up -d --build      # starten / nach Dockerfile-Änderung
 docker compose restart druckwart                        # nach Code-Änderung (Code kommt per git pull beim Start)
 docker compose logs -f druckwart

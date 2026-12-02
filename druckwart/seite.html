@@ -101,6 +101,28 @@
   .platz .werkzeug { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
   .zeile-name { font-size: 12px; color: var(--leise); margin-top: 6px; }
   .zeitleiste .tick { top: 48px; }
+  .prod { margin-bottom: 14px; }
+  .prod > .kopf { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .prod h3 { margin: 0; font-size: 17px; }
+  .fort { height: 8px; background: var(--grau-h); border-radius: 99px; overflow: hidden; display: flex; min-width: 120px; flex: 1; max-width: 320px; }
+  .fort .e { background: var(--gruen); } .fort .g { background: color-mix(in srgb, var(--gruen) 45%, transparent); }
+  .komp { border-top: 1px solid var(--linie); padding: 8px 0 4px; }
+  .komp summary { display: flex; align-items: center; gap: 12px; cursor: pointer; list-style: none; color: var(--text); font-size: 15px; }
+  .komp summary::-webkit-details-marker { display: none; }
+  .komp summary .name { min-width: 220px; font-weight: 600; }
+  .komp summary .zahl { font-size: 13px; color: var(--leise); white-space: nowrap; }
+  .komp summary .rot { color: var(--rot); font-weight: 600; }
+  .teil td { vertical-align: middle; }
+  .st { font-size: 12px; padding: 2px 8px; border-radius: 99px; white-space: nowrap; }
+  .st.fehlt { background: var(--rot-h); color: var(--rot); font-weight: 600; }
+  .st.q { background: var(--grau-h); color: var(--leise); }
+  .st.queue { background: var(--blau-h); color: var(--blau); }
+  .st.druckt { background: var(--gelb-h); color: var(--gelb); }
+  .st.gedruckt { background: var(--gruen-h); color: var(--gruen); }
+  .st.eingebaut { background: var(--gruen); color: var(--karte); }
+  .st.entfaellt, .st.kauf { background: transparent; color: var(--leise); border: 1px dashed var(--linie); }
+  .gehoert { font-size: 12px; color: var(--leise); }
+  .gehoert.unklar { color: var(--gelb); }
   @media (max-width: 760px) { .aktuell, .alarm { grid-template-columns: 1fr; } td.opt, th.opt { display: none; } }
 </style>
 </head>
@@ -113,6 +135,9 @@
   </header>
 
   <div id="plaetze"></div>
+
+  <h2>Produkte</h2>
+  <div id="produkte"></div>
 
   <h2>Zeitleiste</h2>
   <section class="karte">
@@ -302,17 +327,72 @@ function zeitleiste(d) {
   $('zeitleiste-text').textContent = `${alle.length} Druck${alle.length > 1 ? 'e' : ''}, alles fertig ca. ${tagUhr(bis)}.`;
 }
 
+
+// ---------------- Produkte: Stückliste je Produkt, Fortschritt je Komponente
+const ST_TEXT = {fehlt: 'fehlt', '?': '? unklar', queue: 'in Queue', druckt: 'druckt', gedruckt: 'gedruckt', eingebaut: 'eingebaut', 'entfällt': 'entfällt', kauf: 'Kaufteil'};
+const stKlasse = s => ({'?': 'q', 'entfällt': 'entfaellt'}[s] || s);
+const offenKomp = new Set(JSON.parse(localStorage.getItem('dw-offen') || '[]'));
+let produkteStand = '';
+function fort(n, g, e) {
+  if (!n) return '<div class="fort"></div>';
+  return `<div class="fort"><div class="e" style="width:${e / n * 100}%"></div><div class="g" style="width:${(g - e) / n * 100}%"></div></div>`;
+}
+function teilZeile(pr, t) {
+  const knopf = (st, txt) => t.hand === st ? '' :
+    `<button class="klein" onclick="teilStatus('${pr.id}','${t.id}','${st}')">${txt}</button>`;
+  const jobs = t.jobs.map(j => `${esc(j.job)} (${esc(j.ordner)})`).join(', ');
+  const bild = t.bild ? `<img class="vorschau mittel" loading="lazy" src="api/vorschau/${encodeURIComponent(t.bild)}.png" alt=""
+      title="Klick: 3D-Ansicht der Druckplatte" onerror="this.classList.add('fehlt')" onclick="V3D.gross('${esc(t.bild)}')">` : '';
+  return `<tr class="teil"><td style="width:76px">${bild}</td>
+    <td><b>${esc(t.name)}</b>${t.anzahl > 1 ? ` <span class="leise">× ${t.anzahl}</span>` : ''}${t.version ? ` <span class="leise">· ${esc(t.version)}</span>` : ''}
+      ${t.notiz ? `<div class="leise" style="font-size:12px">${esc(t.notiz)}</div>` : ''}
+      ${jobs ? `<div class="leise" style="font-size:12px">Queue: ${jobs}</div>` : ''}</td>
+    <td><span class="st ${stKlasse(t.status)}">${ST_TEXT[t.status] || esc(t.status)}</span></td>
+    <td style="white-space:nowrap;text-align:right">${t.status === 'kauf' ? '' : knopf('eingebaut', '✓ eingebaut') + ' ' + knopf('gedruckt', 'gedruckt') + ' ' + knopf('fehlt', 'fehlt')}</td></tr>`;
+}
+function produkteZeigen(liste) {
+  const stand = JSON.stringify(liste);
+  if (stand === produkteStand) return;      // nur neu zeichnen, wenn sich etwas geändert hat (aufgeklappte Teile bleiben)
+  produkteStand = stand;
+  $('produkte').innerHTML = (liste || []).map(pr => `<section class="karte prod">
+    <div class="kopf"><h3>${esc(pr.name)}</h3>${fort(pr.n, pr.gedruckt, pr.eingebaut)}
+      <span class="leise">${pr.gedruckt}/${pr.n} gedruckt · ${pr.eingebaut} eingebaut${pr.offen ? ` · <b style="color:var(--rot)">${pr.offen} offen</b>` : ''}</span></div>
+    ${pr.notiz ? `<div class="leise" style="font-size:13px;margin:4px 0 6px">${esc(pr.notiz)}</div>` : ''}
+    ${pr.komponenten.map(k => {
+      const key = pr.id + '/' + k.id;
+      return `<details class="komp" data-key="${esc(key)}" ${offenKomp.has(key) ? 'open' : ''}>
+        <summary><span class="name">${esc(k.name)}</span>${fort(k.n, k.gedruckt, k.eingebaut)}
+          <span class="zahl">${k.gedruckt}/${k.n} gedruckt · ${k.eingebaut} eingebaut</span>
+          ${k.offen ? `<span class="zahl rot">${k.offen} fehlen/unklar</span>` : ''}</summary>
+        <table>${k.teile.map(t => teilZeile(pr, t)).join('')}</table></details>`;
+    }).join('')}</section>`).join('') || '<section class="karte leise">Noch keine Stücklisten (CAD/produkte/*.json).</section>';
+  document.querySelectorAll('.komp').forEach(d => d.addEventListener('toggle', () => {
+    d.open ? offenKomp.add(d.dataset.key) : offenKomp.delete(d.dataset.key);
+    localStorage.setItem('dw-offen', JSON.stringify([...offenKomp]));
+    einsetzen3d();
+  }));
+}
+async function teilStatus(produkt, teil, status) {
+  const r = await fetch('api/aktion', {method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({aktion: 'teil_status', produkt, teil, status})});
+  const d = await r.json().catch(() => ({}));
+  zeige(d.ergebnis || 'ok');
+  laden();
+}
+
 function laden() {
   fetch('api/status').then(r => r.json()).then(d => {
     S = d;
     d.plaetze.forEach(p => platzZeigen(p, d));
+    produkteZeigen(d.produkte);
     zeitleiste(d);
     let nr = 0;
     $('jobs').innerHTML = d.jobs.map(j => `<tr class="${j.auto ? '' : 'manuell'}">
       <td><span class="nr">${j.auto ? ++nr : '–'}</span></td>
       <td style="width:210px"><div class="bilder">${vorschau(j.job)}${g3d(j.job)}</div></td>
       <td><b>${esc(j.titel)}</b> <span class="leise">· ${esc(j.projekt)}${j.prio == 1 ? ' · <b>dringend</b>' : ''}</span>
-        ${j.grund ? `<div class="grund">Nicht automatisch: ${esc(j.grund)}</div>` : ''}</td>
+        ${j.grund ? `<div class="grund">Nicht automatisch: ${esc(j.grund)}</div>` : ''}
+        ${j.gehoert && j.gehoert.length ? j.gehoert.map(g => `<div class="gehoert">gehört zu: ${esc(g)}</div>`).join('') : '<div class="gehoert unklar">gehört zu: ?</div>'}</td>
       <td class="zahl opt">${j.dauer_min ? dauer(j.dauer_min) : '–'}</td>
       <td class="opt">${esc(j.material)}${j.gramm ? ' · ' + esc(j.gramm) + ' g' : ''}</td>
       <td class="zahl">${j.start ? tagUhr(j.start) + ' – ' + tagUhr(j.ende) + (d.plaetze.length > 1 ? `<div class="leise">${esc(name(j.platz))}</div>` : '') : '–'}</td>
