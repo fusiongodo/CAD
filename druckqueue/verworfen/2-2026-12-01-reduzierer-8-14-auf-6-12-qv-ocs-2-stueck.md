@@ -15,7 +15,7 @@ einstellungen:
   gramm:
 drucker:
 gedruckt_am:
-ergebnis:
+ergebnis: verworfen: ersetzt durch Bürkle-Reduzierstück (kein Gas durch gedruckte Teile)
 auto: nein – Slicen fehlgeschlagen: Param values in 3mf/config error: | sparse_infill_pattern: grid doesn't work at 100% density
 ---
 
