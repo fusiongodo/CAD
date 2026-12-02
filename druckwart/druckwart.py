@@ -97,6 +97,16 @@ def setze(**kw):
 
 # ---------------------------------------------------------------- Push aufs Handy
 
+def _tls_kontext():
+    """python.org-Python auf dem Mac kennt die System-Zertifikate nicht: certifi nehmen, wenn vorhanden."""
+    import ssl
+    try:
+        import certifi
+        return ssl.create_default_context(cafile=certifi.where())
+    except ImportError:
+        return ssl.create_default_context()
+
+
 def push(titel, text, bild=None, prio='high'):
     cfg = lade_cfg()
     if not (cfg['ntfy_url'] and cfg['ntfy_topic']):
@@ -105,7 +115,8 @@ def push(titel, text, bild=None, prio='high'):
     url = '%s/%s?%s' % (cfg['ntfy_url'].rstrip('/'), cfg['ntfy_topic'], q)
     kopf = {'Filename': 'bett.jpg'} if bild else {}
     try:
-        urllib.request.urlopen(urllib.request.Request(url, data=bild or b'', headers=kopf, method='PUT'), timeout=20)
+        urllib.request.urlopen(urllib.request.Request(url, data=bild or b'', headers=kopf, method='PUT'), timeout=20,
+                               context=_tls_kontext())
     except Exception as e:
         log('Push fehlgeschlagen: %s' % e)
 
