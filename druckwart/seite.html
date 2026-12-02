@@ -215,15 +215,21 @@ function modusWechseln() { los(S.zustand.modus === 'auto' ? 'pause' : 'auto'); }
 function alarm(z) {
   const el = $('alarm');
   const p = z.phase;
+  const job = z.job ? `<div class="bilder" style="margin-top:12px">${vorschau(z.job)}${g3d(z.job)}</div>` : '';
   if (p === 'belegt') {
     el.innerHTML = `<div class="karte alarm"><div><h3>Bett belegt – bitte abräumen</h3><div>${esc(z.meldung)}</div>
       <div class="knoepfe"><button class="haupt" onclick="los('frei', null, 'Bett ist wirklich frei?')">Bett ist frei, weiter</button>
-      <button onclick="los('pruefen')">Nochmal prüfen</button></div></div><img src="api/bild.jpg?${Date.now()}"></div>`;
+      <button onclick="los('abraeumen', null, 'Warten, bis das Bett kalt ist, dann nochmal abschieben?')">Abkühlen + nochmal abschieben</button>
+      <button onclick="los('pruefen')">Nochmal prüfen</button></div>${job}</div><img src="api/bild.jpg?${Date.now()}"></div>`;
   } else if (p === 'fehler') {
     el.innerHTML = `<div class="karte alarm"><div><h3>Druck gestoppt</h3><div>${esc(z.meldung)}</div>
       <div class="knoepfe"><button class="haupt" onclick="los('frei', null, 'Bett frei? Job kommt wieder in die Warteschlange.')">Bett frei, Job nochmal drucken</button>
       <button onclick="los('fehler_erledigt', null, 'Teil ist doch ok und Bett frei?')">Teil ist ok, weiter</button>
-      <button onclick="los('fehler_verwerfen', null, 'Job verwerfen? Bett frei?')">Job verwerfen</button></div></div>
+      <button onclick="los('fehler_verwerfen', null, 'Job verwerfen? Bett frei?')">Job verwerfen</button>
+      <button onclick="los('abraeumen', null, 'Warten, bis das Bett kalt ist, Reste abschieben und den Job verwerfen?')">Abkühlen + abschieben, Job verwerfen</button></div>${job}</div>
+      <img src="api/bild.jpg?${Date.now()}"></div>`;
+  } else if (p === 'raeumt') {
+    el.innerHTML = `<div class="karte alarm gelb"><div><h3>Räumt ab</h3><div>${esc(z.meldung)}</div>${job}</div>
       <img src="api/bild.jpg?${Date.now()}"></div>`;
   } else if (p === 'warte_freigabe') {
     el.innerHTML = `<div class="karte alarm gelb"><div><h3>Bett frei?</h3><div>${esc(z.meldung)}</div>
@@ -281,7 +287,7 @@ function laden() {
       $('akt-rest').textContent = a.kuehlt ? 'kühlt' : dauer(a.rest_min || 0);
       $('akt-ende').textContent = tagUhr(a.ende);
     } else {
-      $('akt-status').textContent = {bereit: 'Bereit', pruefe: 'Prüft das Bett', belegt: 'Wartet auf dich', fehler: 'Gestoppt',
+      $('akt-status').textContent = {bereit: 'Bereit', pruefe: 'Prüft das Bett', raeumt: 'Räumt ab', belegt: 'Wartet auf dich', fehler: 'Gestoppt',
         warte_freigabe: 'Wartet auf Freigabe'}[z.phase] || z.phase;
       $('akt-titel').textContent = z.phase === 'bereit' ? (d.jobs.some(j => j.auto) ? 'Nächster Druck startet gleich' : 'Nichts zu drucken') : '–';
       $('akt-projekt').textContent = '';

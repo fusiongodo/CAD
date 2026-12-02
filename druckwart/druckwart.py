@@ -437,6 +437,21 @@ def nachschieben(hoehe):
     time.sleep(dauer)
 
 
+def abraeumen_fahren(hoehe):
+    """Fremdes/gescheitertes Teil abschieben, ohne Z in der Bettmitte zu messen (dort liegt das Teil):
+    X/Y referenzieren, Z hinten an der Stahlkante referenzieren (wie im ersten Test), dann Spuren über das ganze Bett."""
+    cfg = lade_cfg()
+    box = (cfg['x_min'], 0, cfg['x_max'], cfg['y_start_max'] - cfg['kopf_vorn'] - 5)
+    block = dd.schiebe_gcode(box, hoehe or 100, cfg, kuehlen=False)
+    drucker.gcode('M17 X1.2 Y1.2 Z0.75\nM104 S0\nM140 S0\nG90\nG28 X ; X und Y referenzieren\n'
+                  'G1 X135 Y253 F12000 ; hinten über die Stahlkante, weg vom Teil\n'
+                  'G28 Z P0 T300 ; Z referenzieren wie im Startskript\n' + block.replace(dd.MARKE, ';'))
+    n = len(dd.spuren(box[0], box[2], cfg))
+    dauer = 90 + n * (2 * ((hoehe or 100) + 5) / 15 + 10)
+    log('Abräumen: %d Spuren, warte %d s' % (n, dauer))
+    time.sleep(dauer)
+
+
 def naechsten_starten():
     pull(True)
     kandidaten = [j for j in jobliste() if j['auto']]
@@ -563,6 +578,30 @@ def schritt():
             setze(phase='fehler', meldung='Drucker hat den Job nach 10 min nicht angenommen (Zustand %s). '
                                           'SD-Karte drin? LAN-only + Entwicklermodus an?' % gs)
             push('Druckwart: Start klappt nicht', zustand['meldung'])
+    elif z == 'raeumt':
+        cfg = lade_cfg()
+        ziel = cfg.get('kuehl_temp') or 28
+        bett = drucker.status.get('bed_temper')
+        if bett is None or (bett > ziel + 0.5 and time.time() - (zustand.get('raeumen_seit') or 0) < 3600):
+            if bett is not None:
+                setze(meldung='Abräumen: warte, bis das Bett %d °C hat (jetzt %.1f °C), dann schiebe ich ab.' % (ziel, bett))
+            return
+        log('Abräumen startet bei Bett %.1f °C' % bett)
+        abraeumen_fahren(zustand.get('hoehe'))
+        belegt, jpeg, warum = bett_pruefen('abraeumen')
+        if belegt is False:
+            log('Abgeräumt, Bett leer (%.2f %%)' % zustand['pruefung'])
+            if zustand.get('raeumen_nach') == 'verworfen':
+                job_abschliessen('verworfen: Druck abgebrochen, automatisch abgeräumt', ziel='verworfen')
+            else:
+                job_abschliessen('gedruckt %s, automatisch abgeräumt' % time.strftime('%d.%m. %H:%M'))
+            setze(phase='bereit', meldung='')
+            push('Druckwart: abgeräumt', 'Bett ist leer, es geht weiter.', jpeg, prio='default')
+        else:
+            text = warum or 'Abschieben hat nicht gereicht (%.1f %% verändert). Bitte von Hand abräumen.' \
+                % zustand['pruefung']
+            setze(phase='belegt', meldung=text)
+            push('Druckwart: Bett belegt – bitte abräumen', text, jpeg)
     elif z == 'pruefe':
         belegt, jpeg, warum = bett_pruefen('nach_druck')
         if belegt:
@@ -605,6 +644,14 @@ def aktion(a, job=None):
         elif phase == 'fehler' and zustand.get('job'):
             job_abschliessen('Druck fehlgeschlagen %s, wieder eingereiht' % time.strftime('%d.%m.'), ziel='offen')
         setze(phase='bereit', meldung='')
+    elif a == 'abraeumen':                # abkühlen lassen, abschieben, prüfen (Alex muss nicht hin)
+        if phase not in ('fehler', 'belegt'):
+            return 'Nur bei Fehler oder belegtem Bett'
+        if drucker.zustand() in ('RUNNING', 'PREPARE', 'PAUSE'):
+            return 'Drucker druckt gerade'
+        setze(phase='raeumt', raeumen_nach='verworfen' if phase == 'fehler' else 'erledigt',
+              raeumen_seit=time.time(), meldung='Abräumen: warte auf kaltes Bett …')
+        log('Abräumen angefordert (%s)' % phase)
     elif a == 'fehler_verwerfen':
         job_abschliessen('verworfen: Druck fehlgeschlagen', ziel='verworfen')
         setze(phase='bereit', meldung='')
