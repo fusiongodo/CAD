@@ -368,6 +368,48 @@ function teilZeile(pr, t) {
     <td><span class="st ${stKlasse(t.status)}">${ST_TEXT[t.status] || esc(t.status)}</span></td>
     <td style="white-space:nowrap;text-align:right">${t.druckdatei && t.status !== 'kauf' ? `<button class="klein" style="font-weight:600" title="${esc(t.druckdatei)}" onclick="drucken('${pr.id}','${t.id}','${esc(t.name).replace(/'/g, '')}')">🖨 Drucken</button> ` : ''}${t.status === 'kauf' ? '' : knopf('eingebaut', '✓ eingebaut') + ' ' + knopf('gedruckt', 'gedruckt') + ' ' + knopf('fehlt', 'fehlt')}</td></tr>`;
 }
+
+// eine Zeile je Druckplatte (gleiche 3MF = ein Eintrag), Teile ohne Druckdatei einzeln
+function plattenZeile(pr, gruppe) {
+  const t0 = gruppe[0], rel = t0.druckdatei, pl = t0.platte;
+  const key = pl && pl.mtime ? `platte:${rel}@${pl.mtime}` : (t0.bild || '');
+  const bild = pl && pl.mtime ? `<img class="vorschau mittel" src="api/platte/vorschau.png?d=${encodeURIComponent(rel)}&v=${pl.mtime}" alt=""
+      title="Klick: 3D-Ansicht (Linientyp)" onerror="this.classList.add('fehlt')" onclick="V3D.gross('${esc(key)}')">`
+    : (t0.bild ? `<img class="vorschau mittel" src="api/vorschau/${encodeURIComponent(t0.bild)}.png" alt="" onclick="V3D.gross('${esc(t0.bild)}')">` : '');
+  const teile = gruppe.map(t => {
+    const knopf = (st, txt) => t.hand === st ? '' : `<button class="klein" onclick="teilStatus('${pr.id}','${t.id}','${st}')">${txt}</button>`;
+    return `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:3px 0" title="${esc(t.notiz)}">
+      <b style="font-weight:600">${esc(t.name)}</b>${t.anzahl > 1 ? `<span class="leise">× ${t.anzahl}</span>` : ''}${t.version ? `<span class="leise">· ${esc(t.version)}</span>` : ''}
+      <span class="st ${stKlasse(t.status)}">${ST_TEXT[t.status] || esc(t.status)}</span>
+      <span style="margin-left:auto;white-space:nowrap">${knopf('eingebaut', '✓ eingebaut')} ${knopf('gedruckt', 'gedruckt')} ${knopf('fehlt', 'fehlt')}</span></div>`;
+  }).join('');
+  const zeit = pl ? (pl.fehler ? `<span class="leise">${esc(pl.fehler)}</span>`
+      : `⏱ ${dauer(pl.dauer_min)}${pl.support ? '<br><span style="color:var(--gelb);font-weight:600">Support</span>' : '<br><span style="color:var(--gruen)">ohne Support</span>'}`)
+    : '<span class="leise">⏱ wird berechnet …</span>';
+  const name = esc(t0.name).replace(/'/g, '');
+  return `<tr class="teil"><td style="width:76px">${bild}</td>
+    <td><div class="leise" style="font-size:12px">Druckplatte <span title="${esc(rel)}">${esc(rel.split('/').pop())}</span></div>${teile}</td>
+    <td class="zahl" style="font-size:13px;width:110px">${zeit}</td>
+    <td style="white-space:nowrap;text-align:right;width:150px">
+      <div class="knoepfe" style="display:flex;flex-direction:column;gap:6px;align-items:stretch">
+      <button class="klein" style="font-weight:600" onclick="drucken('${pr.id}','${t0.id}','${name}')">🖨 Drucken</button>
+      <button class="klein" title="3MF in Bambu Studio öffnen; nach Cmd+S aktualisiert sich die Zeile" onclick="platteBambu('${esc(rel)}')">✎ In Bambu Studio</button></div></td></tr>`;
+}
+function kompZeilen(pr, k) {
+  const gruppen = [], nach = {};
+  k.teile.forEach(t => {
+    if (t.druckdatei && t.status !== 'kauf') {
+      if (!nach[t.druckdatei]) { nach[t.druckdatei] = []; gruppen.push(nach[t.druckdatei]); }
+      nach[t.druckdatei].push(t);
+    } else gruppen.push([t]);
+  });
+  return gruppen.map(g => g[0].druckdatei && g[0].status !== 'kauf' ? plattenZeile(pr, g) : teilZeile(pr, g[0])).join('');
+}
+async function platteBambu(rel) {
+  const r = await fetch('api/aktion', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({aktion: 'platte_bambu', datei: rel})});
+  const d = await r.json().catch(() => ({}));
+  zeige(d.ergebnis === 'ok' ? 'Öffnet in Bambu Studio. Korrigieren, Cmd+S: die Zeile aktualisiert sich nach ca. 1 min.' : (d.ergebnis || 'Fehler'));
+}
 function produkteZeigen(liste) {
   const stand = JSON.stringify(liste);
   if (stand === produkteStand) return;      // nur neu zeichnen, wenn sich etwas geändert hat (aufgeklappte Teile bleiben)
@@ -382,7 +424,7 @@ function produkteZeigen(liste) {
         <summary><span class="name">${esc(k.name)}</span>${fort(k.n, k.gedruckt, k.eingebaut)}
           <span class="zahl">${k.gedruckt}/${k.n} gedruckt · ${k.eingebaut} eingebaut</span>
           ${k.offen ? `<span class="zahl rot">${k.offen} fehlen/unklar</span>` : ''}</summary>
-        <table>${k.teile.map(t => teilZeile(pr, t)).join('')}</table></details>`;
+        <table>${kompZeilen(pr, k)}</table></details>`;
     }).join('')}</section>`).join('') || '<section class="karte leise">Noch keine Stücklisten (CAD/produkte/*.json).</section>';
   document.querySelectorAll('.komp').forEach(d => d.addEventListener('toggle', () => {
     d.open ? offenKomp.add(d.dataset.key) : offenKomp.delete(d.dataset.key);
@@ -542,7 +584,10 @@ const ansichten = new Map(); // job|art -> Element
 let grossAnsicht = null;
 
 function laden(job) {
-  if (!daten.has(job)) daten.set(job, fetch('api/bahnen/' + encodeURIComponent(job) + '.json')
+  const url = job.startsWith('platte:')
+    ? 'api/platte/bahnen.json?d=' + encodeURIComponent(job.slice(7, job.lastIndexOf('@'))) + '&v=' + job.slice(job.lastIndexOf('@') + 1)
+    : 'api/bahnen/' + encodeURIComponent(job) + '.json';
+  if (!daten.has(job)) daten.set(job, fetch(url)
     .then(r => r.ok ? r.json() : null).catch(() => null));
   return daten.get(job);
 }

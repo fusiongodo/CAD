@@ -58,6 +58,9 @@ Ein von Hand gestarteter Druck (Bambu Studio) wird angezeigt; der Druckwart star
 - **Korrigieren:** im Dialog „In Bambu Studio öffnen“ (öffnet die Job-Kopie der Platte), dort drehen/hinlegen, Cmd+S.
   Der Dialog fragt alle 3 s nach; ist die Datei neuer als die geslicte, wird neu vorbereitet (Job bleibt gehalten), die
   3D-Ansicht lädt neu, und die Platte wird zur neuen Vorlage des Teils (`vorlage:` im Job → `produkte/dateien/…`, committet).
+- **Eine Zeile je Druckplatte** (gleiche `druckdatei` = ein Eintrag): Bild + 3D der aktuell geslicten Platte
+  (`data/platten/`), Druckzeit, Support, Teile mit Status. **✎ In Bambu Studio** öffnet die 3MF (`produkte/dateien/…`);
+  nach Cmd+S merkt der Vorrechner (alle 8 s) die Änderung, slict neu, committet die Platte, die Zeile zeigt den neuen Stand.
 - **Druckzeit vorab:** Hintergrund-Thread slict jede `druckdatei` einmal (Bambu-CLI, ohne Abschiebeblock, also ~12 min
   weniger als echt), Cache `data/plattencache.json`. Anzeige ⏱ und „Support“ je Teil. Teile mit gleicher Druckdatei
   liegen auf einer Platte: Vorschau und „Drucken“ gelten für alle, die Zeile sagt „auf einer Druckplatte mit …“.

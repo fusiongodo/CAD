@@ -466,6 +466,16 @@ def teil_vorbereiten(produkt, teil):
     return job_info(name)
 
 
+def platte_bambu(rel):
+    """Druckplatte einer Stückliste (produkte/dateien/…) in Bambu Studio öffnen; Speichern dort ändert die Vorlage."""
+    pf = (REPO / (rel or 'x')).resolve()
+    if not str(pf).startswith(str((REPO / 'produkte').resolve())) or not pf.exists():
+        return 'Datei nicht in produkte/'
+    subprocess.Popen(['open', '-a', 'BambuStudio', str(pf)])
+    log('In Bambu Studio geöffnet: %s' % rel)
+    return 'ok'
+
+
 def in_bambu(stem):
     """Druckdatei des Jobs in Bambu Studio öffnen (Druckwart läuft auf dem Mac). Speichern dort = Änderung."""
     st, p = job_pfad(stem, ['offen'])
@@ -553,11 +563,17 @@ def platte_info(rel):
     return None
 
 
+def platte_geslict(rel):
+    """Ablage der geslicten Platte (für Bild + 3D in der Stückliste)."""
+    return DATEN / 'platten' / (rel.replace('/', '__') + '.gcode.3mf')
+
+
 def platte_rechnen(rel):
     """Platte slicen (Bambu-CLI, ohne Abschiebeblock) und Zeit/Support merken. Geslicte Dateien direkt lesen."""
     import tempfile
     src = REPO / rel
     mtime = src.stat().st_mtime
+    vorher = _platten.get(rel)
     d = Path(tempfile.mkdtemp(prefix='dw_platte_'))
     try:
         if src.name.endswith('.gcode.3mf'):
@@ -572,8 +588,17 @@ def platte_rechnen(rel):
             di = dd.druckinfo(str(sliced))
             info = {'mtime': mtime, 'dauer_min': round(di['sekunden'] / 60), 'gramm': round(di['gramm']),
                     'material': di['material'], 'support': slice_support(sliced)}
+            platte_geslict(rel).parent.mkdir(parents=True, exist_ok=True)
+            if sliced != src:
+                shutil.copy(sliced, platte_geslict(rel))
+            else:
+                shutil.copy(src, platte_geslict(rel))
     finally:
         shutil.rmtree(d, ignore_errors=True)
+    if vorher and git('status', '--porcelain', '--', rel, check=False).stdout.strip():
+        # in Bambu Studio geändert und gespeichert: ins Repo übernehmen
+        commit('Druckplatte in Bambu Studio geändert: %s' % rel, rel)
+        log('Druckplatte geändert und übernommen: %s' % rel)
     with _platten_sperre:
         _platten[rel] = info
         (DATEN / 'plattencache.json').write_text(json.dumps(_platten, ensure_ascii=False, indent=1))
@@ -592,11 +617,11 @@ class Vorrechner(threading.Thread):
             try:
                 for rel in sorted({t['druckdatei'] for pr in produkte_status()[0] for k in pr['komponenten']
                                    for t in k['teile'] if t.get('druckdatei')}):
-                    if platte_info(rel) is None:
+                    if platte_info(rel) is None or not platte_geslict(rel).exists():
                         platte_rechnen(rel)
             except Exception:
                 log('Vorrechner:\n' + traceback.format_exc()[-800:])
-            time.sleep(120)
+            time.sleep(8)               # oft nachsehen: nach Speichern in Bambu Studio soll die Vorschau schnell neu sein
 
 
 def teil_status_setzen(produkt, teil, status):
@@ -727,14 +752,14 @@ def gcode_3mf(stem):
     return None
 
 
-def bahnen_json(stem):
+def bahnen_json(stem, datei=None):
     """Extrusionsbahnen je Linientyp als Int16 (mm × 20, base64), gzip-komprimiertes JSON."""
     import base64
     import gzip
     import re
     import struct
     import zipfile
-    datei = gcode_3mf(stem)
+    datei = datei or gcode_3mf(stem)
     if not datei:
         return None
     schluessel = (str(datei), datei.stat().st_mtime)
@@ -1223,6 +1248,8 @@ def aktion(a, job=None, d=None):
         return warum or ('BELEGT' if belegt else 'leer') + ' (%.2f %%)' % zustand['pruefung']
     elif a == 'teil_vorbereiten':
         return teil_vorbereiten(d.get('produkt'), d.get('teil'))
+    elif a == 'platte_bambu':
+        return platte_bambu(d.get('datei'))
     elif a == 'in_bambu':
         return in_bambu(job)
     elif a == 'job_neu_vorbereiten':
@@ -1340,6 +1367,18 @@ class Web(BaseHTTPRequestHandler):
                     self._antwort(200, gz, kopf={'Content-Encoding': 'gzip'})
                 else:
                     self._antwort(404, '{}')
+            elif pfad in ('/api/platte/vorschau.png', '/api/platte/bahnen.json'):
+                rel = (urllib.parse.parse_qs(q).get('d') or [''])[0]
+                g = platte_geslict(rel)
+                if not g.exists():
+                    self._antwort(404, '{}')
+                elif pfad.endswith('.png'):
+                    import zipfile
+                    z = zipfile.ZipFile(g)
+                    n = next((x for x in ('Metadata/plate_1.png', 'Metadata/thumbnail.png') if x in z.namelist()), None)
+                    self._antwort(200, z.read(n), 'image/png') if n else self._antwort(404, '{}')
+                else:
+                    self._antwort(200, bahnen_json(None, g), kopf={'Content-Encoding': 'gzip'})
             elif pfad.startswith('/api/jobinfo/'):
                 self._antwort(200, json.dumps(job_info(urllib.parse.unquote(pfad[len('/api/jobinfo/'):]).removesuffix('.json')),
                                               ensure_ascii=False))
