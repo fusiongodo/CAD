@@ -16,6 +16,10 @@ dem Druck etwas auf dem Bett liegt oder ein Druck fehlschlägt: dann Push aufs H
 4. Kamerabild gegen `referenz.jpg`: leer → Job nach `erledigt/`, nächster Job. Belegt → einmal nachschieben, wieder
    prüfen, sonst anhalten + Push. Auf der Seite „Bett ist frei, weiter“.
 
+**Kühl-Log:** Ab 100 % schreibt der Druckwart alle 30 s die Betttemperatur mit. Bei FINISH wertet er aus, ob der
+Drucker vor dem Schieben auf Bett ≤ 28 °C gewartet hat (`M190 S28`) oder nur die festen 12 min: Zeile im Log, Feld
+`kuehlen:` im Job (erledigt/), Verlauf in `data/kuehlen.csv`.
+
 Jobs mit anderem Material als dem eingelegten (`vt_tray`) werden übersprungen und grau angezeigt.
 Ein von Hand gestarteter Druck (Bambu Studio) wird angezeigt; der Druckwart startet danach erst nach „Bett ist frei“.
 

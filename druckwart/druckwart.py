@@ -76,6 +76,9 @@ zustand = {
     'meldung': 'Neu gestartet: Bitte bestätigen, dass das Bett frei ist.',
     'pruefung': None,             # letzter Anteil veränderter Pixel
     'fertig_100': None,           # Zeitpunkt, an dem 100 % erreicht wurden (Kühlen läuft)
+    'unter_100': False,           # in diesem Druck schon < 100 % gesehen (alte 100 % vom Vorgänger zählen nicht)
+    'kuehl': [],                  # Kühlverlauf ab 100 %: [Sekunden, Bett °C]
+    'kuehl_text': '',             # Auswertung: hat M190 (Bett ≤ kuehl_temp) gewartet oder nur die feste Zeit?
 }
 if ZUSTAND_DATEI.exists():
     zustand.update(json.loads(ZUSTAND_DATEI.read_text()))
@@ -256,9 +259,12 @@ def job_abschliessen(ergebnis, ziel='erledigt'):
         if ziel == 'erledigt':
             dq.set_field(p, 'gedruckt_am', datetime.date.today().isoformat())
         dq.set_field(p, 'ergebnis', ergebnis)
+        if zustand.get('kuehl_text'):
+            dq.set_field(p, 'kuehlen', zustand['kuehl_text'])
         dq.move(p, ziel)
         commit('%s %s (%s)' % (ziel, stem, ergebnis))
-    setze(job=None, hoehe=None, gestartet=None, lief=False, fertig_100=None)
+    setze(job=None, hoehe=None, gestartet=None, lief=False, fertig_100=None, unter_100=False, kuehl=[],
+          kuehl_text='')
 
 
 _vorschau_cache = {}
@@ -360,6 +366,60 @@ def naechsten_starten():
     log('Gestartet: %s' % j['titel'])
 
 
+def kuehl_verfolgen():
+    """Ab 100 % alle 30 s die Betttemperatur mitschreiben (Kühlen + Abschieben laufen im End-G-Code)."""
+    prozent = drucker.status.get('mc_percent') or 0
+    bett = drucker.status.get('bed_temper')
+    jetzt = time.time()
+    if prozent < 100:
+        if not zustand.get('unter_100') or zustand.get('fertig_100'):
+            setze(unter_100=True, fertig_100=None, kuehl=[])
+        return
+    if not zustand.get('unter_100'):
+        return
+    if not zustand['fertig_100']:
+        setze(fertig_100=jetzt, kuehl=[[0, bett]])
+        log('100 %%: Kühlen beginnt, Bett %.1f °C' % (bett or 0))
+        return
+    t = round(jetzt - zustand['fertig_100'])
+    if bett is not None and t - (zustand['kuehl'][-1][0] if zustand['kuehl'] else -99) >= 30:
+        setze(kuehl=zustand['kuehl'] + [[t, round(bett, 1)]])
+
+
+def kuehl_auswerten():
+    """Hat der Drucker vor dem Schieben auf Bett ≤ kuehl_temp gewartet (M190) oder nur die feste Zeit?"""
+    if not zustand.get('fertig_100'):
+        return
+    cfg = lade_cfg()
+    ziel, fest = cfg.get('kuehl_temp') or 28, cfg['kuehlen_min']
+    ende = (time.time() - zustand['fertig_100']) / 60
+    kurve = [(t / 60, b) for t, b in zustand.get('kuehl') or [] if b is not None]
+    if not kurve:
+        return
+    def bei(minute):
+        return min(kurve, key=lambda k: abs(k[0] - minute))[1]
+    b100, bfest, bende = kurve[0][1], bei(fest + 1), kurve[-1][1]
+    t_ziel = next((t for t, b in kurve if b <= ziel + 0.5), None)
+    if bfest <= ziel + 0.5:
+        urteil = 'nicht unterscheidbar (Bett nach %d min schon %.1f °C)' % (fest + 1, bfest)
+    elif t_ziel is None or t_ziel > ende:
+        urteil = 'NUR FESTE ZEIT: geschoben bei ca. %.1f °C, M190 hat nicht gewartet' % bende
+    else:
+        urteil = 'M190 HAT GEWARTET: %d °C nach %.1f min erreicht' % (ziel, t_ziel)
+    text = '%s; 100 %%→Ende %.1f min, Bett %.1f → %.1f (nach %d min) → %.1f °C' % (
+        urteil, ende, b100, bfest, fest + 1, bende)
+    setze(kuehl_text=text)
+    log('Kühlen: ' + text)
+    neu = not (DATEN / 'kuehlen.csv').exists()
+    with open(DATEN / 'kuehlen.csv', 'a') as f:
+        if neu:
+            f.write('zeit;job;bett_100;bett_nach_fest;ziel_erreicht_min;ende_min;bett_ende;urteil;kurve_s_C\n')
+        f.write('%s;%s;%s;%s;%s;%.1f;%s;%s;%s\n' % (
+            time.strftime('%Y-%m-%d %H:%M'), zustand.get('job'), b100, bfest,
+            '' if t_ziel is None else '%.1f' % t_ziel, ende, bende, urteil,
+            ' '.join('%d:%s' % (t, b) for t, b in zustand.get('kuehl') or [])))
+
+
 def schritt():
     pull()
     z = zustand['phase']
@@ -373,8 +433,7 @@ def schritt():
         if gs in ('RUNNING', 'PREPARE', 'PAUSE'):
             if not zustand['lief']:
                 setze(lief=True)
-            if (drucker.status.get('mc_percent') or 0) >= 100 and not zustand['fertig_100']:
-                setze(fertig_100=time.time())
+            kuehl_verfolgen()
             if gs == 'PAUSE' and not zustand.get('pause_gemeldet'):
                 setze(pause_gemeldet=True)
                 push('Druckwart: Drucker pausiert', 'Fehler %s bei %s' % (drucker.status.get('print_error'),
@@ -382,6 +441,7 @@ def schritt():
             elif gs != 'PAUSE' and zustand.get('pause_gemeldet'):
                 setze(pause_gemeldet=False)
         elif zustand['lief'] and gs == 'FINISH':
+            kuehl_auswerten()
             setze(phase='pruefe')
         elif zustand['lief'] and gs in ('FAILED', 'IDLE'):
             setze(phase='fehler', meldung='Druck endete mit %s (Fehler %s). Bett prüfen.'
