@@ -108,7 +108,8 @@
           "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v3_fable.py p3BlendeEingang",
           "jobs": [
             "2026-12-02-pk-v3-blenden-riegel",
-            "2026-12-02-blende-eingang-1746"
+            "2026-12-02-blende-eingang-1746",
+            "2026-12-02-blende-eingang-1824"
           ],
           "status": "fehlt",
           "notiz": "Blenden-Platte 02.12. abgebrochen (zu viel Support), Job verworfen; noch offen: teilen oder mit Stützen (produktkasten_v3_fable.md, Historie 02.12.)",
@@ -122,7 +123,8 @@
           "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v3_fable.py p3BlendeAblass",
           "jobs": [
             "2026-12-02-pk-v3-blenden-riegel",
-            "2026-12-02-blende-eingang-1746"
+            "2026-12-02-blende-eingang-1746",
+            "2026-12-02-blende-eingang-1824"
           ],
           "status": "fehlt",
           "notiz": "Blenden-Platte 02.12. abgebrochen (zu viel Support), Job verworfen; noch offen: teilen oder mit Stützen (produktkasten_v3_fable.md, Historie 02.12.)",
@@ -136,7 +138,8 @@
           "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v3_fable.py p3BlendePatient",
           "jobs": [
             "2026-12-02-pk-v3-blenden-riegel",
-            "2026-12-02-blende-eingang-1746"
+            "2026-12-02-blende-eingang-1746",
+            "2026-12-02-blende-eingang-1824"
           ],
           "status": "fehlt",
           "notiz": "Blenden-Platte 02.12. abgebrochen (zu viel Support), Job verworfen; noch offen: teilen oder mit Stützen (produktkasten_v3_fable.md, Historie 02.12.)",
