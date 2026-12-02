@@ -16,6 +16,10 @@ einstellungen:
 drucker:
 gedruckt_am:
 ergebnis:
+auto: druckqueue/dateien/2-2026-12-01-produktkasten-v2-anschluesse-8-14-sammle/produktkasten_v2_anschluesse.dauer.gcode.3mf
+auto_dauer_min: 392
+auto_gramm: 182
+auto_material: PLA
 ---
 
 

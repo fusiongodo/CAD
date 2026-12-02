@@ -16,6 +16,7 @@ einstellungen:
 drucker:
 gedruckt_am:
 ergebnis:
+auto: nein – Teil liegt zu weit hinten (Y bis 251): Druckkopf kommt nicht dahinter. In Bambu Studio nach vorn schieben (Y-Ende höchst
 ---
 
 

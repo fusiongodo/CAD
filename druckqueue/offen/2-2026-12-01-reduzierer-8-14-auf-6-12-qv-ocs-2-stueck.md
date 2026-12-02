@@ -16,6 +16,7 @@ einstellungen:
 drucker:
 gedruckt_am:
 ergebnis:
+auto: nein – Slicen fehlgeschlagen:
 ---
 
 

@@ -16,6 +16,10 @@ einstellungen:
 drucker:
 gedruckt_am:
 ergebnis:
+auto: druckqueue/dateien/2-2026-12-01-produktkasten-v2-display-mulde-kloetzche/produktkasten_v2_mulde.dauer.gcode.3mf
+auto_dauer_min: 111
+auto_gramm: 100
+auto_material: PLA
 ---
 
 
