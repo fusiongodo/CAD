@@ -1,0 +1,39 @@
+{
+  "id": "f20-maskenadapter",
+  "name": "F20-Maskenadapter",
+  "stand": "2026-12-02",
+  "notiz": "Leichter Ring mit Wippen-Clips und Y-Stück für die F20-Maske (IHHT), ersetzt das schwere Y-Ventil.",
+  "komponenten": [
+    {
+      "id": "adapter",
+      "name": "Ring und Y-Stück",
+      "notiz": "",
+      "teile": [
+        {
+          "id": "f20-ring",
+          "name": "F20-Ring",
+          "anzahl": 1,
+          "version": "R8",
+          "quelle": "ihht-pi/CAD/f20-adapter/f20_ring.py",
+          "jobs": [
+            "2026-11-30-f20-ring-r8-volle-standflaeche-band-1-44"
+          ],
+          "status": "gedruckt",
+          "notiz": "Gewinner R8 vorne Spalte 5 (nase_z 2,6, Band 1,76) sitzt wie angegossen (Queue/README 01.12.); stammt von der Variantenplatte"
+        },
+        {
+          "id": "f20-y",
+          "name": "Y-Stück",
+          "anzahl": 1,
+          "version": "Y2",
+          "quelle": "ihht-pi/CAD/f20-adapter/f20_y.py",
+          "jobs": [
+            "2026-12-01-f20-y2-gabel-70-mit-steckrohr-aus-yt1-sp"
+          ],
+          "status": "gedruckt",
+          "notiz": "gedruckt 01./02.12. (Queue); an der Maske noch nicht beurteilt"
+        }
+      ]
+    }
+  ]
+}

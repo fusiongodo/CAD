@@ -1,0 +1,65 @@
+{
+  "id": "scan-base",
+  "name": "Scan-Base",
+  "stand": "2026-12-02",
+  "notiz": "Halterung für den Creality CR-Scan Raptor, um kleine flache Teile hochkant zu scannen (aktuell v2 light).",
+  "komponenten": [
+    {
+      "id": "scan-base",
+      "name": "Scan-Base v2",
+      "notiz": "",
+      "teile": [
+        {
+          "id": "base",
+          "name": "Base",
+          "anzahl": 1,
+          "version": "v2",
+          "quelle": "scan-base/quelle/scan_base_v2.py",
+          "jobs": [],
+          "status": "?",
+          "notiz": "README nennt keinen Druckstand"
+        },
+        {
+          "id": "kopf-a",
+          "name": "Kopf A (Keilklemme)",
+          "anzahl": 1,
+          "version": "v2",
+          "quelle": "scan-base/quelle/scan_base_v2.py",
+          "jobs": [],
+          "status": "?",
+          "notiz": "README nennt keinen Druckstand"
+        },
+        {
+          "id": "keil",
+          "name": "Keil",
+          "anzahl": 2,
+          "version": "v2",
+          "quelle": "scan-base/quelle/scan_base_v2.py",
+          "jobs": [],
+          "status": "?",
+          "notiz": "README nennt keinen Druckstand; 1 Reserve"
+        },
+        {
+          "id": "kopf-b",
+          "name": "Kopf B (Platte)",
+          "anzahl": 1,
+          "version": "v2",
+          "quelle": "scan-base/quelle/scan_base_v2.py",
+          "jobs": [],
+          "status": "?",
+          "notiz": "README nennt keinen Druckstand"
+        },
+        {
+          "id": "federklemme",
+          "name": "Federklemme",
+          "anzahl": 1,
+          "version": "v2",
+          "quelle": "scan-base/quelle/scan_base_v2.py",
+          "jobs": [],
+          "status": "?",
+          "notiz": "README nennt keinen Druckstand"
+        }
+      ]
+    }
+  ]
+}

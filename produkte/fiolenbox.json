@@ -1,0 +1,82 @@
+{
+  "id": "fiolenbox",
+  "name": "Fiolenbox",
+  "stand": "2026-12-02",
+  "notiz": "Box für 12 Fiolen Ø 16 mit Stülpdeckel, dazu Sammelbox für 9 Boxen. Fiolenbox 11 (Deckel bombenfest, nicht mehr drucken) und 10×10 nur als Dateien.",
+  "komponenten": [
+    {
+      "id": "fiolenbox-16",
+      "name": "Fiolenbox 16 (4 × 3)",
+      "notiz": "",
+      "teile": [
+        {
+          "id": "fiolenbox-unterteil",
+          "name": "Unterteil",
+          "anzahl": 1,
+          "version": "v2",
+          "quelle": "fiolenbox/quelle/fiolenbox_v2.py",
+          "jobs": [],
+          "status": "gedruckt",
+          "notiz": "passungen.html 18.11.: Unterteil v2 gedruckt"
+        },
+        {
+          "id": "fiolenbox-deckel",
+          "name": "Deckel",
+          "anzahl": 1,
+          "version": "v3",
+          "quelle": "fiolenbox/quelle/fiolenbox_v3.py",
+          "jobs": [],
+          "status": "?",
+          "notiz": "Deckel v3 = Maße von Testring 6 (passt am besten); ob als ganzer Deckel gedruckt: nicht notiert"
+        }
+      ]
+    },
+    {
+      "id": "sammelbox",
+      "name": "Sammelbox 3 × 3",
+      "notiz": "",
+      "teile": [
+        {
+          "id": "sammelbox-wanne",
+          "name": "Sammelbox Wanne",
+          "anzahl": 1,
+          "version": "v3",
+          "quelle": "fiolenbox/quelle/sammelbox_v3.py",
+          "jobs": [],
+          "status": "fehlt",
+          "notiz": "README: große Teile erst nach der Testserie"
+        },
+        {
+          "id": "sammelbox-deckel",
+          "name": "Sammelbox Deckel",
+          "anzahl": 1,
+          "version": "v3",
+          "quelle": "fiolenbox/quelle/sammelbox_v3.py",
+          "jobs": [],
+          "status": "fehlt",
+          "notiz": "README: große Teile erst nach der Testserie"
+        },
+        {
+          "id": "sammelbox-klappe",
+          "name": "Klappe",
+          "anzahl": 4,
+          "version": "v3",
+          "quelle": "fiolenbox/quelle/sammelbox_v3.py",
+          "jobs": [],
+          "status": "?",
+          "notiz": "Testserie 27.11. gedruckt, M2-Löcher zu eng (Skript jetzt 2,8/2,0, Datei noch alt); welche Klappe (1/2) gewinnt: ?"
+        },
+        {
+          "id": "sammelbox-zunge",
+          "name": "Zunge",
+          "anzahl": 4,
+          "version": "v3",
+          "quelle": "fiolenbox/quelle/sammelbox_v3.py",
+          "jobs": [],
+          "status": "?",
+          "notiz": "Testserie 27.11. gedruckt, Löcher zu eng; welche Zunge (1–3) gewinnt: ?"
+        }
+      ]
+    }
+  ]
+}

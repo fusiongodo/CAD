@@ -1,0 +1,95 @@
+{
+  "id": "gesichtsfoto-gestell",
+  "name": "Gesichtsfoto-Gestell",
+  "stand": "2026-12-02",
+  "notiz": "Tischgestell für reproduzierbare Gesichts-, Lippen- und Zungenfotos mit dem iPhone 14 Pro Max (v4), alle Teile inkl. M10-Verbinder gedruckt.",
+  "komponenten": [
+    {
+      "id": "gestell",
+      "name": "Gestell v4",
+      "notiz": "",
+      "teile": [
+        {
+          "id": "kopfrahmen",
+          "name": "Kopfrahmen",
+          "anzahl": 1,
+          "version": "v4",
+          "quelle": "gesichtsfoto-gestell/druck/1_kopfrahmen.stl",
+          "jobs": [],
+          "status": "?",
+          "notiz": "README v4 nennt keinen Druckstand"
+        },
+        {
+          "id": "kopfbuegel",
+          "name": "Kopfbügel",
+          "anzahl": 1,
+          "version": "v4",
+          "quelle": "gesichtsfoto-gestell/druck/2_kopfbuegel_kopfueber.stl",
+          "jobs": [],
+          "status": "?",
+          "notiz": "README v4 nennt keinen Druckstand"
+        },
+        {
+          "id": "kinnhebel",
+          "name": "Kinnhebel",
+          "anzahl": 1,
+          "version": "v4",
+          "quelle": "gesichtsfoto-gestell/druck/3_kinnhebel.stl",
+          "jobs": [],
+          "status": "?",
+          "notiz": "README v4 nennt keinen Druckstand"
+        },
+        {
+          "id": "traeger-wiege",
+          "name": "Träger mit Handy-Wiege",
+          "anzahl": 1,
+          "version": "v4",
+          "quelle": "gesichtsfoto-gestell/druck/4_traeger_mit_wiege.stl",
+          "jobs": [],
+          "status": "?",
+          "notiz": "README v4 nennt keinen Druckstand"
+        },
+        {
+          "id": "gelenkbolzen",
+          "name": "Gelenkbolzen M10 × 82",
+          "anzahl": 1,
+          "version": "v4",
+          "quelle": "gesichtsfoto-gestell/druck/5_gelenkbolzen_M10x82.stl",
+          "jobs": [],
+          "status": "?",
+          "notiz": "README v4 nennt keinen Druckstand"
+        },
+        {
+          "id": "gabelschraube",
+          "name": "Gabelschraube M10 × 31",
+          "anzahl": 2,
+          "version": "v4",
+          "quelle": "gesichtsfoto-gestell/druck/6_gabelschraube_M10x31_2x.stl",
+          "jobs": [],
+          "status": "?",
+          "notiz": "README v4 nennt keinen Druckstand"
+        },
+        {
+          "id": "buegelschraube",
+          "name": "Bügelschraube M10 × 20",
+          "anzahl": 2,
+          "version": "v4",
+          "quelle": "gesichtsfoto-gestell/druck/7_buegelschraube_M10x20_2x.stl",
+          "jobs": [],
+          "status": "?",
+          "notiz": "README v4 nennt keinen Druckstand"
+        },
+        {
+          "id": "mutter-m10",
+          "name": "Rändelmutter M10",
+          "anzahl": 3,
+          "version": "v4",
+          "quelle": "gesichtsfoto-gestell/druck/8_mutter_M10_3x.stl",
+          "jobs": [],
+          "status": "?",
+          "notiz": "README v4 nennt keinen Druckstand"
+        }
+      ]
+    }
+  ]
+}

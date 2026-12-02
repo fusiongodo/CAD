@@ -1,0 +1,589 @@
+{
+  "id": "ihht-gasmischer",
+  "name": "IHHT-Gasmischer",
+  "stand": "2026-12-02",
+  "notiz": "Gasmischer-Kasten Produktkasten V3 (fable) = gedruckte V2-Wannen + Bürkle-PP-Verbinder, mit 2 Quetschventilen, 3 OCS, Pi/Pico und Display. CPAP-Adapter (Tagplatte 01.12.), O2-Mundstück und Development-Wand gehören nicht zum V3-Kasten.",
+  "komponenten": [
+    {
+      "id": "gehaeuse",
+      "name": "Gehäuse (Produktkasten)",
+      "notiz": "V2-Teile, in V3 unverändert. Kein Teil laut Quelle schon zusammengebaut.",
+      "teile": [
+        {
+          "id": "wanne-links",
+          "name": "Wanne links",
+          "anzahl": 1,
+          "version": "V2",
+          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2WanneL",
+          "jobs": [
+            "2026-11-30-pk-v2-wanne-links"
+          ],
+          "status": "gedruckt",
+          "notiz": "gedruckt 01.12. (Queue); bleibt in V3 unverändert (produktkasten_v3_fable.md). Stützen unter der Bodenlasche, ein Loch gerissen"
+        },
+        {
+          "id": "wanne-rechts",
+          "name": "Wanne rechts",
+          "anzahl": 1,
+          "version": "V2",
+          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2WanneR",
+          "jobs": [
+            "2026-11-30-pk-v2-wanne-rechts"
+          ],
+          "status": "gedruckt",
+          "notiz": "gedruckt 01.12. (Queue); bleibt in V3"
+        },
+        {
+          "id": "deckel-rahmen-links",
+          "name": "Deckel-Rahmen links (flach)",
+          "anzahl": 1,
+          "version": "V2",
+          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2RahmenL",
+          "jobs": [
+            "2026-12-01-produktkasten-v2-deckel-links-flach-ohne"
+          ],
+          "status": "gedruckt",
+          "notiz": "gedruckt 02.12. von Hand (Queue); erster Versuch 02.12. Fehldruck (drucklog)"
+        },
+        {
+          "id": "deckel-rahmen-rechts",
+          "name": "Deckel-Rahmen rechts",
+          "anzahl": 1,
+          "version": "V2",
+          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2RahmenR",
+          "jobs": [
+            "2026-12-01-produktkasten-v2-tagplatte-ohne-distanzp"
+          ],
+          "status": "gedruckt",
+          "notiz": "Tagplatte gedruckt 01.12. (drucklog, Queue)"
+        },
+        {
+          "id": "display-mulde",
+          "name": "Display-Mulde",
+          "anzahl": 1,
+          "version": "V2",
+          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2Mulde",
+          "jobs": [
+            "2026-12-01-produktkasten-v2-display-mulde-kloetzche"
+          ],
+          "status": "gedruckt",
+          "notiz": "gedruckt 02.12. (Queue)"
+        },
+        {
+          "id": "mulde-kloetzchen",
+          "name": "Klötzchen Mittelschraube",
+          "anzahl": 1,
+          "version": "V2",
+          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2MuldeKlotz",
+          "jobs": [
+            "2026-12-01-produktkasten-v2-display-mulde-kloetzche"
+          ],
+          "status": "gedruckt",
+          "notiz": "auf der Mulden-Platte"
+        },
+        {
+          "id": "display-klappe",
+          "name": "Display-Klappe",
+          "anzahl": 1,
+          "version": "V2",
+          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2Klappe",
+          "jobs": [
+            "2026-12-01-produktkasten-v2-klappe-2-qv-getriebepla"
+          ],
+          "status": "gedruckt",
+          "notiz": "gedruckt 01.12. (drucklog, Queue)"
+        }
+      ]
+    },
+    {
+      "id": "blenden",
+      "name": "Blenden (Anschlüsse)",
+      "notiz": "Gedruckte V2-Blenden/Formstücke entfallen (Bürkle-PP-Teile statt gedruckter Gaswege).",
+      "teile": [
+        {
+          "id": "blende-eingang",
+          "name": "Blende Eingang (Doppelblende hi/lo)",
+          "anzahl": 1,
+          "version": "V3",
+          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v3_fable.py p3BlendeEingang",
+          "jobs": [
+            "2026-12-02-pk-v3-blenden-riegel"
+          ],
+          "status": "fehlt",
+          "notiz": "Blenden-Platte 02.12. abgebrochen (zu viel Support), Job verworfen; noch offen: teilen oder mit Stützen (produktkasten_v3_fable.md, Historie 02.12.)"
+        },
+        {
+          "id": "blende-ablass",
+          "name": "Blende Ablass",
+          "anzahl": 1,
+          "version": "V3",
+          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v3_fable.py p3BlendeAblass",
+          "jobs": [
+            "2026-12-02-pk-v3-blenden-riegel"
+          ],
+          "status": "fehlt",
+          "notiz": "Blenden-Platte 02.12. abgebrochen (zu viel Support), Job verworfen; noch offen: teilen oder mit Stützen (produktkasten_v3_fable.md, Historie 02.12.)"
+        },
+        {
+          "id": "blende-patient",
+          "name": "Blende Patient",
+          "anzahl": 1,
+          "version": "V3",
+          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v3_fable.py p3BlendePatient",
+          "jobs": [
+            "2026-12-02-pk-v3-blenden-riegel"
+          ],
+          "status": "fehlt",
+          "notiz": "Blenden-Platte 02.12. abgebrochen (zu viel Support), Job verworfen; noch offen: teilen oder mit Stützen (produktkasten_v3_fable.md, Historie 02.12.)"
+        }
+      ]
+    },
+    {
+      "id": "innenausbau",
+      "name": "Riegel, Träger und Halter",
+      "notiz": "V3-Neuteile für die Bürkle-PP-Verbinder; Klemmen PASS 0,2 ungeprüft, nach Bürkle-Lieferung nachmessen.",
+      "teile": [
+        {
+          "id": "riegel-oben-links",
+          "name": "Riegel oben links",
+          "anzahl": 1,
+          "version": "V3",
+          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v3_fable.py p3RiegelOL",
+          "jobs": [
+            "2026-12-02-pk-v3-riegel-unten-l-oben-l-r-ohne-stuet",
+            "2026-12-02-pk-v3-blenden-riegel"
+          ],
+          "status": "fehlt",
+          "notiz": "V3-Riegel (Vorbohrungen, links ausgeklinkt) noch nicht gedruckt, Platte riegel in der Queue. Alternative laut produktkasten_v3_fable.md Offen 6: V2-Riegel (gedruckt 01.12.) von Hand ausklinken/vorbohren"
+        },
+        {
+          "id": "riegel-oben-rechts",
+          "name": "Riegel oben rechts",
+          "anzahl": 1,
+          "version": "V3",
+          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v3_fable.py p3RiegelOR",
+          "jobs": [
+            "2026-12-02-pk-v3-riegel-unten-l-oben-l-r-ohne-stuet",
+            "2026-12-02-pk-v3-blenden-riegel"
+          ],
+          "status": "fehlt",
+          "notiz": "V3-Riegel (Vorbohrungen, links ausgeklinkt) noch nicht gedruckt, Platte riegel in der Queue. Alternative laut produktkasten_v3_fable.md Offen 6: V2-Riegel (gedruckt 01.12.) von Hand ausklinken/vorbohren"
+        },
+        {
+          "id": "riegel-unten-links",
+          "name": "Riegel unten links",
+          "anzahl": 1,
+          "version": "V3",
+          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v3_fable.py p3RiegelUL",
+          "jobs": [
+            "2026-12-02-pk-v3-riegel-unten-l-oben-l-r-ohne-stuet",
+            "2026-12-02-pk-v3-blenden-riegel"
+          ],
+          "status": "fehlt",
+          "notiz": "V3-Riegel (Vorbohrungen, links ausgeklinkt) noch nicht gedruckt, Platte riegel in der Queue. Alternative laut produktkasten_v3_fable.md Offen 6: V2-Riegel (gedruckt 01.12.) von Hand ausklinken/vorbohren"
+        },
+        {
+          "id": "riegel-unten-rechts",
+          "name": "Riegel unten rechts",
+          "anzahl": 1,
+          "version": "V2",
+          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2RiegelUR",
+          "jobs": [
+            "2026-12-01-produktkasten-v2-riegel-4-stueck"
+          ],
+          "status": "gedruckt",
+          "notiz": "V2 bleibt in V3; Riegel-Platte (4 Stück) gedruckt 01.12."
+        },
+        {
+          "id": "ocs-traeger",
+          "name": "OCS-Träger",
+          "anzahl": 1,
+          "version": "V3",
+          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v3_fable.py p3Traeger",
+          "jobs": [
+            "2026-12-02-pk-v3-traeger"
+          ],
+          "status": "gedruckt",
+          "notiz": "gedruckt 02.12. 15:50 (Queue); ersetzt V2-Träger von der Tagplatte. Zungen-Steifigkeit prüfen"
+        },
+        {
+          "id": "bock-unten",
+          "name": "Bock unten",
+          "anzahl": 1,
+          "version": "V3",
+          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v3_fable.py p3BockUnten",
+          "jobs": [
+            "2026-12-02-pk-v3-halter"
+          ],
+          "status": "?",
+          "notiz": "Halter-Platte V3; Queue 02.12.: 1. Versuch fehlgeschlagen, wieder eingereiht, läuft (druckt/). Auftrag sagt „fertig gedruckt“ – auf der Seite bestätigen"
+        },
+        {
+          "id": "bock-oben",
+          "name": "Bock oben",
+          "anzahl": 1,
+          "version": "V3",
+          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v3_fable.py p3BockOben",
+          "jobs": [
+            "2026-12-02-pk-v3-halter"
+          ],
+          "status": "?",
+          "notiz": "Halter-Platte V3; Queue 02.12.: 1. Versuch fehlgeschlagen, wieder eingereiht, läuft (druckt/). Auftrag sagt „fertig gedruckt“ – auf der Seite bestätigen"
+        },
+        {
+          "id": "bock-aussen-oben",
+          "name": "Bock außen oben (W hi)",
+          "anzahl": 1,
+          "version": "V3",
+          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v3_fable.py p3BockWhiao",
+          "jobs": [
+            "2026-12-02-pk-v3-halter"
+          ],
+          "status": "?",
+          "notiz": "Halter-Platte V3; Queue 02.12.: 1. Versuch fehlgeschlagen, wieder eingereiht, läuft (druckt/). Auftrag sagt „fertig gedruckt“ – auf der Seite bestätigen"
+        },
+        {
+          "id": "bock-aussen-unten",
+          "name": "Bock außen unten (W hi)",
+          "anzahl": 1,
+          "version": "V3",
+          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v3_fable.py p3BockWhiau",
+          "jobs": [
+            "2026-12-02-pk-v3-halter"
+          ],
+          "status": "?",
+          "notiz": "Halter-Platte V3; Queue 02.12.: 1. Versuch fehlgeschlagen, wieder eingereiht, läuft (druckt/). Auftrag sagt „fertig gedruckt“ – auf der Seite bestätigen"
+        },
+        {
+          "id": "halter-winkel-lo-vorn",
+          "name": "Halter Winkel lo vorn",
+          "anzahl": 1,
+          "version": "V3",
+          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v3_fable.py p3HalterWlovorn",
+          "jobs": [
+            "2026-12-02-pk-v3-halter"
+          ],
+          "status": "?",
+          "notiz": "Halter-Platte V3; Queue 02.12.: 1. Versuch fehlgeschlagen, wieder eingereiht, läuft (druckt/). Auftrag sagt „fertig gedruckt“ – auf der Seite bestätigen"
+        },
+        {
+          "id": "halter-reduzierer",
+          "name": "Halter Reduzierer",
+          "anzahl": 1,
+          "version": "V3",
+          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v3_fable.py p3HalterRedlo",
+          "jobs": [
+            "2026-12-02-pk-v3-halter"
+          ],
+          "status": "?",
+          "notiz": "Halter-Platte V3; Queue 02.12.: 1. Versuch fehlgeschlagen, wieder eingereiht, läuft (druckt/). Auftrag sagt „fertig gedruckt“ – auf der Seite bestätigen"
+        },
+        {
+          "id": "halter-t-mix",
+          "name": "Halter T-Stück Mix",
+          "anzahl": 1,
+          "version": "V3",
+          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v3_fable.py p3HalterTmix",
+          "jobs": [
+            "2026-12-02-pk-v3-halter"
+          ],
+          "status": "?",
+          "notiz": "Halter-Platte V3; Queue 02.12.: 1. Versuch fehlgeschlagen, wieder eingereiht, läuft (druckt/). Auftrag sagt „fertig gedruckt“ – auf der Seite bestätigen"
+        },
+        {
+          "id": "halter-y-lo",
+          "name": "Halter Y lo",
+          "anzahl": 1,
+          "version": "V3",
+          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v3_fable.py p3HalterYlo",
+          "jobs": [
+            "2026-12-02-pk-v3-halter"
+          ],
+          "status": "?",
+          "notiz": "Halter-Platte V3; Queue 02.12.: 1. Versuch fehlgeschlagen, wieder eingereiht, läuft (druckt/). Auftrag sagt „fertig gedruckt“ – auf der Seite bestätigen"
+        },
+        {
+          "id": "pi-traeger",
+          "name": "Pi-Träger",
+          "anzahl": 1,
+          "version": "V3",
+          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v3_fable.py p3PiTraeger",
+          "jobs": [
+            "2026-12-02-pk-v3-halter"
+          ],
+          "status": "?",
+          "notiz": "Halter-Platte V3; Queue 02.12.: 1. Versuch fehlgeschlagen, wieder eingereiht, läuft (druckt/). Auftrag sagt „fertig gedruckt“ – auf der Seite bestätigen"
+        },
+        {
+          "id": "pi-huelse",
+          "name": "Distanzhülse Pi",
+          "anzahl": 4,
+          "version": "V3",
+          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v3_fable.py p3PiHuelse1..4",
+          "jobs": [
+            "2026-12-02-pk-v3-halter"
+          ],
+          "status": "?",
+          "notiz": "Halter-Platte V3; Queue 02.12.: 1. Versuch fehlgeschlagen, wieder eingereiht, läuft (druckt/). Auftrag sagt „fertig gedruckt“ – auf der Seite bestätigen"
+        }
+      ]
+    },
+    {
+      "id": "ocs-halter",
+      "name": "Sensor-Halter (OCS)",
+      "notiz": "Steckhalter aus der Development-Wand (development_wand.md), im Kasten auf Träger bzw. Frontwand.",
+      "teile": [
+        {
+          "id": "steckhalter-hi",
+          "name": "Steckhalter OCS hi",
+          "anzahl": 1,
+          "version": "v3.6",
+          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2OCSHalterHi",
+          "jobs": [
+            "2026-12-01-produktkasten-v2-tagplatte-ohne-distanzp"
+          ],
+          "status": "gedruckt",
+          "notiz": "v3.6 auf der Tagplatte gedruckt 01.12. (drucklog); an der Dev-Wand steckt v3.5 (eingebaut, Platine schräg)"
+        },
+        {
+          "id": "steckhalter-mix",
+          "name": "Steckhalter OCS mix",
+          "anzahl": 1,
+          "version": "",
+          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2OCSHalterMix",
+          "jobs": [],
+          "status": "?",
+          "notiz": "drucklog: v3.0 (25.11.) und v3.1 gedruckt, „montiert: ?“; Modell ist v3.5 (development_wand.md), ob die gedruckte Fassung reicht: nicht notiert"
+        },
+        {
+          "id": "steckhalter-lo",
+          "name": "Steckhalter OCS lo",
+          "anzahl": 1,
+          "version": "",
+          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v3_fable.py p3OCSHalterLo",
+          "jobs": [],
+          "status": "?",
+          "notiz": "drucklog „eingebaut“ 25.11.: Steckhalter Lo an der Dev-Wand, Version ?; in V3 nur neue Lage (40 nach rechts, am Träger)"
+        }
+      ]
+    },
+    {
+      "id": "qv-hi",
+      "name": "Quetschventil hi (links)",
+      "notiz": "Druckteile aus ihht-pi CAD/quetschventil bzw. ihht-gasmischer/quelle/qv2; Lager, M8, NEMA sind Kaufteile.",
+      "teile": [
+        {
+          "id": "qv-hi-bodenplatte",
+          "name": "QV hi Bodenplatte (Rahmen)",
+          "anzahl": 1,
+          "version": "Rahmen v2",
+          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVLPlatte",
+          "jobs": [],
+          "status": "eingebaut",
+          "notiz": "Dev-Wand, ihht-pi CAD/quetschventil/VERSUCHE.md V8 (25.11.)"
+        },
+        {
+          "id": "qv-hi-amboss-oben",
+          "name": "QV hi Amboss oben",
+          "anzahl": 1,
+          "version": "Rahmen v2",
+          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVLAmbossO",
+          "jobs": [],
+          "status": "eingebaut",
+          "notiz": "Dev-Wand, ihht-pi CAD/quetschventil/VERSUCHE.md V8 (25.11.)"
+        },
+        {
+          "id": "qv-hi-amboss-unten",
+          "name": "QV hi Amboss unten",
+          "anzahl": 1,
+          "version": "Rahmen v2",
+          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVLAmbossU",
+          "jobs": [],
+          "status": "eingebaut",
+          "notiz": "Dev-Wand, ihht-pi CAD/quetschventil/VERSUCHE.md V8 (25.11.)"
+        },
+        {
+          "id": "qv-hi-steg",
+          "name": "QV hi Steg (Gegenlager 6200)",
+          "anzahl": 1,
+          "version": "Steg 6200",
+          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVLSteg",
+          "jobs": [],
+          "status": "eingebaut",
+          "notiz": "Dev-Wand, ihht-pi CAD/quetschventil/VERSUCHE.md V8 (25.11.); drucklog „Was gerade eingebaut ist“"
+        },
+        {
+          "id": "qv-hi-welle",
+          "name": "QV hi Welle mit Zapfen (M8-Kern)",
+          "anzahl": 1,
+          "version": "e 3,5 M8",
+          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVLWelle",
+          "jobs": [],
+          "status": "?",
+          "notiz": "drucklog 26.11.: M8-Kern-Welle gedruckt (Anzahl ?), M8 geht nicht hinein; eingebaute Welle (e ?) laut V8 nicht notiert"
+        },
+        {
+          "id": "qv-hi-distanzring",
+          "name": "QV hi Distanzring",
+          "anzahl": 1,
+          "version": "e 3,5",
+          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVLRing",
+          "jobs": [],
+          "status": "?",
+          "notiz": "drucklog 25.11.: 1 Ring mit Welle V9 gedruckt, „noch nicht eingebaut“"
+        },
+        {
+          "id": "qv-hi-lagerhuelse",
+          "name": "QV hi Lagerhülse",
+          "anzahl": 1,
+          "version": "weit, Wand 2,5",
+          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVLHuelse",
+          "jobs": [],
+          "status": "?",
+          "notiz": "Hülsen 23.11. gedruckt (eng/weit), dünne 26.11.; ob eingebaut: V8 „nicht notiert“"
+        },
+        {
+          "id": "qv-hi-hohlrad",
+          "name": "QV hi Hohlrad",
+          "anzahl": 1,
+          "version": "ohne Kragen",
+          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVLHohlrad",
+          "jobs": [],
+          "status": "eingebaut",
+          "notiz": "Dev-Wand, ihht-pi CAD/quetschventil/VERSUCHE.md V8 (25.11.) (Getriebe 24.11./Nachtdruck); Hohlrad mit Kragen 26./27.11. gedruckt, Einbau ?"
+        },
+        {
+          "id": "qv-hi-ritzel",
+          "name": "QV hi Ritzel (langer Schaft)",
+          "anzahl": 1,
+          "version": "Ritzel v2",
+          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVLRitzel",
+          "jobs": [],
+          "status": "gedruckt",
+          "notiz": "drucklog 26.11.: 2 Ritzel v2 gedruckt; eingebaut: nicht notiert"
+        },
+        {
+          "id": "qv-hi-getriebeplatte",
+          "name": "QV hi Getriebeplatte",
+          "anzahl": 1,
+          "version": "Motor-Distanz 2",
+          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVLGetriebeplatte",
+          "jobs": [
+            "2026-12-01-produktkasten-v2-klappe-2-qv-getriebepla"
+          ],
+          "status": "gedruckt",
+          "notiz": "auf der Klappen-Platte gedruckt 01.12. (drucklog, Queue)"
+        }
+      ]
+    },
+    {
+      "id": "qv-lo",
+      "name": "Quetschventil lo (rechts)",
+      "notiz": "Druckteile aus ihht-pi CAD/quetschventil bzw. ihht-gasmischer/quelle/qv2; Lager, M8, NEMA sind Kaufteile.",
+      "teile": [
+        {
+          "id": "qv-lo-bodenplatte",
+          "name": "QV lo Bodenplatte (Rahmen)",
+          "anzahl": 1,
+          "version": "Rahmen v2",
+          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVRPlatte",
+          "jobs": [],
+          "status": "eingebaut",
+          "notiz": "Dev-Wand, ihht-pi CAD/quetschventil/VERSUCHE.md V8 (25.11.)"
+        },
+        {
+          "id": "qv-lo-amboss-oben",
+          "name": "QV lo Amboss oben",
+          "anzahl": 1,
+          "version": "Rahmen v2",
+          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVRAmbossO",
+          "jobs": [],
+          "status": "eingebaut",
+          "notiz": "Dev-Wand, ihht-pi CAD/quetschventil/VERSUCHE.md V8 (25.11.)"
+        },
+        {
+          "id": "qv-lo-amboss-unten",
+          "name": "QV lo Amboss unten",
+          "anzahl": 1,
+          "version": "Rahmen v2",
+          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVRAmbossU",
+          "jobs": [],
+          "status": "eingebaut",
+          "notiz": "Dev-Wand, ihht-pi CAD/quetschventil/VERSUCHE.md V8 (25.11.)"
+        },
+        {
+          "id": "qv-lo-steg",
+          "name": "QV lo Steg (Gegenlager 6200)",
+          "anzahl": 1,
+          "version": "Steg 6200",
+          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVRSteg",
+          "jobs": [],
+          "status": "eingebaut",
+          "notiz": "Dev-Wand, ihht-pi CAD/quetschventil/VERSUCHE.md V8 (25.11.); drucklog „Was gerade eingebaut ist“"
+        },
+        {
+          "id": "qv-lo-welle",
+          "name": "QV lo Welle mit Zapfen (M8-Kern)",
+          "anzahl": 1,
+          "version": "e 3,5 M8",
+          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVRWelle",
+          "jobs": [],
+          "status": "?",
+          "notiz": "drucklog 26.11.: M8-Kern-Welle gedruckt (Anzahl ?), M8 geht nicht hinein; eingebaute Welle (e ?) laut V8 nicht notiert"
+        },
+        {
+          "id": "qv-lo-distanzring",
+          "name": "QV lo Distanzring",
+          "anzahl": 1,
+          "version": "e 3,5",
+          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVRRing",
+          "jobs": [],
+          "status": "?",
+          "notiz": "drucklog 25.11.: 1 Ring mit Welle V9 gedruckt, „noch nicht eingebaut“"
+        },
+        {
+          "id": "qv-lo-lagerhuelse",
+          "name": "QV lo Lagerhülse",
+          "anzahl": 1,
+          "version": "weit, Wand 2,5",
+          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVRHuelse",
+          "jobs": [],
+          "status": "?",
+          "notiz": "Hülsen 23.11. gedruckt (eng/weit), dünne 26.11.; ob eingebaut: V8 „nicht notiert“"
+        },
+        {
+          "id": "qv-lo-hohlrad",
+          "name": "QV lo Hohlrad",
+          "anzahl": 1,
+          "version": "ohne Kragen",
+          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVRHohlrad",
+          "jobs": [],
+          "status": "eingebaut",
+          "notiz": "Dev-Wand, ihht-pi CAD/quetschventil/VERSUCHE.md V8 (25.11.) (Getriebe 24.11./Nachtdruck); Hohlrad mit Kragen 26./27.11. gedruckt, Einbau ?"
+        },
+        {
+          "id": "qv-lo-ritzel",
+          "name": "QV lo Ritzel (langer Schaft)",
+          "anzahl": 1,
+          "version": "Ritzel v2",
+          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVRRitzel",
+          "jobs": [],
+          "status": "gedruckt",
+          "notiz": "drucklog 26.11.: 2 Ritzel v2 gedruckt; eingebaut: nicht notiert"
+        },
+        {
+          "id": "qv-lo-getriebeplatte",
+          "name": "QV lo Getriebeplatte",
+          "anzahl": 1,
+          "version": "Motor-Distanz 2",
+          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVRGetriebeplatte",
+          "jobs": [
+            "2026-12-01-produktkasten-v2-klappe-2-qv-getriebepla"
+          ],
+          "status": "gedruckt",
+          "notiz": "auf der Klappen-Platte gedruckt 01.12. (drucklog, Queue)"
+        }
+      ]
+    }
+  ]
+}
