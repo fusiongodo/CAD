@@ -16,7 +16,7 @@ einstellungen:
 drucker:
 gedruckt_am:
 ergebnis:
-auto: nein – Slicen fehlgeschlagen:
+auto: nein – Slicen fehlgeschlagen: Param values in 3mf/config error: | sparse_infill_pattern: grid doesn't work at 100% density
 ---
 
 
