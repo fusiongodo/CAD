@@ -57,3 +57,18 @@ Ziel: unterwegs per echtem Anruf erreichbar sein. Ein Agent überwacht alle Clau
 - Trigger: Session wird idle oder stellt Frage → Anruf (Prio) oder SMS/Push (unwichtig)
 - Im Call: Überblick „was ist offen“, Entscheidung diktieren, Agent schickt sie an die Session
 - Offen: Kosten pro Minute, Sicherheit (nur Alex' Nummer, PIN), Mac muss wach bleiben (Deckel offen)
+
+## Druckwart: Platte rutscht beim Abschieben mit (angelegt 02.12.2026)
+
+Problem: Laut Alex rutscht in ca. 3/4 der Fälle die ganze Magnetplatte nach vorn, das Teil bleibt drauf (auch bei Bett ≈ 31 °C).
+Daten: `~/druckwart-lauf/data/haftung.csv` (je Druck Fläche, Brim, Stützen, Temperatur, Ergebnis) + `kommentare.csv` (💬 auf der Seite).
+Stand 02.12.: oben 2× sauber (2864 / 7803 mm², kein Brim), unten 2× Platte mitgerutscht (Halter 9406 mm²; Blenden 6390 mm² mit Brim + Baumstützen,
+gedruckt auf schon verschobener Platte). Schon umgesetzt: Brim aus, Bett beim Kühlen hoch, kein Auto-Nachschieben.
+
+**Ideen (Alex entscheidet)**
+- Andere Druckplatte für Abschiebe-Drucke: glatte PEI-/Cool-Plate oder eine Fläche mit wenig Haftung (3DQue verkauft für Bambu-Farmen
+  eine „frictionless“ Bettfläche); ggf. ein Drucker mit stark haftender Platte für schwierige Teile, die anderen mit glatter.
+- Platte mechanisch sichern: druckbarer Anschlag/Klemme, der die Platte gegen Schub nach vorn hält (z. B. an den hinteren Stiften oder
+  seitlich unter Schiebehöhe 1,5 mm). Bei MakerWorld nur Einlege-Hilfen gefunden, keine fertige Sicherung → selbst konstruieren.
+- Prüfen, ob die Platte unten richtig auf den hinteren Stiften sitzt (Referenzbild 16:14 zeigte sie schon verdreht).
+- Länger/kälter kühlen: Community-Werte 20 bis 60+ min bis PLA von texturiertem PEI loslässt; Raum ist warm.
