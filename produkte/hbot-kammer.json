@@ -17,6 +17,7 @@
           "quelle": "release_valve/quelle/release_valve_a_v4.fs",
           "jobs": [],
           "status": "?",
+          "druckdatei": "produkte/dateien/hbot-kammer/release_valve_a_v4_serie.3mf",
           "notiz": "testreihen.html: Reihe v4 (3 Ø-Varianten) „Druck/Test ausstehend“, Stand Nov.; v1/v2 gedruckt"
         },
         {
@@ -27,6 +28,7 @@
           "quelle": "o2_port_adapter.fs",
           "jobs": [],
           "status": "?",
+          "druckdatei": "produkte/dateien/hbot-kammer/o2_port_adapter.3mf",
           "notiz": "Druckdatei o2_port_adapter.gcode.3mf vom 11.11.; ob gedruckt/benutzt nicht notiert"
         },
         {

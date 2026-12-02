@@ -19,6 +19,7 @@
             "2026-11-30-f20-ring-r8-volle-standflaeche-band-1-44"
           ],
           "status": "gedruckt",
+          "druckdatei": "produkte/dateien/f20-maskenadapter/f20_ring_r8_raster.3mf",
           "notiz": "Gewinner R8 vorne Spalte 5 (nase_z 2,6, Band 1,76) sitzt wie angegossen (Queue/README 01.12.); stammt von der Variantenplatte"
         },
         {
@@ -31,6 +32,7 @@
             "2026-12-01-f20-y2-gabel-70-mit-steckrohr-aus-yt1-sp"
           ],
           "status": "gedruckt",
+          "druckdatei": "produkte/dateien/f20-maskenadapter/f20_y2.3mf",
           "notiz": "gedruckt 01./02.12. (Queue); an der Maske noch nicht beurteilt"
         }
       ]
