@@ -68,6 +68,8 @@ docker compose logs -f druckwart
 - Spuren: in der Druckdatei alle 20 mm über Teil ± 25 mm; beim Abräumen alle 10 mm über das ganze Bett (dünne Reste,
   Baum-Support-Äste).
 - `dauerdruck.schiebe_gcode` bricht ab, wenn `schiebe_z` außerhalb 1–5 mm liegt.
+- **Nach Abbruch erst ab 10 mm Resthöhe** (`min_hoehe_abbruch`, Höhe aus der Abbruchschicht; unbekannt = nicht schieben):
+  früh abgebrochene Drucke sind flach und großflächig, 02.12. ging das in 3 Versuchen nicht runter. Dann Push „von Hand“.
 - **Mindesthöhe 5 mm** (`min_hoehe`): flachere Teile/Reste werden nicht geschoben (nur die Düsenspitze träfe die Kante,
   Last aufs Hotend, rutscht drüber). Queue: `auto: nein – Zu flach zum Abschieben`; Abräumen: Push „bitte von Hand“.
 - Ausgeführt wird das als eigene kleine Druckdatei (`dw-abschieben.gcode.3mf`, Hülle `bambu/dauerdruck/vorlage_nur_schieben.gcode.3mf`
@@ -79,6 +81,6 @@ docker compose logs -f druckwart
 Jeder Schritt, der zu einer Entscheidung führt, landet als Ordner in `data/ereignisse/<Tag>/<Uhrzeit>_<art>/`:
 Bilder (`bild.jpg` + `diff.png` bei Prüfungen, `vorher.jpg` vor jedem Schieben, `jetzt.jpg` bei Fehlschlag und bei
 Alex' Knöpfen) und `meta.json` (Druckerwerte, Zustand, Schwellen, gesendeter G-Code, Kühlverlauf).
-Arten: `druckende`, `pruefung_*` (Entscheidung leer/belegt + Anteil), `nachschieben`, `fehlschlag`, `abraeumen`,
+Arten: `fertig_gedruckt` (Foto bei 100 %, Teil noch auf dem Bett), `druckende`, `pruefung_*` (Entscheidung leer/belegt + Anteil), `nachschieben`, `fehlschlag`, `abraeumen`,
 `alex_*` (Alex' Knopf = Beschriftung; `bezug` zeigt auf die Prüfung davor, z. B. „belegt“ gemeldet, Alex: „frei“).
 

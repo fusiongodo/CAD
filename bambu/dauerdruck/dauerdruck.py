@@ -37,6 +37,7 @@ MARKE = '; ===== dauerdruck'
 # Standardwerte, in config.json überschreibbar
 STANDARD = {
     'kuehlen_min': 12,        # Mindest-Wartezeit nach Druckende mit allen Lüftern
+    'min_hoehe_abbruch': 10,  # nach Abbruch erst ab dieser Resthöhe abräumen (02.12.: flache Reste gingen 3x nicht runter)
     'min_hoehe': 5,           # flacher wird nicht geschoben: nur die Düsenspitze träfe die Kante (Hotend-Last, rutscht drüber)
     'kuehl_temp': 28,         # danach warten, bis das Bett so kalt ist (°C); großflächige Teile ziehen sonst die Platte mit
     'schiebe_z': 1.5,         # Düsenhöhe beim Schieben über dem Bett (mm)

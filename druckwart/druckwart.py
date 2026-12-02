@@ -573,6 +573,10 @@ def kuehl_verfolgen():
     if not zustand['fertig_100']:
         setze(fertig_100=jetzt, kuehl=[[0, bett]])
         log('100 %%: Kühlen beginnt, Bett %.1f °C' % (bett or 0))
+        try:
+            ereignis('fertig_gedruckt', {'bild.jpg': kamerabild(0)}, {'bett_C': bett})
+        except Exception as e:
+            log('Foto bei 100 %% fehlgeschlagen: %s' % e)
         return
     t = round(jetzt - zustand['fertig_100'])
     if bett is not None and t - (zustand['kuehl'][-1][0] if zustand['kuehl'] else -99) >= 30:
@@ -645,7 +649,16 @@ def schritt():
                 setze(hoehe_rest=round(min(zustand['hoehe'], zustand['hoehe'] * st['layer_num'] / st['total_layer_num'] + 2), 1))
             ereignis('fehlschlag', {'jetzt.jpg': kamerabild(0)}, {'zustand_drucker': gs, 'fehler': fehler,
                                                                  'hoehe_rest': zustand.get('hoehe_rest')})
-            if zustand['modus'] == 'auto':
+            cfg = lade_cfg()
+            rest = zustand.get('hoehe_rest')
+            if rest is None or rest < cfg.get('min_hoehe_abbruch', 10):
+                # zu früh abgebrochen: flache, großflächige Reste lassen sich nicht abschieben (02.12.: 3 Versuche)
+                text = ('Druck endete mit %s (Fehler %s) bei ca. %s mm: zu früh für Abschieben. '
+                        'Bitte von Hand abräumen, dann „Job verwerfen“ oder „Job nochmal drucken“.'
+                        % (gs, fehler, '?' if rest is None else '%.1f' % rest))
+                setze(phase='fehler', meldung=text)
+                push('Druckwart: Druck abgebrochen – bitte von Hand abräumen', text, kamerabild(0))
+            elif zustand['modus'] == 'auto':
                 abraeumen_starten('verworfen', 'Druck endete mit %s, Fehler %s' % (gs, fehler))
                 push('Druckwart: Druck fehlgeschlagen, räume ab',
                      '%s: %s (Fehler %s). Bett kühlt, dann schiebe ich die Reste ab; der Job wird verworfen.'
@@ -666,10 +679,12 @@ def schritt():
                 setze(meldung='Abräumen: Lüfter laufen, warte bis das Bett %d °C hat (jetzt %.1f °C), dann schiebe ich ab.'
                       % (ziel, bett))
             return
-        hoehe = zustand.get('hoehe_rest') or zustand.get('hoehe')
-        if hoehe and hoehe < cfg.get('min_hoehe', 5):
-            text = ('Reste nur ca. %.1f mm hoch: zu flach zum Abschieben (Düsenspitze träfe nur die Kante). '
-                    'Bitte von Hand abräumen, dann „Bett ist frei“.' % hoehe)
+        abbruch = zustand.get('raeumen_nach') == 'verworfen'
+        hoehe = zustand.get('hoehe_rest') if abbruch else (zustand.get('hoehe_rest') or zustand.get('hoehe'))
+        grenze = cfg.get('min_hoehe_abbruch', 10) if abbruch else cfg.get('min_hoehe', 5)
+        if hoehe is None or hoehe < grenze:
+            text = ('Reste %s hoch (Grenze %d mm): zu flach zum Abschieben. Bitte von Hand abräumen, dann „Bett ist frei“.'
+                    % ('unbekannt' if hoehe is None else 'ca. %.1f mm' % hoehe, grenze))
             ereignis('abraeumen_zu_flach', {'jetzt.jpg': kamerabild(0)}, {'hoehe': hoehe})
             setze(phase='belegt', meldung=text)
             push('Druckwart: bitte von Hand abräumen', text, kamerabild(0))
