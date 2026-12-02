@@ -366,13 +366,22 @@ def produkte_status():
                                                                (STUFEN[stufe] if stufe >= 0 else '?'))
                 k_aus['teile'].append({'id': t.get('id'), 'name': t.get('name'), 'anzahl': t.get('anzahl'),
                                        'version': t.get('version', ''), 'notiz': t.get('notiz', ''), 'hand': hand,
-                                       'status': status, 'jobs': jliste, 'bild': bild, 'druckdatei': datei})
+                                       'status': status, 'jobs': jliste, 'bild': bild, 'druckdatei': datei,
+                                       'platte': platte_info(datei) if datei else None})
             zaehl = [t for t in k_aus['teile'] if t['status'] not in ('entfällt', 'kauf')]
             k_aus['n'] = len(zaehl)
             k_aus['gedruckt'] = sum(t['status'] in ('gedruckt', 'eingebaut') for t in zaehl)
             k_aus['eingebaut'] = sum(t['status'] == 'eingebaut' for t in zaehl)
             k_aus['offen'] = sum(t['status'] in ('fehlt', '?') for t in zaehl)
             p_aus['komponenten'].append(k_aus)
+        platte = {}                     # gleiche Druckdatei = eine Platte: Vorschau und „Drucken“ gelten für alle
+        for ko in p_aus['komponenten']:
+            for t in ko['teile']:
+                if t['druckdatei']:
+                    platte.setdefault(t['druckdatei'], []).append(t['name'])
+        for ko in p_aus['komponenten']:
+            for t in ko['teile']:
+                t['platte_mit'] = [n for n in platte.get(t['druckdatei'], []) if n != t['name']]
         for k in ('n', 'gedruckt', 'eingebaut', 'offen'):
             p_aus[k] = sum(ko[k] for ko in p_aus['komponenten'])
         produkte.append(p_aus)
@@ -414,6 +423,9 @@ def job_info(stem):
             'material': info.get('material', ''), 'support': slice_support(dd_datei) if dd_datei else None,
             'halten': bool(meta.get('halten')), 'wunsch': meta.get('drucker_wunsch', '') or '',
             'startbar': bool(dd_datei) and (not auto.startswith('nein') or sperre_support),
+            'geaendert': bool(dd_datei) and (REPO / meta.get('datei', 'x')).exists()
+                         and (REPO / meta['datei']).stat().st_mtime > dd_datei.stat().st_mtime + 1,
+            'datei': meta.get('datei', ''), 'vorlage': meta.get('vorlage', ''),
             'grund': auto[4:].strip(' –-') if auto.startswith('nein') and not sperre_support else ''}
 
 
@@ -449,8 +461,43 @@ def teil_vorbereiten(produkt, teil):
         if not jp.exists():
             return {'fehler': 'Job wurde nicht angelegt'}
         dq.set_field(jp, 'halten', 'ja – wartet auf Bestätigung in der Vorschau')
+        dq.set_field(jp, 'vorlage', t['druckdatei'])
         commit('Vorschau %s (gehalten)' % name)
     return job_info(name)
+
+
+def in_bambu(stem):
+    """Druckdatei des Jobs in Bambu Studio öffnen (Druckwart läuft auf dem Mac). Speichern dort = Änderung."""
+    st, p = job_pfad(stem, ['offen'])
+    if not p:
+        return 'Job nicht in der Warteschlange'
+    datei = REPO / dq.parse(p)[0].get('datei', 'x')
+    if not datei.exists():
+        return 'Datei fehlt'
+    subprocess.Popen(['open', '-a', 'BambuStudio', str(datei)])
+    log('In Bambu Studio geöffnet: %s' % datei.name)
+    return 'ok'
+
+
+def job_neu_vorbereiten(stem):
+    """Nach Speichern in Bambu Studio: neu slicen + Abschiebeblock, Job bleibt gehalten. Die geänderte Platte wird
+    auch zur Vorlage des Teils (produkte/dateien/…), damit spätere Drucke sie nehmen."""
+    with start_sperre, git_sperre:
+        st, p = job_pfad(stem, ['offen'])
+        if not p:
+            return {'fehler': 'Job nicht in der Warteschlange'}
+        dq.set_field(p, 'halten', 'ja – nach Änderung neu vorbereitet, wartet auf Bestätigung')
+        for k in ('auto', 'auto_dauer_min', 'auto_gramm', 'auto_material'):
+            dq.set_field(p, k, '')
+        meta, _ = dq.parse(p)
+        log('Neu vorbereiten nach Änderung: %s' % stem)
+        dq.auto_vorbereiten(p)
+        vorlage = meta.get('vorlage')
+        if vorlage and (REPO / vorlage).parent.exists():
+            shutil.copy2(REPO / meta['datei'], REPO / vorlage)
+            commit('Druckplatte geändert (Bambu Studio): %s' % vorlage, 'produkte')
+        commit('neu vorbereitet %s' % stem)
+    return job_info(stem)
 
 
 def job_freigeben(stem, wunsch=''):
@@ -480,6 +527,76 @@ def job_freigeben(stem, wunsch=''):
         commit('freigegeben %s%s' % (stem, ' für ' + wunsch if wunsch else ''))
     log('Freigegeben: %s%s' % (stem, ' (nur %s)' % platz_von(wunsch).name if wunsch else ''))
     return 'ok'
+
+
+_platten = {}                     # rel. Pfad -> {mtime, dauer_min, support, fehler}
+_platten_sperre = threading.Lock()
+
+
+def platten_cache_laden():
+    f = DATEN / 'plattencache.json'
+    if f.exists():
+        try:
+            _platten.update(json.loads(f.read_text()))
+        except Exception:
+            pass
+
+
+def platte_info(rel):
+    """Druckzeit + Support einer Druckplatte aus dem Cache (None, solange noch nicht geslict)."""
+    d = _platten.get(rel)
+    try:
+        if d and abs(d['mtime'] - (REPO / rel).stat().st_mtime) < 1:
+            return d
+    except OSError:
+        pass
+    return None
+
+
+def platte_rechnen(rel):
+    """Platte slicen (Bambu-CLI, ohne Abschiebeblock) und Zeit/Support merken. Geslicte Dateien direkt lesen."""
+    import tempfile
+    src = REPO / rel
+    mtime = src.stat().st_mtime
+    d = Path(tempfile.mkdtemp(prefix='dw_platte_'))
+    try:
+        if src.name.endswith('.gcode.3mf'):
+            sliced = src
+        else:
+            sliced = d / 'sliced.gcode.3mf'
+            subprocess.run([dd.BAMBU, '--slice', '0', '--outputdir', str(d), '--export-3mf', 'sliced.gcode.3mf', str(src)],
+                           capture_output=True, text=True, timeout=600)
+        if not sliced.exists():
+            info = {'mtime': mtime, 'fehler': 'Slicen fehlgeschlagen'}
+        else:
+            di = dd.druckinfo(str(sliced))
+            info = {'mtime': mtime, 'dauer_min': round(di['sekunden'] / 60), 'gramm': round(di['gramm']),
+                    'material': di['material'], 'support': slice_support(sliced)}
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+    with _platten_sperre:
+        _platten[rel] = info
+        (DATEN / 'plattencache.json').write_text(json.dumps(_platten, ensure_ascii=False, indent=1))
+    return info
+
+
+class Vorrechner(threading.Thread):
+    """Slict im Hintergrund jede Druckplatte der Stücklisten einmal (und nach jeder Änderung) für die Druckzeit."""
+
+    def __init__(self):
+        super().__init__(daemon=True)
+
+    def run(self):
+        time.sleep(20)
+        while True:
+            try:
+                for rel in sorted({t['druckdatei'] for pr in produkte_status()[0] for k in pr['komponenten']
+                                   for t in k['teile'] if t.get('druckdatei')}):
+                    if platte_info(rel) is None:
+                        platte_rechnen(rel)
+            except Exception:
+                log('Vorrechner:\n' + traceback.format_exc()[-800:])
+            time.sleep(120)
 
 
 def teil_status_setzen(produkt, teil, status):
@@ -1106,6 +1223,10 @@ def aktion(a, job=None, d=None):
         return warum or ('BELEGT' if belegt else 'leer') + ' (%.2f %%)' % zustand['pruefung']
     elif a == 'teil_vorbereiten':
         return teil_vorbereiten(d.get('produkt'), d.get('teil'))
+    elif a == 'in_bambu':
+        return in_bambu(job)
+    elif a == 'job_neu_vorbereiten':
+        return job_neu_vorbereiten(job)
     elif a == 'job_freigeben':
         return job_freigeben(job, d.get('wunsch') or '')
     elif a == 'teil_status':
@@ -1268,6 +1389,8 @@ PLAETZE = [Platz(e) for e in drucker_eintraege()]
 
 def main():
     umziehen_alte_daten()
+    platten_cache_laden()
+    Vorrechner().start()
     for p in PLAETZE:
         p.drucker.start()
         Ablauf(p).start()

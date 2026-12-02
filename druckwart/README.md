@@ -55,6 +55,12 @@ Ein von Hand gestarteter Druck (Bambu Studio) wird angezeigt; der Druckwart star
   Dauer, Material, Support-Warnung, Druckerwahl. „Ja, drucken“ löscht `halten`, setzt `drucker_wunsch` (leer = nächster
   freier) und bestätigt bei Bedarf den Support (`stuetzen: Baum (in der Vorschau bestätigt)`). „Später“ lässt ihn gehalten
   in der Warteschlange („Vorschau & drucken“), „Abbrechen“ verwirft ihn. 👁 an jedem Job: dieselbe Vorschau.
+- **Korrigieren:** im Dialog „In Bambu Studio öffnen“ (öffnet die Job-Kopie der Platte), dort drehen/hinlegen, Cmd+S.
+  Der Dialog fragt alle 3 s nach; ist die Datei neuer als die geslicte, wird neu vorbereitet (Job bleibt gehalten), die
+  3D-Ansicht lädt neu, und die Platte wird zur neuen Vorlage des Teils (`vorlage:` im Job → `produkte/dateien/…`, committet).
+- **Druckzeit vorab:** Hintergrund-Thread slict jede `druckdatei` einmal (Bambu-CLI, ohne Abschiebeblock, also ~12 min
+  weniger als echt), Cache `data/plattencache.json`. Anzeige ⏱ und „Support“ je Teil. Teile mit gleicher Druckdatei
+  liegen auf einer Platte: Vorschau und „Drucken“ gelten für alle, die Zeile sagt „auf einer Druckplatte mit …“.
 - Zeitleiste je Drucker: laufender + wartende Jobs mit geschätzter Fertigzeit (Druckzeit + ~6 min Vorlauf + 15 min Kühlen/Schieben).
 - Warteschlange: ⬆ = dringend (Prio 1), ✕ = verwerfen. Gründe, warum ein Job nicht automatisch läuft.
 - Neben jedem Thumbnail die G-Code-Vorschau nach Linientyp (Außenwand, Überhang, Brücke, Oberfläche, Support grün;

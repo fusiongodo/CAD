@@ -359,8 +359,12 @@ function teilZeile(pr, t) {
       title="Klick: 3D-Ansicht der Druckplatte" onerror="this.classList.add('fehlt')" onclick="V3D.gross('${esc(t.bild)}')">` : '';
   return `<tr class="teil"><td style="width:76px">${bild}</td>
     <td><b>${esc(t.name)}</b>${t.anzahl > 1 ? ` <span class="leise">× ${t.anzahl}</span>` : ''}${t.version ? ` <span class="leise">· ${esc(t.version)}</span>` : ''}
+      ${t.platte_mit && t.platte_mit.length ? `<div style="font-size:12px;color:var(--blau)">auf einer Druckplatte mit: ${t.platte_mit.map(esc).join(', ')} (Vorschau und Drucken gelten für alle)</div>` : ''}
       ${t.notiz ? `<div class="leise" style="font-size:12px">${esc(t.notiz)}</div>` : ''}
       ${jobs ? `<div class="leise" style="font-size:12px">Queue: ${jobs}</div>` : ''}</td>
+    <td class="zahl" style="font-size:13px">${t.druckdatei ? (t.platte ? (t.platte.fehler ? '<span class="leise">' + esc(t.platte.fehler) + '</span>'
+        : `⏱ ${dauer(t.platte.dauer_min)}${t.platte.support ? ' · <span style="color:var(--gelb);font-weight:600">Support</span>' : ''}`)
+        : '<span class="leise">⏱ wird berechnet …</span>') : ''}</td>
     <td><span class="st ${stKlasse(t.status)}">${ST_TEXT[t.status] || esc(t.status)}</span></td>
     <td style="white-space:nowrap;text-align:right">${t.druckdatei && t.status !== 'kauf' ? `<button class="klein" style="font-weight:600" title="${esc(t.druckdatei)}" onclick="drucken('${pr.id}','${t.id}','${esc(t.name).replace(/'/g, '')}')">🖨 Drucken</button> ` : ''}${t.status === 'kauf' ? '' : knopf('eingebaut', '✓ eingebaut') + ' ' + knopf('gedruckt', 'gedruckt') + ' ' + knopf('fehlt', 'fehlt')}</td></tr>`;
 }
@@ -422,7 +426,28 @@ async function vorschauDlg(job) {
   if (d.fehler) { $('dlg-3d').innerHTML = `<div class="warte">${esc(d.fehler)}</div>`; return; }
   dlgZeigen(d);
 }
-async function dlgZeigen(d) {
+let dlgTakt = null, dlgBeschaeftigt = false;
+async function dlgBambu() {
+  const r = await fetch('api/aktion', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({aktion: 'in_bambu', job: dlgJob})});
+  const d = await r.json().catch(() => ({}));
+  zeige(d.ergebnis === 'ok' ? 'Bambu Studio öffnet die Datei. Nach dem Speichern aktualisiert sich die Vorschau.' : (d.ergebnis || 'Fehler'));
+}
+async function dlgPruefen() {
+  if (!$('dlg').classList.contains('da') || !dlgJob || dlgBeschaeftigt) return;
+  const d = await fetch('api/jobinfo/' + encodeURIComponent(dlgJob) + '.json').then(r => r.json()).catch(() => null);
+  if (!d || !d.geaendert) return;
+  dlgBeschaeftigt = true;
+  if (dlgAnsicht && window.V3D) V3D.weg(dlgAnsicht);
+  dlgAnsicht = null;
+  $('dlg-3d').innerHTML = '<div class="warte">Änderung aus Bambu Studio erkannt: slice neu … (ca. 1 min)</div>';
+  const r = await fetch('api/aktion', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({aktion: 'job_neu_vorbereiten', job: dlgJob})});
+  const n = (await r.json().catch(() => ({}))).ergebnis || {};
+  dlgBeschaeftigt = false;
+  if (n.fehler || !n.job) { $('dlg-3d').innerHTML = `<div class="warte">${esc(n.fehler || 'Neu vorbereiten fehlgeschlagen')}</div>`; return; }
+  dlgZeigen(n, true); zeige('Vorschau aktualisiert'); laden();
+}
+setInterval(dlgPruefen, 3000);
+async function dlgZeigen(d, neu) {
   dlgJob = d.job;
   const offen = d.ordner === 'offen';
   const opt = [`<option value="">Nächster freier Drucker</option>`].concat((S ? S.plaetze : []).map(p =>
@@ -436,14 +461,15 @@ async function dlgZeigen(d) {
     ${d.grund ? `<div class="fehl">Nicht automatisch druckbar: ${esc(d.grund)}</div>` : ''}
     ${offen ? `<div class="zeile">Drucker</div><select id="dlg-wunsch">${opt}</select>` : `<div class="zeile leise">Job ist in „${esc(d.ordner)}“.</div>`}
     <div class="knoepfe">
-      ${offen ? `<button class="haupt" ${d.startbar ? '' : 'disabled'} onclick="dlgFreigeben()">Ja, drucken</button>` : ''}
+      ${offen ? `<button class="haupt" ${d.startbar ? '' : 'disabled'} onclick="dlgFreigeben()">Ja, drucken</button>
+        <button onclick="dlgBambu()">In Bambu Studio öffnen und korrigieren</button>` : ''}
       <button onclick="dlgZu()">${offen && d.halten ? 'Später (wartet in der Warteschlange)' : 'Schließen'}</button>
       ${offen ? '<button onclick="dlgVerwerfen()">Abbrechen, Job verwerfen</button>' : ''}</div>
-    ${offen ? '<div class="leise" style="font-size:12px;margin-top:10px">Tür offen lassen.</div>' : ''}
+    ${offen ? '<div class="leise" style="font-size:12px;margin-top:10px">Liegt etwas falsch: in Bambu Studio drehen/hinlegen, mit Cmd+S speichern. Die Vorschau hier aktualisiert sich von selbst (neu slicen ca. 1 min). Tür offen lassen.</div>' : ''}
     <div class="leise" id="dlg-legende" style="font-size:12px;margin-top:10px"></div>`;
   $('dlg-3d').innerHTML = '<div class="warte">Lade 3D …</div>';
   if (!window.V3D) return;
-  const h = await V3D.in($('dlg-3d'), d.job);
+  const h = await V3D.in($('dlg-3d'), d.job, neu);
   if (!h) { $('dlg-3d').innerHTML = '<div class="warte">Keine G-Code-Vorschau</div>'; return; }
   $('dlg-3d').querySelector('.warte')?.remove();
   dlgAnsicht = h;
@@ -585,7 +611,8 @@ window.V3D = {
     document.getElementById('lupe3d-legende').innerHTML = d.typen.map(t => `<span><i style="background:${t.farbe}"></i>${t.name}</span>`).join('') +
       '<span>Innenwände und Füllung ausgeblendet' + (d.jede_schicht > 1 ? `, jede ${d.jede_schicht}. Schicht` : '') + '</span>';
   },
-  async in(el, job) {
+  async in(el, job, neu) {
+    if (neu) daten.delete(job);
     const d = await laden(job);
     if (!d || !d.typen.length) return null;
     const h = aufbauen(el, d, true);
