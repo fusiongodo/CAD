@@ -36,7 +36,8 @@ MARKE = '; ===== dauerdruck'
 
 # Standardwerte, in config.json überschreibbar
 STANDARD = {
-    'kuehlen_min': 12,        # Wartezeit nach Druckende mit allen Lüftern (PLA löst sich unter ~30 °C)
+    'kuehlen_min': 12,        # Mindest-Wartezeit nach Druckende mit allen Lüftern
+    'kuehl_temp': 28,         # danach warten, bis das Bett so kalt ist (°C); großflächige Teile ziehen sonst die Platte mit
     'schiebe_z': 1.5,         # Düsenhöhe beim Schieben über dem Bett (mm)
     'schiebe_f': 4000,        # Schiebegeschwindigkeit (mm/min)
     'spur_abstand': 20,       # Abstand der Schiebespuren in X (mm)
@@ -96,6 +97,9 @@ def schiebe_gcode(box, hoehe, cfg, kuehlen=True):
     if kuehlen and cfg['kuehlen_min'] > 0:
         g += ['M106 P1 S255 ; Bauteillüfter', 'M106 P2 S255 ; Hilfslüfter', 'M106 P3 S255 ; Kammerlüfter']
         g += ['M400 S60'] * int(cfg['kuehlen_min'])
+        if cfg.get('kuehl_temp'):
+            g += ['M190 S%d ; warten, bis das Bett so kalt ist (sonst nimmt das Teil die Platte mit)' % cfg['kuehl_temp'],
+                  'M140 S0']
         g += ['M106 P1 S0', 'M106 P2 S0', 'M106 P3 S0']
     g.append('G1 Z%.1f F900 ; Düse %.0f mm über dem Teil' % (z_frei, z_frei - hoehe))
     for x in spuren(xmin, xmax, cfg):
@@ -174,6 +178,13 @@ def vorbereiten(quelle, ziel, cfg):
         meldungen.append('Anfangslinie ersetzt' if ok else 'WARNUNG: Anfangslinie nicht gefunden, bleibt auf dem Bett')
     if aus_profil:
         meldungen.append('Abschiebeblock aus dem Slicer-Profil übernommen')
+        if cfg.get('kuehl_temp') and not re.search(r'^M190 S\d+ ; warten, bis das Bett', gcode, re.M):
+            # ältere Profil-Blöcke warten nur fest 12 min: Temperatur-Warten nachrüsten
+            gcode, n = re.subn(r'((?:^M400 S60\n)+)(?=M106 P1 S0)',
+                               lambda m: m.group(1) + 'M190 S%d ; warten, bis das Bett so kalt ist (sonst nimmt das Teil '
+                               'die Platte mit)\nM140 S0\n' % cfg['kuehl_temp'], gcode, flags=re.M)
+            meldungen.append('Kühlen bis %d °C nachgerüstet' % cfg['kuehl_temp'] if n
+                             else 'WARNUNG: Kühlblock nicht gefunden, nur feste Wartezeit')
     else:
         block = schiebe_gcode(box, hoehe, cfg)
         stelle = gcode.rfind('; EXECUTABLE_BLOCK_END')

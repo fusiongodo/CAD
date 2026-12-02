@@ -3,8 +3,8 @@
 Stand 01.12.2026, Stufe 1, **Abschieben am P1S einmal erfolgreich getestet** (siehe Versuche). Backlog: `ihht-retrofit/ihht-pi-materialliste/BACKLOG.md`,
 Abschnitt „Continuous Printing mit Auto-Eject“.
 
-Ablauf je Datei: slicen → Anfangslinie durch Füllen über dem Abfallschacht ersetzen → nach dem Druck 12 min mit allen
-Lüftern abkühlen → Druckkopf schiebt das Teil in Spuren nach vorn vom Bett → Bett auf Fotohöhe → Kamerabild gegen das
+Ablauf je Datei: slicen → Anfangslinie durch Füllen über dem Abfallschacht ersetzen → nach dem Druck mindestens 12 min mit allen
+Lüftern abkühlen, dann warten bis Bett ≤ 28 °C → Druckkopf schiebt das Teil in Spuren nach vorn vom Bett → Bett auf Fotohöhe → Kamerabild gegen das
 Referenzbild → leer: nächste Datei; belegt: einmal nachschieben, sonst anhalten und melden.
 
 Rahmen: PLA, Tür offen, **keine Wanne: Teile fallen auf den Boden** (Entscheidung Alex 01.12.2026, nicht neu diskutieren). Drucker steht waagerecht (Schrägstellen bringt nichts, siehe unten).
@@ -20,7 +20,7 @@ Abschiebeblock jetzt als Bambu-Makro im **Machine end G-code**, Teilmaße kommen
 - **Eigene 3MF** (`ihht/bambu.py` `write_3mf`, Standard `abschieben=True`) tragen den Block in den Projekteinstellungen,
   also auch ohne Profilwechsel. Projekteinstellungen beim Öffnen laden.
 - Liegt das Teil hinten über Y 195 (erste Schicht), überspringt das Makro das Abschieben (Kommentar im G-Code).
-- Spuren alle 20 mm in X, nur im Bereich Teil ± 25. 12 min Kühlen ist in der Druckzeit enthalten.
+- Spuren alle 20 mm in X, nur im Bereich Teil ± 25. 12 min Kühlen ist in der Druckzeit enthalten, das Warten auf ≤ 28 °C (`M190 S28`) danach nicht.
 - Die Anfangslinie vorn bleibt bei diesem Weg (Start-G-Code unverändert), sie ist 0,2 flach.
 - Per Bambu-CLI geprüft (Mulde: 13 Spuren ab Y 237; Deckel links: übersprungen). Am Drucker noch nicht gelaufen.
 
@@ -124,6 +124,7 @@ verfälschen und den Stand im IVAR verschlechtern, ohne dass das Schieben einfac
 |---|---|---|---|
 | 01.12.2026 | P1S, PLA, strukturierte PEI, Tür offen, Wanne davor. `f20_y2.dauer.gcode.3mf` per Bambu Studio „Platte drucken“ | f20_y2 (64 × 65 mm, 65 mm hoch, mittig, 1 h 26) | Druck lief, Abschieben **nicht**. Ursache: Die .gcode.3mf enthielt das Modell, Bambu Studio hat sie als Projekt geöffnet und neu geslict, der Abschiebeblock war weg. |
 | 01.12.2026 | Gleich, Teil lag noch ~20 min kalt auf dem Bett. Reine `.gcode` nur mit Abschieben (XY/Z referenzieren, Z hinten an der Stahlkante, 8 mm über dem Schacht spucken, 5 Spuren bei Z 1,5) | f20_y2 | **Hat sehr gut funktioniert.** Kopf hinters Teil, Teil vom Bett geschoben. |
+| 02.12.2026 | Erster Vollautomatik-Lauf über den Druckwart (Mac), Tür offen, keine Wanne. Abschieben nach fest 12 min Kühlen, Spuren bei Z 1,5, F4000 | Produktkasten V2 Display-Mulde + Klötzchen (große Auflagefläche) | **Fast.** Teil haftete noch, der Kopf hat die ganze Magnet-Platte mitgeschoben, bis sie vorn nur noch ~1 cm auflag (blieb liegen). Kameraprüfung meldete „leer“, nächster Job startete (Platte war da wieder gerichtet). Abhilfe: nach den 12 min `M190 S28` (warten bis Bett ≤ 28 °C), in `dauerdruck.py`, `profil_abschieben.py` und im Bambu-Profil; ältere Profil-Blöcke rüstet `vorbereiten` nach. |
 
 Erkenntnisse:
 - **Aus Bambu Studio nur die reine `.gcode` drucken**, nie die `.dauer.gcode.3mf` (wird als Projekt neu geslict).
