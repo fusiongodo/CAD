@@ -761,7 +761,9 @@ def aktion(a, job=None):
                                                                   'fehler_verwerfen': 'Alex: Job verwerfen',
                                                                   'abraeumen': 'Alex: abräumen lassen'}.get(a, a)})
     if a == 'frei':                       # Bett ist frei, weiter
-        if phase == 'belegt':
+        if phase == 'belegt' and zustand.get('raeumen_nach') == 'verworfen':
+            job_abschliessen('verworfen: Druck abgebrochen, von Hand abgeräumt', ziel='verworfen')
+        elif phase == 'belegt':
             job_abschliessen('gedruckt %s, von Hand abgeräumt' % time.strftime('%d.%m. %H:%M'))
         elif phase == 'fehler' and zustand.get('job'):
             job_abschliessen('Druck fehlgeschlagen %s, wieder eingereiht' % time.strftime('%d.%m.'), ziel='offen')
