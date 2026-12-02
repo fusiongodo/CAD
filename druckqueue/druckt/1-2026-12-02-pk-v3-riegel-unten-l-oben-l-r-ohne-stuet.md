@@ -13,7 +13,7 @@ einstellungen:
   material:
   dauer:
   gramm:
-drucker:
+drucker: oben (Druckwart)
 gedruckt_am:
 ergebnis:
 auto: druckqueue/dateien/1-2026-12-02-pk-v3-riegel-unten-l-oben-l-r-ohne-stuet/produktkasten_v3_fable_riegel.dauer.gcode.3mf
