@@ -160,7 +160,8 @@ def vorbereiten(quelle, ziel, cfg):
         raise SystemExit('Genau eine Platte erwartet, gefunden: %s' % platten)
     gname = platten[0]
     gcode = zin.read(gname).decode()
-    if MARKE in gcode:
+    aus_profil = MARKE in gcode   # Abschiebeblock steckt schon im Endskript (Slicer-Profil „P1S Abschieben“)
+    if aus_profil and 'nozzle load line =============================== (ersetzt durch dauerdruck)' in gcode:
         raise SystemExit('Datei ist schon vorbereitet.')
     info = json.loads(zin.read(gname.replace('.gcode', '.json')))
     box = tuple(info['bbox_all'])
@@ -171,11 +172,14 @@ def vorbereiten(quelle, ziel, cfg):
     if cfg['anfangslinie_ersetzen']:
         gcode, ok = anfangslinie_ersetzen(gcode)
         meldungen.append('Anfangslinie ersetzt' if ok else 'WARNUNG: Anfangslinie nicht gefunden, bleibt auf dem Bett')
-    block = schiebe_gcode(box, hoehe, cfg)
-    stelle = gcode.rfind('; EXECUTABLE_BLOCK_END')
-    if stelle < 0:
-        raise SystemExit('; EXECUTABLE_BLOCK_END nicht gefunden')
-    gcode = gcode[:stelle] + block + gcode[stelle:]
+    if aus_profil:
+        meldungen.append('Abschiebeblock aus dem Slicer-Profil übernommen')
+    else:
+        block = schiebe_gcode(box, hoehe, cfg)
+        stelle = gcode.rfind('; EXECUTABLE_BLOCK_END')
+        if stelle < 0:
+            raise SystemExit('; EXECUTABLE_BLOCK_END nicht gefunden')
+        gcode = gcode[:stelle] + block + gcode[stelle:]
 
     ziel = ziel or re.sub(r'(\.gcode)?\.3mf$', '', quelle) + '.dauer.gcode.3mf'
     roh = gcode.encode()
