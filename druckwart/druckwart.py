@@ -274,7 +274,7 @@ def job_abschliessen(ergebnis, ziel='erledigt'):
             dq.set_field(p, 'kuehlen', zustand['kuehl_text'])
         dq.move(p, ziel)
         commit('%s %s (%s)' % (ziel, stem, ergebnis))
-    setze(job=None, hoehe=None, hoehe_rest=None, gestartet=None, lief=False, fertig_100=None, unter_100=False,
+    setze(raeumen_nach=None, job=None, hoehe=None, hoehe_rest=None, gestartet=None, lief=False, fertig_100=None, unter_100=False,
           kuehl=[], kuehl_text='')
 
 
@@ -749,7 +749,8 @@ def aktion(a, job=None):
             return 'Nur bei Fehler oder belegtem Bett'
         if drucker.zustand() in ('RUNNING', 'PREPARE', 'PAUSE'):
             return 'Drucker druckt gerade'
-        abraeumen_starten('verworfen' if phase == 'fehler' else 'erledigt', 'Knopf auf der Seite, Phase %s' % phase)
+        nach = 'verworfen' if phase == 'fehler' or zustand.get('raeumen_nach') == 'verworfen' else 'erledigt'
+        abraeumen_starten(nach, 'Knopf auf der Seite, Phase %s' % phase)
     elif a == 'fehler_verwerfen':
         job_abschliessen('verworfen: Druck fehlgeschlagen', ziel='verworfen')
         setze(phase='bereit', meldung='')
