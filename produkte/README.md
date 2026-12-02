@@ -39,8 +39,14 @@ Eine Datei je Produkt: `produkte/<produkt-id>.json`. Produkt › Komponenten ›
 - `status` (von Hand): `fehlt` | `gedruckt` | `eingebaut` | `?` (unklar, Alex klärt auf der Seite) | `entfällt`.
 - **Angezeigter Status** = der höhere aus `status` und dem Stand der Jobs:
   fehlt < in Queue (Job in `offen/`) < druckt (`druckt/`) < gedruckt (`erledigt/`) < eingebaut.
-  Verworfene Jobs zählen nicht. `?` bleibt `?`, solange kein Job etwas Höheres sagt. `entfällt` zählt nicht mit.
-- Auf der Seite setzt Alex `eingebaut`, `gedruckt`, `fehlt` per Klick; der Druckwart schreibt es hier hinein und committet.
+  Verworfene Jobs zählen nicht. `?` bleibt `?` (Anzeige „unklar“), solange kein Job etwas Höheres sagt. `entfällt` zählt nicht mit.
+- **Klick schlägt ältere Jobs:** Setzt Alex den Status auf der Seite, schreibt der Druckwart `status_am` („JJJJ-MM-TT HH:MM“) dazu.
+  Erledigte Jobs, die davor fertig wurden (`gedruckt_am` + `fertig_um`), zählen dann nicht mehr. So bleibt „fehlt“ nach einem
+  kaputten Druck „fehlt“, bis ein neuer Job läuft (Queue/druckt zählen immer) oder später fertig wird. Ohne `status_am`
+  (von Hand in die JSON geschrieben) gilt die alte Regel „höherer gewinnt“.
+- Auf der Seite setzt Alex `eingebaut`, `gedruckt`, `fehlt` per Klick auf den Status-Chip (oder den Knopf für den nächsten
+  Schritt, bei Platten ab 3 Teilen auch für alle auf einmal); der Druckwart schreibt es hier hinein und committet.
+- Zählung überall gleich: „fehlen“ (rot) = `fehlt`, „unklar“ (gelb) = `?`, „in Arbeit“ = in Queue/druckt.
 - `druckdatei` (optional): Druckplatte im Repo, die dieses Teil enthält (3MF mit Projekteinstellungen, ungeslict oder
   geslict). Liegt unter `produkte/dateien/<produkt>/`. Ohne `druckdatei` nimmt der Druckwart die Datei des letzten Jobs.
   Knopf „Drucken“ im Druckwart: Job anlegen (slicen + Abschiebeblock), 3D-Vorschau, erst nach „Ja, drucken“ startet er.

@@ -19,6 +19,7 @@ import importlib.util
 import json
 import os
 import queue as warteschlange
+import re
 import shutil
 import subprocess
 import sys
@@ -329,6 +330,15 @@ STUFEN = ['fehlt', 'queue', 'druckt', 'gedruckt', 'eingebaut']           # angez
 JOB_STUFE = {'offen': 'queue', 'druckt': 'druckt', 'erledigt': 'gedruckt'}
 
 
+def fertig_uhrzeit(meta):
+    """HH:MM, wann ein erledigter Job fertig war: Feld fertig_um, sonst aus dem Ergebnistext („gedruckt 02.12. 21:53, …“)."""
+    um = str(meta.get('fertig_um') or '').strip().strip('"')
+    if not um:
+        m = re.search(r'gedruckt \d\d\.\d\d\. (\d\d:\d\d)', str(meta.get('ergebnis') or ''))
+        um = m.group(1) if m else ''
+    return um
+
+
 def job_schluessel(stem):
     """Job ohne Prio-Ziffer: 2-2026-11-30-x -> 2026-11-30-x (Prio-Änderung benennt die Datei um)."""
     return stem[2:] if len(stem) > 2 and stem[1] == '-' and stem[0].isdigit() else stem
@@ -355,12 +365,24 @@ def produkte_status():
             jobs.setdefault(job_schluessel(pf.stem), (st, pf.stem))
     zugehoerig = {}
     produkte = []
+    fertig_zeit = {}                            # Stem -> 'JJJJ-MM-TT HH:MM' (wann der erledigte Job fertig war)
+
+    def job_fertig(stem):
+        if stem not in fertig_zeit:
+            try:
+                m = dq.parse(dq.Q / 'erledigt' / (stem + '.md'))[0]
+                fertig_zeit[stem] = ('%s %s' % (m.get('gedruckt_am', ''), fertig_uhrzeit(m) or '00:00')).strip()
+            except Exception:
+                fertig_zeit[stem] = ''
+        return fertig_zeit[stem]
+
     for pr in produkte_laden():
         p_aus = {'id': pr.get('id'), 'name': pr.get('name'), 'notiz': pr.get('notiz', ''), 'komponenten': []}
         for ko in pr.get('komponenten', []):
             k_aus = {'id': ko.get('id'), 'name': ko.get('name'), 'notiz': ko.get('notiz', ''), 'teile': []}
             for t in ko.get('teile', []):
                 hand = t.get('status') or '?'
+                hand_am = str(t.get('status_am') or '')    # per Klick gesetzt: gilt gegen alle Jobs, die davor fertig waren
                 stufe = STUFEN.index(hand) if hand in STUFEN else -1
                 bild, jliste = None, []
                 for key in t.get('jobs', []):
@@ -371,7 +393,8 @@ def produkte_status():
                     jliste.append({'job': stem, 'ordner': st})
                     zugehoerig.setdefault(key, []).append('%s › %s › %s' % (pr.get('name'), ko.get('name'), t.get('name')))
                     if st in JOB_STUFE:
-                        stufe = max(stufe, STUFEN.index(JOB_STUFE[st]))
+                        if not (st == 'erledigt' and hand_am and hand in STUFEN and job_fertig(stem) <= hand_am):
+                            stufe = max(stufe, STUFEN.index(JOB_STUFE[st]))
                         bild = stem if (bild is None or st != 'offen') else bild
                     elif bild is None:
                         bild = stem             # verworfener Job: wenigstens das Bild
@@ -393,7 +416,10 @@ def produkte_status():
             k_aus['n'] = len(zaehl)
             k_aus['gedruckt'] = sum(t['status'] in ('gedruckt', 'eingebaut') for t in zaehl)
             k_aus['eingebaut'] = sum(t['status'] == 'eingebaut' for t in zaehl)
-            k_aus['offen'] = sum(t['status'] in ('fehlt', '?') for t in zaehl)
+            k_aus['fehlt'] = sum(t['status'] == 'fehlt' for t in zaehl)
+            k_aus['unklar'] = sum(t['status'] == '?' for t in zaehl)
+            k_aus['aktiv'] = sum(t['status'] in ('queue', 'druckt') for t in zaehl)
+            k_aus['offen'] = k_aus['fehlt'] + k_aus['unklar']
             p_aus['komponenten'].append(k_aus)
         platte = {}                     # gleiche Druckdatei = eine Platte: Vorschau und „Drucken“ gelten für alle
         for ko in p_aus['komponenten']:
@@ -403,7 +429,7 @@ def produkte_status():
         for ko in p_aus['komponenten']:
             for t in ko['teile']:
                 t['platte_mit'] = [n for n in platte.get(t['druckdatei'], []) if n != t['name']]
-        for k in ('n', 'gedruckt', 'eingebaut', 'offen'):
+        for k in ('n', 'gedruckt', 'eingebaut', 'offen', 'fehlt', 'unklar', 'aktiv'):
             p_aus[k] = sum(ko[k] for ko in p_aus['komponenten'])
         produkte.append(p_aus)
     return produkte, zugehoerig
@@ -648,22 +674,32 @@ class Vorrechner(threading.Thread):
             time.sleep(8)               # oft nachsehen: nach Speichern in Bambu Studio soll die Vorschau schnell neu sein
 
 
-def teil_status_setzen(produkt, teil, status):
+def teil_status_setzen(produkt, teil, status, teile=None):
+    """Hand-Status eines Teils (oder mehrerer: teile=[…], ein Commit) setzen. status_am merkt den Zeitpunkt: ein Klick
+    gilt gegen alle Jobs, die davor fertig waren (z. B. „fehlt“ nach einem kaputten Druck)."""
     if status not in ('fehlt', 'gedruckt', 'eingebaut', '?', 'entfällt'):
         return 'unbekannter Status'
+    ids = [str(x) for x in (teile or [])] or ([teil] if teil else [])
+    if not ids:
+        return 'Teil nicht gefunden'
     pull(True)
     with git_sperre:
         for f in PRODUKTE.glob('*.json'):
             d = json.loads(f.read_text())
             if d.get('id') != produkt:
                 continue
+            n = 0
             for ko in d.get('komponenten', []):
                 for t in ko.get('teile', []):
-                    if t.get('id') == teil:
+                    if t.get('id') in ids:
                         t['status'] = status
-                        f.write_text(json.dumps(d, ensure_ascii=False, indent=2) + '\n')
-                        commit('%s/%s: %s' % (produkt, teil, status), 'produkte')
-                        return 'ok'
+                        t['status_am'] = time.strftime('%Y-%m-%d %H:%M')
+                        n += 1
+            if not n:
+                return 'Teil nicht gefunden'
+            f.write_text(json.dumps(d, ensure_ascii=False, indent=2) + '\n')
+            commit('%s/%s: %s' % (produkt, ids[0] if n == 1 else '%d Teile' % n, status), 'produkte')
+            return 'ok' if n == 1 else '%d Teile: %s' % (n, status)
     return 'Teil nicht gefunden'
 
 
@@ -1405,7 +1441,7 @@ def aktion(a, job=None, d=None):
     elif a == 'job_freigeben':
         return job_freigeben(job, d.get('wunsch') or '')
     elif a == 'teil_status':
-        return teil_status_setzen(d.get('produkt'), d.get('teil'), d.get('status'))
+        return teil_status_setzen(d.get('produkt'), d.get('teil'), d.get('status'), d.get('teile'))
     elif a == 'testpush':
         push('Druckwart: Test', 'Push kommt an.', prio='default')
     else:
@@ -1436,13 +1472,20 @@ def platz_status(p, jetzt):
         akt = {'job': None, 'titel': s.get('subtask_name') or 'Druck von Hand', 'projekt': '',
                'prozent': s.get('mc_percent'), 'schicht': s.get('layer_num'), 'schichten': s.get('total_layer_num'),
                'rest_min': rest, 'kuehlt': False, 'ende': ende}
+    job_titel = ''
+    if zu['job']:
+        try:
+            pf = job_pfad(zu['job'])[1]
+            job_titel = dq.parse(pf)[0].get('titel', '') if pf else ''
+        except Exception:
+            job_titel = ''
     frei_ab = ende if (zu['modus'] == 'auto' and p.drucker.verbunden
                        and zu['phase'] in ('bereit', 'druckt', 'pruefe')) else None
     return {'id': p.id, 'name': p.name, 'zustand': zu, 'drucker': {
         'verbunden': p.drucker.verbunden, 'fehler': p.drucker.fehler, 'gcode_state': p.drucker.zustand(),
         'material': p.drucker.material(), 'bett': s.get('bed_temper'), 'duese': s.get('nozzle_temper'),
         'fehlercode': s.get('print_error')},
-        'aktuell': akt, 'referenz': referenz_pfad().exists(),
+        'aktuell': akt, 'job_titel': job_titel or zu['job'] or '', 'referenz': referenz_pfad().exists(),
         'referenz_alt': not any(aktuell().ordner.glob('referenz_z*.jpg')), 'frei_ab': frei_ab}
 
 
@@ -1469,13 +1512,17 @@ def status_json():
     erledigt = []
     grenze = (datetime.date.today() - datetime.timedelta(days=2)).isoformat()
     for pf in dq.jobs('erledigt'):
-        meta, _ = dq.parse(pf)
+        meta, body = dq.parse(pf)
         if meta.get('gedruckt_am', '') >= grenze:
+            komm = re.findall(r'(?m)^\*\*Alex [^*]*:\*\* *(.*)$', body or '')
+            kommentar = re.sub(r'^\[[^\]]*\] *', '', komm[-1]).strip()[:300] if komm else ''
             # neueste zuerst: nach Fertig-Zeitpunkt, nicht nach Dateiname (der beginnt mit der Prio)
             erledigt.append({'job': pf.stem, 'titel': meta.get('titel', pf.stem), 'ergebnis': meta.get('ergebnis', ''),
-                             'am': meta.get('gedruckt_am', ''), 'drucker': meta.get('drucker', ''),
+                             'am': meta.get('gedruckt_am', ''), 'um': fertig_uhrzeit(meta),
+                             'drucker': meta.get('drucker', '').replace('(Druckwart)', '').strip(),
+                             'kommentar': kommentar, 'kommentiert': bool(komm),
                              'beobachtung': meta.get('beobachtung', ''),
-                             '_sort': (meta.get('gedruckt_am', ''), meta.get('fertig_um', ''), pf.stat().st_mtime)})
+                             '_sort': (meta.get('gedruckt_am', ''), fertig_uhrzeit(meta), pf.stat().st_mtime)})
     erledigt.sort(key=lambda e: e['_sort'], reverse=True)
     for e in erledigt:
         e.pop('_sort')

@@ -37,12 +37,13 @@ heißt: das Teil hält fester als die Magnetplatte, beim Schieben rutscht die Pl
 würde Z auf der verschobenen Platte homen und sie weiter schieben. Darum jetzt: Phase „belegt“, Push „Platte verschoben?“, Alex richtet
 die Platte, nimmt das Teil, „Bett ist frei“. Alte Logik: `"nachschieben_auto": true` in config.json.
 
-**Kommentar je Druck (💬):** In der Druckerkarte („Wie lief …?“ zum zuletzt fertigen Job), im roten Belegt-Kasten und in der Liste „Fertig“.
+**Kommentar je Druck (💬):** In der Druckerkarte („Wie lief …?“ zum zuletzt fertigen Job), nach „Bett ist frei, weiter“ im roten Belegt-Kasten
+(öffnet sich von selbst) und in der Liste „Fertig“ (💬 ✓ = schon kommentiert, der letzte Text ist vorausgefüllt).
 Schnellwahl (sauber abgeschoben, Platte verschoben, Teil blieb liegen …) + Freitext; das Textfeld ist sofort aktiv, also einfach
 hineindiktieren. 🎤 erscheint nur über https/localhost (Browser-Spracherkennung). Speichert im Job (Feld `beobachtung`, Text unten)
 und in `data/kommentare.csv`, Ereignis `alex_kommentar`.
 
-**✓ Schon abgenommen – fertig:** In der Druckerkarte (und im roten Kasten), solange ein Job läuft: Alex hat das Teil schon von Hand
+**✓ Schon abgenommen – fertig:** In der Druckerkarte, solange ein Job läuft (im roten Belegt-Kasten tut „Bett ist frei, weiter“ dasselbe): Alex hat das Teil schon von Hand
 abgenommen. Der Druckwart beendet den Druck (Stop, kein Abschieben/Kühlen mehr), legt den Job als gedruckt ab und öffnet den Kommentar.
 💬 geht auch während des Drucks.
 
@@ -78,32 +79,51 @@ Ein von Hand gestarteter Druck (Bambu Studio) wird angezeigt; der Druckwart star
 
 ## Seite
 
-- Eine Karte je Drucker: Alarm/Knöpfe, laufender Druck mit Fortschritt, Restzeit, „Bett frei ca.“, Kamerabild,
-  Automatik an/aus, Referenzbild aufnehmen, Bett prüfen.
-- **Produkte:** je Produkt und Komponente Fortschritt (gedruckt/eingebaut, fehlend rot), aufklappbar bis zum Teil mit
-  Bild (Klick = 3D der Druckplatte), Status-Chip und Knöpfen „eingebaut / gedruckt / fehlt“ (schreibt in
-  `produkte/<produkt>.json` und committet). Status = höherer aus Hand-Status und Queue-Jobs (siehe `../produkte/README.md`).
-  In der Warteschlange steht an jedem Job „gehört zu: Produkt › Komponente › Teil“ (oder „?“).
-- **🖨 Drucken** am Teil: legt einen Job für die Druckplatte des Teils an (`druckdatei` der Stückliste, sonst Datei des
-  letzten Jobs; slicen + Abschiebeblock), Feld `halten:` hält ihn an. Dialog: 3D-Vorschau (drehen, verschieben, zoomen),
-  Dauer, Material, Support-Warnung, Druckerwahl. „Ja, drucken“ löscht `halten`, setzt `drucker_wunsch` (leer = nächster
-  freier) und bestätigt bei Bedarf den Support (`stuetzen: Baum (in der Vorschau bestätigt)`). „Später“ lässt ihn gehalten
-  in der Warteschlange („Vorschau & drucken“), „Abbrechen“ verwirft ihn. 👁 an jedem Job: dieselbe Vorschau.
-- **Korrigieren:** im Dialog „In Bambu Studio öffnen“ (öffnet die Job-Kopie der Platte), dort drehen/hinlegen, Cmd+S.
+Reihenfolge von oben: Hinweis (falls ein Job auf Bestätigung wartet) → Druckerkarten → Zeitleiste (nur wenn etwas geplant ist) →
+Warteschlange → Produkte → Fertig → Protokoll (eingeklappt, dort auch der Test-Push).
+
+- **Druckerkarte:** Kopf mit Chips (Drucker bereit/druckt/Fehler, „Automatik pausiert“, Filament nur wenn gemeldet, Bett/Düse) und
+  einem Knopf „⏸ Pausieren“ / „▶ Fortsetzen“. Läuft nichts, zeigt die Karte nur Status + Kamera (kein leerer Balken). Selten
+  gebrauchte Knöpfe (Bett prüfen, Referenzbilder) liegen unter „Wartung“; fehlen Referenzbilder, klappt das von selbst auf.
+- **Alarmkasten** (ersetzt den normalen Karteninhalt, ein Kamerabild): „Bett belegt“ = „Bett ist frei, weiter“ (danach öffnet sich
+  der Kommentar), „Nochmal abschieben (erst abkühlen)“, „Nochmal prüfen“. „Druck gestoppt“ = „Bett frei, nochmal drucken“,
+  „Teil ist ok, weiter“, „Verwerfen …“ (Rückfrage: Reste automatisch abschieben = `abraeumen`, sonst `fehler_verwerfen`).
+- **Produkte:** sortiert nach Aktivität (laufende Jobs, dann Produkte mit Queue-Geschichte, fertige zuletzt und blass); Komponenten:
+  in Arbeit → fehlt → unklar → fertig. Überall dieselben Wörter: „x/n gedruckt · y eingebaut · z in Arbeit (blau) · fehlen (rot) ·
+  unklar (gelb)“. Aufklappbar bis zum Teil. Feste Spalten: Bild | Teil | Druckzeit | Status | Aktion (Handy: gestapelt).
+  - **Status-Chip** je Teil: Klick klappt „✓ eingebaut / gedruckt / fehlt“ auf. Daneben nur der Knopf für den nächsten Schritt
+    (fehlt/unklar → „gedruckt“, gedruckt → „✓ eingebaut“). Schreibt in `produkte/<produkt>.json` (`status` + `status_am`) und committet.
+    Ein Klick gilt gegen ältere erledigte Jobs (siehe `../produkte/README.md`), „fehlt“ nach einem kaputten Druck wirkt also.
+  - **Eine Zeile je Druckplatte** (gleiche `druckdatei` = ein Eintrag): Bild + 3D der aktuell geslicten Platte (`data/platten/`),
+    Druckzeit „+ ca. 12 min Kühlen“ (Vorab-Slice ohne Abschiebeblock), Support, darunter die Teile. „druckt außerdem: …“ nennt Teile
+    derselben Platte aus anderen Komponenten. Ab 3 Teilen ein Sammelknopf („alle gedruckt“ / „alle ✓ eingebaut“; Aktion
+    `teil_status` mit `teile: [...]`, ein Commit).
+  - **🖨 Drucken** je Platte: kräftig, wenn etwas fehlt/unklar ist; „↻ nochmal drucken“ (blass), wenn alles gedruckt ist;
+    „👁 in Queue / druckt gerade“ statt Drucken, solange ein Job dieser Platte läuft (kein Duplikat).
+    Legt einen Job an (slicen + Abschiebeblock), Feld `halten:` hält ihn an. Dialog: 3D-Vorschau, Dauer, Material, „Fertig
+    frühestens HH:MM“, Support-Warnung, Druckerwahl mit „jetzt frei / frei ab …“. „Ja, drucken“ löscht `halten`, setzt
+    `drucker_wunsch` (leer = nächster freier) und bestätigt bei Bedarf den Support (`stuetzen: Baum (in der Vorschau bestätigt)`).
+    „Später“, Escape oder Klick daneben lassen ihn gehalten in der Warteschlange (Meldung + blauer Hinweis ganz oben,
+    „Vorschau & drucken“), „Job verwerfen“ verwirft ihn. Auf dem Handy stehen die Knöpfe über der 3D-Ansicht.
+  - **✎ Bambu Studio** an der Platte öffnet die 3MF (`produkte/dateien/…`); nach Cmd+S merkt der Vorrechner (alle 8 s) die
+    Änderung, slict neu, committet die Platte, die Zeile zeigt den neuen Stand.
+- **Korrigieren im Dialog:** „In Bambu Studio korrigieren“ (öffnet die Job-Kopie der Platte), dort drehen/hinlegen, Cmd+S.
   Der Dialog fragt alle 3 s nach; ist die Datei neuer als die geslicte, wird neu vorbereitet (Job bleibt gehalten), die
   3D-Ansicht lädt neu, und die Platte wird zur neuen Vorlage des Teils (`vorlage:` im Job → `produkte/dateien/…`, committet).
-- **Eine Zeile je Druckplatte** (gleiche `druckdatei` = ein Eintrag): Bild + 3D der aktuell geslicten Platte
-  (`data/platten/`), Druckzeit, Support, Teile mit Status. **✎ In Bambu Studio** öffnet die 3MF (`produkte/dateien/…`);
-  nach Cmd+S merkt der Vorrechner (alle 8 s) die Änderung, slict neu, committet die Platte, die Zeile zeigt den neuen Stand.
 - **Druckzeit vorab:** Hintergrund-Thread slict jede `druckdatei` einmal (Bambu-CLI, ohne Abschiebeblock, also ~12 min
-  weniger als echt), Cache `data/plattencache.json`. Anzeige ⏱ und „Support“ je Teil. Teile mit gleicher Druckdatei
-  liegen auf einer Platte: Vorschau und „Drucken“ gelten für alle, die Zeile sagt „auf einer Druckplatte mit …“.
-- Zeitleiste je Drucker: laufender + wartende Jobs mit geschätzter Fertigzeit (Druckzeit + ~6 min Vorlauf + 15 min Kühlen/Schieben).
-- Warteschlange: ⬆ = dringend (Prio 1), ✕ = verwerfen. Gründe, warum ein Job nicht automatisch läuft.
-- Neben jedem Thumbnail die G-Code-Vorschau nach Linientyp (Außenwand, Überhang, Brücke, Oberfläche, Support grün;
+  weniger als echt), Cache `data/plattencache.json`.
+- **Zeitleiste** je Drucker: laufender + wartende Jobs mit geschätzter Fertigzeit (Druckzeit + ~6 min Vorlauf + Nachlauf);
+  ausgeblendet, solange nichts wartet. Über Mitternacht tragen die Marken den Wochentag.
+- **Warteschlange:** „gehört zu: Produkt › Komponente › Teil“ je Job, Gründe, warum ein Job nicht automatisch läuft.
+  Knöpfe beschriftet: 👁 Vorschau, ⬆ nach vorn (Prio 1), ✕ verwerfen. Handy: gestapelte Zeilen, 3D nur über „Vorschau“
+  (kein WebGL je Zeile).
+- **Fertig:** Uhrzeit + Drucker | Titel (+ letzter Kommentar) | Ergebnis. Gibt es eine Beobachtung von Alex, steht sie als Chip
+  vorn (gelb = Problem, grün = sauber) und der automatische Ablauf klein darunter. Status liefert dafür `um`, `kommentar`, `kommentiert`.
+- **Rückmeldung:** Alle Knöpfe laufen über `post()` in `seite.html`: der geklickte Knopf ist gesperrt und zeigt „…“, bis der
+  Druckwart geantwortet hat; Netzfehler werden gemeldet. Escape schließt den obersten Dialog (Bild, 3D, Kommentar, Druck).
+- Neben den Thumbnails die G-Code-Vorschau nach Linientyp (Außenwand, Überhang, Brücke, Oberfläche, Support grün;
   Innenwände/Füllung ausgeblendet): ziehen = drehen, Doppelklick = groß mit Legende. Daten: `/api/bahnen/<job>.json`,
   three.js vom CDN (jsdelivr).
-- Oben rechts: Test-Push.
 
 ## Betrieb (VPS, `ssh vps`)
 

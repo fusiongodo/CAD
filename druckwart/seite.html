@@ -23,15 +23,20 @@
   header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
   h1 { font-size: 20px; margin: 0; letter-spacing: -.01em; }
   h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--leise); margin: 28px 0 10px; }
-  .chip { font-size: 12px; padding: 3px 9px; border-radius: 99px; background: var(--grau-h); color: var(--leise); }
+  .chip { font-size: 12px; padding: 3px 9px; border-radius: 99px; background: var(--grau-h); color: var(--leise); white-space: nowrap; }
   .chip.ok { background: var(--gruen-h); color: var(--gruen); }
   .chip.aus { background: var(--rot-h); color: var(--rot); }
+  .chip.warn { background: var(--gelb-h); color: var(--gelb); font-weight: 600; }
   .spacer { flex: 1; }
   button { font: inherit; font-size: 13px; border: 1px solid var(--linie); background: var(--karte); color: var(--text);
     border-radius: 8px; padding: 6px 12px; cursor: pointer; }
   button:hover { border-color: var(--leise); }
+  button[disabled] { opacity: .45; cursor: not-allowed; }
   button.haupt { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; padding: 9px 16px; }
   button.klein { padding: 3px 8px; font-size: 12px; }
+  button.haupt.klein { padding: 4px 10px; }
+  button.blass { color: var(--leise); }
+  button.text { border-color: transparent; background: transparent; color: var(--leise); padding: 4px 6px; text-decoration: underline; }
   .karte { background: var(--karte); border: 1px solid var(--linie); border-radius: 14px; padding: 16px; }
   .alarm { border-color: var(--rot); background: var(--rot-h); margin-bottom: 16px; display: grid;
     grid-template-columns: 1fr 320px; gap: 16px; align-items: start; }
@@ -39,6 +44,8 @@
   .alarm h3 { margin: 0 0 6px; font-size: 18px; }
   .alarm .knoepfe { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
   .alarm img { width: 100%; border-radius: 10px; }
+  .hinweis-balken { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; border-color: var(--blau); background: var(--blau-h);
+    color: var(--blau); margin-bottom: 16px; padding: 10px 14px; }
   .aktuell { display: grid; grid-template-columns: 1fr 380px; gap: 18px; }
   .aktuell .titel { font-size: 22px; font-weight: 650; letter-spacing: -.01em; }
   .leise { color: var(--leise); }
@@ -53,17 +60,22 @@
     font-size: 12px; line-height: 1.3; white-space: nowrap; text-overflow: ellipsis; border: 1px solid transparent; }
   .block.jetzt { background: var(--gruen-h); border-color: var(--gruen); color: var(--gruen); }
   .block.wartet { background: var(--blau-h); border-color: var(--blau); color: var(--blau); }
-  .zeitleiste .tick { position: absolute; top: 48px; font-size: 11px; color: var(--leise); transform: translateX(-50%); }
+  .zeitleiste .tick { position: absolute; top: 48px; font-size: 11px; color: var(--leise); transform: translateX(-50%); white-space: nowrap; }
   .zeitleiste .tickstrich { position: absolute; top: 0; height: 46px; border-left: 1px dashed var(--linie); }
   table { width: 100%; border-collapse: collapse; }
   td, th { text-align: left; padding: 9px 8px; border-top: 1px solid var(--linie); vertical-align: top; }
   th { font-size: 12px; color: var(--leise); font-weight: 500; border-top: 0; }
   td.zahl { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td.kurz { max-width: 0; width: 38%; }
+  .einzeilig { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   tr.manuell td { color: var(--leise); }
   .grund { font-size: 12px; color: var(--gelb); }
   .nr { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; background: var(--blau-h);
     color: var(--blau); font-size: 12px; font-weight: 600; }
   tr.manuell .nr { background: var(--grau-h); color: var(--leise); }
+  .jobknoepfe { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+  .bildzelle { width: 210px; }
+  .mobil { display: none; }
   .log { font: 12px/1.5 ui-monospace, Menlo, monospace; color: var(--leise); white-space: pre-wrap; max-height: 220px; overflow: auto; }
   details summary { cursor: pointer; color: var(--leise); font-size: 13px; }
   .vorschau { width: 96px; height: 96px; object-fit: contain; border-radius: 10px; background: var(--grau-h);
@@ -71,6 +83,7 @@
   .vorschau.mittel { width: 64px; height: 64px; }
   .vorschau.gross { width: 150px; height: 150px; }
   .vorschau.fehlt { visibility: hidden; }
+  .platz .vorschau.fehlt, .platz .g3d.leer, .teil .vorschau.fehlt { display: none; }
   .kopfzeile { display: flex; gap: 16px; align-items: flex-start; }
   .bilder { display: flex; gap: 6px; }
   .g3d { width: 96px; height: 96px; border-radius: 10px; background: var(--grau-h); border: 1px solid var(--linie);
@@ -81,10 +94,10 @@
   .g3d canvas { display: block; }
   .g3d .hinweis { position: absolute; left: 0; right: 0; bottom: 3px; text-align: center; font-size: 10px; color: var(--leise);
     pointer-events: none; }
-  .lupe3d { position: fixed; inset: 0; background: rgba(0,0,0,.7); display: none; place-items: center; z-index: 10; }
+  .lupe3d { position: fixed; inset: 0; background: rgba(0,0,0,.7); display: none; place-items: center; z-index: 10; overflow: auto; }
   .lupe3d.da { display: grid; }
   #k-chips button.an { outline: 2px solid currentColor; font-weight: 600; }
-  .lupe3d .fenster { background: var(--karte); border-radius: 14px; padding: 12px; position: relative; }
+  .lupe3d .fenster { background: var(--karte); border-radius: 14px; padding: 12px; position: relative; max-height: 96vh; overflow: auto; }
   .lupe3d .flaeche { width: min(92vw, 760px); height: min(80vh, 620px); border-radius: 10px; background: var(--grau-h); cursor: grab; }
   .lupe3d .legende { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; margin-top: 8px; color: var(--leise); }
   .lupe3d .legende i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
@@ -93,37 +106,63 @@
   .lupe.da { display: grid; }
   .lupe img { max-width: min(92vw, 720px); max-height: 86vh; border-radius: 14px; background: #fff; }
   .meldung { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg);
-    padding: 8px 14px; border-radius: 10px; font-size: 13px; opacity: 0; transition: opacity .3s; pointer-events: none; }
+    padding: 8px 14px; border-radius: 10px; font-size: 13px; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 20;
+    max-width: 92vw; }
   .meldung.da { opacity: 1; }
   .platz { margin-bottom: 16px; }
-  .platz .kopf { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
-  .platz .kopf h3 { margin: 0; font-size: 17px; }
+  .platz .kopf { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .platz .kopf h3 { margin: 0 4px 0 0; font-size: 17px; }
   .platz .alarm { margin: 0 0 14px; }
-  .platz .werkzeug { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .platz .wartung { margin-top: 12px; }
+  .platz .werkzeug { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .sofort { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+  .sofort:empty { display: none; }
   .zeile-name { font-size: 12px; color: var(--leise); margin-top: 6px; }
-  .zeitleiste .tick { top: 48px; }
+
+  /* Produkte */
   .prod { margin-bottom: 14px; }
+  .prod.fertig > .kopf h3, .komp.fertig > summary .name { color: var(--leise); font-weight: 500; }
   .prod > .kopf { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
   .prod h3 { margin: 0; font-size: 17px; }
-  .fort { height: 8px; background: var(--grau-h); border-radius: 99px; overflow: hidden; display: flex; min-width: 120px; flex: 1; max-width: 320px; }
+  .fort { height: 8px; background: var(--grau-h); border-radius: 99px; overflow: hidden; display: flex; min-width: 90px; flex: 1; max-width: 320px; }
   .fort .e { background: var(--gruen); } .fort .g { background: color-mix(in srgb, var(--gruen) 45%, transparent); }
+  .zaehler { font-size: 13px; color: var(--leise); }
+  .zaehler .rot { color: var(--rot); font-weight: 600; }
+  .zaehler .gelb { color: var(--gelb); font-weight: 600; }
+  .zaehler .blau { color: var(--blau); font-weight: 600; }
   .komp { border-top: 1px solid var(--linie); padding: 8px 0 4px; }
-  .komp summary { display: flex; align-items: center; gap: 12px; cursor: pointer; list-style: none; color: var(--text); font-size: 15px; }
+  .komp summary { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; cursor: pointer; list-style: none; color: var(--text); font-size: 15px; }
   .komp summary::-webkit-details-marker { display: none; }
   .komp summary .name { min-width: 220px; font-weight: 600; }
-  .komp summary .zahl { font-size: 13px; color: var(--leise); white-space: nowrap; }
-  .komp summary .rot { color: var(--rot); font-weight: 600; }
-  .teil td { vertical-align: middle; }
-  .st { font-size: 12px; padding: 2px 8px; border-radius: 99px; white-space: nowrap; }
+  .komp summary .name::before { content: '▸ '; color: var(--leise); }
+  .komp[open] summary .name::before { content: '▾ '; }
+  .teil { display: grid; grid-template-columns: 64px minmax(0, 1fr) 118px 112px 150px; grid-template-areas: "bild name zeit st akt";
+    gap: 4px 10px; align-items: center; padding: 8px 4px; border-top: 1px solid var(--linie); }
+  .platte { border-top: 1px solid var(--linie); padding-bottom: 4px; }
+  .platte .teil { border-top: 0; }
+  .platte .teil.unter { padding: 3px 4px; }
+  .t-bild { grid-area: bild; } .t-name { grid-area: name; min-width: 0; } .t-zeit { grid-area: zeit; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .t-st { grid-area: st; } .t-akt { grid-area: akt; display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+  .t-name .klein, .t-zeit .klein { font-size: 12px; }
+  .st { font-size: 12px; padding: 2px 8px; border-radius: 99px; white-space: nowrap; display: inline-block; }
   .st.fehlt { background: var(--rot-h); color: var(--rot); font-weight: 600; }
-  .st.q { background: var(--grau-h); color: var(--leise); }
+  .st.q { background: var(--gelb-h); color: var(--gelb); font-weight: 600; }
   .st.queue { background: var(--blau-h); color: var(--blau); }
-  .st.druckt { background: var(--gelb-h); color: var(--gelb); }
+  .st.druckt { background: var(--blau); color: var(--karte); }
   .st.gedruckt { background: var(--gruen-h); color: var(--gruen); }
   .st.eingebaut { background: var(--gruen); color: var(--karte); }
   .st.entfaellt, .st.kauf { background: transparent; color: var(--leise); border: 1px dashed var(--linie); }
+  .stwahl { position: relative; display: inline-block; }
+  .stwahl summary { list-style: none; cursor: pointer; }
+  .stwahl summary::-webkit-details-marker { display: none; }
+  .stwahl summary.st::after { content: ' ▾'; opacity: .6; }
+  .stwahl .menu { position: absolute; z-index: 5; top: 100%; left: 0; margin-top: 4px; background: var(--karte); border: 1px solid var(--linie);
+    border-radius: 10px; padding: 6px; display: flex; flex-direction: column; gap: 4px; box-shadow: 0 6px 20px rgba(0,0,0,.18); min-width: 130px; }
+  .stwahl .menu button { text-align: left; }
   .gehoert { font-size: 12px; color: var(--leise); }
   .gehoert.unklar { color: var(--gelb); }
+
+  /* Druck-Dialog */
   .dlg .fenster { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; width: min(96vw, 1150px); }
   .dlg .flaeche { width: 100%; height: min(78vh, 640px); border-radius: 10px; background: var(--grau-h); cursor: grab; position: relative; }
   .dlg .flaeche .warte { position: absolute; inset: 0; display: grid; place-items: center; color: var(--leise); padding: 20px; text-align: center; }
@@ -133,45 +172,86 @@
   .dlg .fehl { background: var(--rot-h); color: var(--rot); border-radius: 8px; padding: 8px 10px; font-size: 13px; margin: 10px 0; }
   .dlg select { font: inherit; font-size: 14px; padding: 6px; border-radius: 8px; border: 1px solid var(--linie); background: var(--karte); color: var(--text); width: 100%; }
   .dlg .knoepfe { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
-  .dlg button[disabled] { opacity: .4; cursor: not-allowed; }
-  @media (max-width: 760px) { .dlg .fenster { grid-template-columns: 1fr; } .dlg .flaeche { height: 50vh; } }
-  @media (max-width: 760px) { .aktuell, .alarm { grid-template-columns: 1fr; } td.opt, th.opt { display: none; } }
+  .dlg .neben { display: flex; gap: 4px 10px; flex-wrap: wrap; margin-top: 8px; }
+
+  @media (max-width: 760px) {
+    .aktuell, .alarm { grid-template-columns: 1fr; }
+    td.opt, th.opt { display: none; }
+    button.klein { padding: 7px 10px; font-size: 13px; min-height: 34px; }
+    .dlg .fenster { grid-template-columns: 1fr; }
+    .dlg .info { order: -1; }
+    .dlg .flaeche { height: 38vh; }
+    .dlg .maus { display: none; }
+    .komp summary .name { min-width: 0; flex: 1 1 100%; }
+    .teil { grid-template-columns: 48px minmax(0, 1fr) auto; grid-template-areas: "bild name st" "bild zeit akt"; }
+    .teil.kb { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name st" "zeit akt"; }
+    .teil.kb .t-bild { display: none; }
+    .teil .vorschau.mittel { width: 48px; height: 48px; }
+    .t-akt { flex-direction: row; flex-wrap: wrap; justify-content: flex-end; }
+    .t-st { justify-self: end; }
+    .stwahl .menu { left: auto; right: 0; }
+    .bildzelle { width: auto; }
+    #jobs .g3d-platz { display: none; }
+    #jobs .vorschau, #erledigt .vorschau { width: 56px; height: 56px; }
+    .teil.kopf { display: flex; flex-wrap: wrap; align-items: center; }
+    .teil.kopf .t-name { flex: 1 1 60%; }
+    .teil.kopf .t-zeit { flex: 1 1 100%; }
+    .teil.kopf .t-zeit div { display: inline; margin-left: 8px; }
+    .teil.kopf .t-st:empty { display: none; }
+    .teil.kopf .t-akt { flex: 1 1 auto; justify-content: flex-start; }
+    #jobs-kopf { display: none !important; }
+    #jobs tr { display: flex; flex-wrap: wrap; align-items: flex-start; border-top: 1px solid var(--linie); padding: 6px 0; }
+    #jobs tr:first-child { border-top: 0; }
+    #jobs td { border-top: 0; padding: 4px 6px; }
+    #jobs td:nth-child(3) { flex: 1 1 50%; min-width: 0; }
+    #jobs td:nth-child(6), #jobs td:nth-child(7) { flex: 1 1 100%; }
+    .jobknoepfe { justify-content: flex-start; }
+    .mobil { display: block; margin-top: 4px; }
+    .mobil .einzeilig { white-space: normal; }
+    .mobil .chip { white-space: normal; display: inline-block; border-radius: 10px; }
+    #erledigt td { overflow-wrap: anywhere; }
+    #erledigt td:first-child { width: auto !important; padding-right: 2px; }
+  }
 </style>
 </head>
 <body>
 <main>
   <header>
     <h1>Druckwart</h1>
-    <span class="spacer"></span>
-    <button onclick="los('testpush')">Test-Push</button>
   </header>
 
+  <div id="hinweis"></div>
   <div id="plaetze"></div>
 
-  <h2>Produkte</h2>
-  <div id="produkte"></div>
-
-  <h2>Zeitleiste</h2>
-  <section class="karte">
-    <div id="zeitleisten"></div>
-    <div class="leise" id="zeitleiste-text" style="font-size:13px"></div>
-  </section>
+  <div id="zeit-bereich" style="display:none">
+    <h2>Zeitleiste</h2>
+    <section class="karte">
+      <div id="zeitleisten"></div>
+      <div class="leise" id="zeitleiste-text" style="font-size:13px"></div>
+    </section>
+  </div>
 
   <h2>Warteschlange</h2>
   <section class="karte" style="padding:6px 10px">
     <table>
-      <thead><tr><th></th><th></th><th>Teil</th><th class="opt">Dauer</th><th class="opt">Material</th><th>Start – Ende</th><th></th></tr></thead>
+      <thead id="jobs-kopf"><tr><th></th><th></th><th>Teil</th><th class="opt">Dauer</th><th class="opt">Material</th><th>Start – Ende</th><th></th></tr></thead>
       <tbody id="jobs"></tbody>
     </table>
   </section>
+
+  <h2>Produkte</h2>
+  <div id="produkte"></div>
 
   <h2>Fertig (letzte 2 Tage)</h2>
   <section class="karte" style="padding:6px 10px">
     <table><tbody id="erledigt"></tbody></table>
   </section>
 
-  <h2>Protokoll</h2>
-  <section class="karte"><div class="log" id="log"></div></section>
+  <details style="margin-top:28px">
+    <summary>Protokoll und Test</summary>
+    <section class="karte" style="margin-top:10px"><div class="log" id="log"></div>
+      <div style="margin-top:10px"><button class="klein" onclick="los('testpush')">Test-Push aufs Handy</button></div></section>
+  </details>
 </main>
 <div class="meldung" id="meldung"></div>
 <div class="lupe" id="lupe" onclick="this.classList.remove('da')"><img id="lupe-bild" alt=""></div>
@@ -181,10 +261,10 @@
 <div class="lupe3d" id="kdlg" onclick="if (event.target === this) kZu()"><div class="fenster karte" style="width:min(92vw,560px)">
   <h3 id="k-titel" style="margin:0 0 4px">Wie lief der Druck?</h3>
   <div class="leise" style="margin-bottom:8px">Antippen, was passiert ist, und/oder frei erzählen (Diktat ins Textfeld).</div>
-  <div class="knoepfe" id="k-chips"></div>
+  <div class="knoepfe" id="k-chips" style="display:flex;gap:6px;flex-wrap:wrap"></div>
   <textarea id="k-text" rows="5" style="width:100%;box-sizing:border-box;margin-top:8px;font:inherit;padding:8px;border-radius:8px"
     placeholder="z. B.: Platte ist wieder mitgerutscht, Teil blieb drauf, Bett hatte 31 °C …"></textarea>
-  <div class="knoepfe" style="margin-top:8px"><button id="k-mic" onclick="kMic()">🎤 Sprechen</button>
+  <div class="knoepfe" style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button id="k-mic" onclick="kMic()">🎤 Sprechen</button>
     <button class="haupt" onclick="kSpeichern()">Speichern</button><button onclick="kZu()">Abbrechen</button></div></div></div>
 <div class="lupe3d" id="lupe3d" onclick="if (event.target === this) zu3d()"><div class="fenster">
   <div class="flaeche" id="lupe3d-flaeche"></div><div class="legende" id="lupe3d-legende"></div>
@@ -193,7 +273,7 @@
 <script>
 let S = null;
 const $ = id => document.getElementById(id);
-const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uhr = t => new Date(t * 1000).toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'});
 const tagUhr = t => {
   const d = new Date(t * 1000), heute = new Date();
@@ -203,6 +283,9 @@ const tagUhr = t => {
 };
 const dauer = min => min >= 60 ? Math.floor(min / 60) + ' h ' + String(Math.round(min % 60)).padStart(2, '0') : Math.round(min) + ' min';
 const name = id => (S && S.plaetze.find(p => p.id === id) || {}).name || id;
+const kurz = (s, n) => { s = String(s ?? ''); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
+const schmal = () => window.matchMedia('(max-width: 760px)').matches;
+const VORLAUF_MIN = 6, NACHLAUF_MIN = 4, KUEHLEN_MIN = 12;   // wie im Druckwart (Zeitleiste) bzw. Abschiebeblock
 
 function vorschau(job, art = '') {
   if (!job) return '';
@@ -215,7 +298,9 @@ function g3d(job, art = '') {
 }
 function einsetzen3d() {
   if (!window.V3D) return;
+  const mobil = schmal();
   document.querySelectorAll('.g3d-platz').forEach(p => {
+    if (mobil && p.closest('#jobs')) return;     // Handy: kein WebGL je Zeile der Warteschlange (3D über „Vorschau“)
     const el = V3D.ansicht(p.dataset.job, p.dataset.art);
     if (el.parentNode !== p) { p.innerHTML = ''; p.appendChild(el); }
   });
@@ -223,16 +308,47 @@ function einsetzen3d() {
 window.einsetzen3d = einsetzen3d;
 function zu3d() { $('lupe3d').classList.remove('da'); window.V3D && V3D.grossZu(); }
 function gross(src) { if (!src) return; $('lupe-bild').src = src; $('lupe').classList.add('da'); }
-function zeige(text) { const m = $('meldung'); m.textContent = text; m.classList.add('da'); setTimeout(() => m.classList.remove('da'), 3500); }
+function zeige(text) { const m = $('meldung'); m.textContent = text; m.classList.add('da'); clearTimeout(zeige.t); zeige.t = setTimeout(() => m.classList.remove('da'), 3500); }
+
+// Alle Aktionen laufen über post(): der geklickte Knopf wird gesperrt und zeigt „…“, bis der Druckwart geantwortet hat
+// (pull + commit + push dauern Sekunden); Netzfehler werden gemeldet statt verschluckt.
+let letzterKnopf = null;
+document.addEventListener('click', e => {
+  letzterKnopf = e.target.closest ? e.target.closest('button') : null;
+  setTimeout(() => { letzterKnopf = null; }, 0);
+  document.querySelectorAll('.stwahl[open]').forEach(d => { if (!d.contains(e.target)) d.removeAttribute('open'); });
+}, true);
+async function post(body) {
+  const k = letzterKnopf; letzterKnopf = null;
+  const alt = k ? k.innerHTML : '';
+  if (k) { k.disabled = true; k.innerHTML = '…'; }
+  try {
+    const r = await fetch('api/aktion', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+    return await r.json().catch(() => ({}));
+  } catch (e) {
+    zeige('Druckwart nicht erreichbar – nichts geändert');
+    return {netzfehler: true};
+  } finally {
+    if (k && k.isConnected) { k.disabled = false; k.innerHTML = alt; }
+  }
+}
 
 // Kommentar je Druck: Schnellwahl + Text (Diktat). Landet im Job (Feld beobachtung + Text) und in data/kommentare.csv
-const K_TAGS = ['sauber abgeschoben', 'Platte verschoben', 'Teil blieb liegen', 'Teil gekippt/kaputt', 'Ecken hochgebogen', 'Druckfehler'];
+const K_GUT = 'sauber abgeschoben';
+const K_TAGS = [K_GUT, 'Platte verschoben', 'Teil blieb liegen', 'Teil gekippt/kaputt', 'Ecken hochgebogen', 'Druckfehler'];
 let kJob = null, kRec = null;
-function kommentar(job, titel) {
+function kTag(b) {      // „sauber abgeschoben“ und ein Problem schließen sich aus
+  b.classList.toggle('an');
+  if (!b.classList.contains('an')) return;
+  document.querySelectorAll('#k-chips button.an').forEach(x => {
+    if (x !== b && (b.dataset.t === K_GUT || x.dataset.t === K_GUT)) x.classList.remove('an');
+  });
+}
+function kommentar(job, titel, vorher) {
   kJob = job;
-  $('k-titel').textContent = 'Wie lief „' + titel + '“?';
-  $('k-text').value = '';
-  $('k-chips').innerHTML = K_TAGS.map(t => `<button class="klein" data-t="${esc(t)}" onclick="this.classList.toggle('an')">${esc(t)}</button>`).join('');
+  $('k-titel').textContent = 'Wie lief „' + kurz(titel, 70) + '“?';
+  $('k-text').value = vorher || '';
+  $('k-chips').innerHTML = K_TAGS.map(t => `<button class="klein" data-t="${esc(t)}" onclick="kTag(this)">${esc(t)}</button>`).join('');
   const sr = window.SpeechRecognition || window.webkitSpeechRecognition;
   $('k-mic').style.display = sr && window.isSecureContext ? '' : 'none';
   $('kdlg').classList.add('da');
@@ -261,24 +377,37 @@ async function kSpeichern() {
   const tags = [...document.querySelectorAll('#k-chips button.an')].map(b => b.dataset.t);
   const text = $('k-text').value.trim();
   if (!text && !tags.length) return zeige('Erst etwas antippen oder schreiben');
-  const r = await fetch('api/aktion', {method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({aktion: 'kommentar', job: kJob, text, tags})});
-  const d = await r.json().catch(() => ({}));
+  const d = await post({aktion: 'kommentar', job: kJob, text, tags});
+  if (d.netzfehler) return;
   zeige(d.ergebnis || 'ok'); kZu(); laden();
 }
 
 async function fertigAbgenommen(platz, job, titel) {
   if (!confirm('„' + titel + '“ schon von Hand abgenommen?\nDer Druck wird beendet (kein Abschieben mehr) und als gedruckt abgelegt.')) return;
-  const r = await fetch('api/aktion', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({aktion: 'fertig_abgenommen', platz})});
-  const d = await r.json().catch(() => ({}));
+  const d = await post({aktion: 'fertig_abgenommen', platz});
+  if (d.netzfehler) return;
   zeige(d.ergebnis || 'ok'); laden();
   if ((d.ergebnis || '').startsWith('Als gedruckt')) kommentar(job, titel);
+}
+// Roter Kasten „Bett belegt“: frei melden, danach gleich fragen, wie der Druck lief
+async function freiWeiter(platz, job, titel) {
+  if (!confirm('Bett ist wirklich frei (Teil abgenommen, Platte liegt richtig)?')) return;
+  const d = await post({aktion: 'frei', platz});
+  if (d.netzfehler) return;
+  zeige(d.ergebnis === 'ok' ? 'Bett frei gemeldet, es geht weiter' : (d.ergebnis || 'ok')); laden();
+  if (job && d.ergebnis === 'ok') kommentar(job, titel || job);
+}
+// Roter Kasten „Druck gestoppt“: ein Knopf „Verwerfen“, die Rückfrage klärt, ob noch abgeschoben werden muss
+function fehlerVerwerfen(platz) {
+  if (!confirm('Job verwerfen (wird nicht nochmal gedruckt)?')) return;
+  const reste = confirm('Liegen noch Reste auf dem Bett?\n\nOK = ja: abkühlen lassen und automatisch abschieben\nAbbrechen = nein: Bett ist frei, der nächste Druck darf starten');
+  los(reste ? 'abraeumen' : 'fehler_verwerfen', null, null, platz);
 }
 
 async function los(aktion, job, frage, platz) {
   if (frage && !confirm(frage)) return;
-  const r = await fetch('api/aktion', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({aktion, job, platz})});
-  const d = await r.json().catch(() => ({}));
+  const d = await post({aktion, job, platz});
+  if (d.netzfehler) return;
   zeige(d.ergebnis || 'ok');
   laden();
 }
@@ -290,24 +419,27 @@ function karte(p) {
   k = document.createElement('section');
   k.className = 'karte platz'; k.id = 'platz-' + p.id;
   k.innerHTML = `<div class="kopf"><h3>${esc(p.name)}</h3><span class="chip" data-f="verbindung">…</span>
-      <span class="chip" data-f="material"></span><span class="spacer"></span><button data-f="modus">…</button></div>
+      <span class="chip warn" data-f="pause" style="display:none">Automatik pausiert</span>
+      <span class="chip" data-f="material" style="display:none"></span><span class="chip" data-f="temp" title="Bett / Düse"></span>
+      <span class="spacer"></span><button data-f="modus">…</button></div>
     <div data-f="alarm"></div>
-    <div class="aktuell"><div>
+    <div class="aktuell" data-f="aktuell"><div>
       <div class="kopfzeile"><img class="vorschau gross fehlt" data-f="vorschau" alt="" onclick="gross(this.src)">
         <div data-f="g3d"></div>
         <div><div class="leise" data-f="status">Jetzt</div><div class="titel" data-f="titel">–</div><div class="leise" data-f="projekt"></div></div></div>
-      <div class="balken"><div data-f="balken" style="width:0"></div></div>
-      <div class="zahlen">
-        <div><b data-f="prozent">–</b><span>Fortschritt</span></div>
-        <div><b data-f="rest">–</b><span>Restzeit</span></div>
-        <div><b data-f="ende">–</b><span>Bett frei ca.</span></div>
-        <div><b data-f="temp">–</b><span>Bett / Düse</span></div></div>
-      <div data-f="sofort" style="margin-top:10px"></div>
+      <div data-f="lauf" style="display:none">
+        <div class="balken"><div data-f="balken" style="width:0"></div></div>
+        <div class="zahlen">
+          <div><b data-f="prozent">–</b><span>Fortschritt</span></div>
+          <div><b data-f="rest">–</b><span>Restzeit</span></div>
+          <div><b data-f="ende">–</b><span>Bett frei ca.</span></div></div></div>
+      <div class="sofort" data-f="sofort"></div>
+    </div><img class="kamera" data-f="kamera" alt="Kamerabild"></div>
+    <details class="wartung" data-f="wartung"><summary>Wartung: Bett prüfen, Referenzbilder</summary>
       <div class="werkzeug">
-        <button onclick="los('referenz', null, 'Bett ${esc(p.name)} leer? Drucker fährt das Bett auf 40, 80, 120 mm und nimmt je ein Vergleichsbild auf (ca. 2 min).', '${p.id}')" data-f="refknopf">Referenzbilder aufnehmen (Bett leer)</button>
         <button onclick="los('pruefen', null, null, '${p.id}')">Bett jetzt prüfen</button>
-        <a href="api/referenz.jpg?p=${p.id}" target="_blank"><button>Referenzbild ansehen</button></a></div>
-    </div><img class="kamera" data-f="kamera" alt="Kamerabild"></div>`;
+        <button onclick="los('referenz', null, 'Bett ${esc(p.name)} leer? Drucker fährt das Bett auf 40, 80, 120 mm und nimmt je ein Vergleichsbild auf (ca. 2 min).', '${p.id}')" data-f="refknopf">Referenzbilder aufnehmen (Bett leer)</button>
+        <a href="api/referenz.jpg?p=${p.id}" target="_blank"><button>Referenzbild ansehen</button></a></div></details>`;
   k.querySelector('[data-f=modus]').onclick = () => {
     const z = S.plaetze.find(x => x.id === p.id).zustand;
     los(z.modus === 'auto' ? 'pause' : 'auto', null, null, p.id);
@@ -318,41 +450,51 @@ function karte(p) {
 
 function alarm(p) {
   const z = p.zustand, ph = z.phase, id = p.id;
-  const bild = `<img src="api/bild.jpg?p=${id}&${Date.now()}">`;
+  const bild = `<img class="kam" src="api/bild.jpg?p=${id}&__T__">`;
+  const titel = p.job_titel || z.job || '';
   const job = z.job ? `<div class="bilder" style="margin-top:12px">${vorschau(z.job)}${g3d(z.job)}</div>` : '';
+  const jt = z.job ? `<div style="font-weight:600;margin-bottom:4px">${esc(titel)}</div>` : '';
   const k = (a, text, frage, haupt) => `<button ${haupt ? 'class="haupt"' : ''} onclick="los('${a}', null, ${frage ? `'${frage}'` : 'null'}, '${id}')">${text}</button>`;
-  if (ph === 'belegt') return `<div class="karte alarm"><div><h3>Bett belegt – bitte abräumen</h3><div>${esc(z.meldung)}</div>
-      <div class="knoepfe">${k('frei', 'Bett ist frei, weiter', 'Bett ist wirklich frei?', 1)}
-      ${k('abraeumen', 'Abkühlen + nochmal abschieben', 'Warten, bis das Bett kalt ist, dann nochmal abschieben?')}
-      ${k('pruefen', 'Nochmal prüfen')}
-      ${z.job ? `<button data-job="${esc(z.job)}" data-titel="${esc(z.job)}" onclick="fertigAbgenommen('${id}', this.dataset.job, this.dataset.titel)">✓ Abgenommen – fertig</button>
-      <button data-job="${esc(z.job)}" data-titel="${esc(z.job)}" onclick="kommentar(this.dataset.job, this.dataset.titel)">💬 Kommentieren</button>` : ''}</div>${job}</div>${bild}</div>`;
-  if (ph === 'fehler') return `<div class="karte alarm"><div><h3>Druck gestoppt</h3><div>${esc(z.meldung)}</div>
-      <div class="knoepfe">${k('frei', 'Bett frei, Job nochmal drucken', 'Bett frei? Job kommt wieder in die Warteschlange.', 1)}
+  if (ph === 'belegt') return `<div class="karte alarm"><div><h3>Bett belegt – bitte abräumen</h3>${jt}<div>${esc(z.meldung)}</div>
+      <div class="knoepfe"><button class="haupt" data-job="${esc(z.job || '')}" data-titel="${esc(titel)}" onclick="freiWeiter('${id}', this.dataset.job, this.dataset.titel)">Bett ist frei, weiter</button>
+      ${k('abraeumen', 'Nochmal abschieben (erst abkühlen)', 'Warten, bis das Bett kalt ist, dann nochmal abschieben?')}
+      ${k('pruefen', 'Nochmal prüfen')}</div>${job}</div>${bild}</div>`;
+  if (ph === 'fehler') return `<div class="karte alarm"><div><h3>Druck gestoppt</h3>${jt}<div>${esc(z.meldung)}</div>
+      <div class="knoepfe">${k('frei', 'Bett frei, nochmal drucken', 'Bett frei? Job kommt wieder in die Warteschlange.', 1)}
       ${k('fehler_erledigt', 'Teil ist ok, weiter', 'Teil ist doch ok und Bett frei?')}
-      ${k('fehler_verwerfen', 'Job verwerfen', 'Job verwerfen? Bett frei?')}
-      ${k('abraeumen', 'Abkühlen + abschieben, Job verwerfen', 'Warten, bis das Bett kalt ist, Reste abschieben und den Job verwerfen?')}</div>${job}</div>${bild}</div>`;
-  if (ph === 'raeumt') return `<div class="karte alarm gelb"><div><h3>Räumt ab</h3><div>${esc(z.meldung)}</div>${job}</div>${bild}</div>`;
+      <button onclick="fehlerVerwerfen('${id}')">Verwerfen …</button></div>${job}</div>${bild}</div>`;
+  if (ph === 'raeumt') return `<div class="karte alarm gelb"><div><h3>Räumt ab</h3>${jt}<div>${esc(z.meldung)}</div>${job}</div>${bild}</div>`;
   if (ph === 'warte_freigabe') {
-    const ref = p.referenz ? '' : '<div style="margin-top:8px"><b>Erst Referenzbild aufnehmen</b> (Bett leer, Knopf unten), dann loslegen.</div>';
+    const ref = p.referenz ? '' : '<div style="margin-top:8px"><b>Erst Referenzbilder aufnehmen</b> (Bett leer, unten unter „Wartung“), dann loslegen.</div>';
     return `<div class="karte alarm gelb"><div><h3>Bett frei?</h3><div>${esc(z.meldung)}</div>${ref}
       <div class="knoepfe">${k('frei', 'Bett ist frei, loslegen', 'Bett ist frei?', 1)}</div></div>${bild}</div>`;
   }
   return '';
 }
 
+const GCODE_TEXT = {FINISH: 'bereit', IDLE: 'bereit', RUNNING: 'druckt', PREPARE: 'bereitet vor', PAUSE: 'pausiert', FAILED: 'Fehler', SLICING: 'bereitet vor'};
 function platzZeigen(p, d) {
   const k = karte(p), f = n => k.querySelector(`[data-f=${n}]`);
   const z = p.zustand, dr = p.drucker, a = p.aktuell;
-  f('verbindung').textContent = dr.verbunden ? 'Drucker: ' + dr.gcode_state : 'Drucker offline';
-  f('verbindung').className = 'chip ' + (dr.verbunden ? 'ok' : 'aus');
-  f('verbindung').title = dr.fehler || '';
-  f('material').textContent = dr.material ? 'Filament: ' + dr.material : 'kein Filament gemeldet';
-  f('modus').textContent = z.modus === 'auto' ? '⏸ Automatik pausieren' : '▶ Automatik an';
-  f('alarm').innerHTML = alarm(p);
+  f('verbindung').textContent = dr.verbunden ? 'Drucker ' + (GCODE_TEXT[dr.gcode_state] || dr.gcode_state || 'verbunden') : 'Drucker offline';
+  f('verbindung').className = 'chip ' + (dr.verbunden && dr.gcode_state !== 'FAILED' ? 'ok' : 'aus');
+  f('verbindung').title = dr.fehler || ('Druckermeldung: ' + (dr.gcode_state || '–'));
+  f('material').style.display = dr.material ? '' : 'none';
+  f('material').textContent = dr.material ? 'Filament: ' + dr.material : '';
+  f('temp').style.display = dr.verbunden ? '' : 'none';
+  f('temp').textContent = dr.verbunden ? `Bett ${Math.round(dr.bett || 0)}° · Düse ${Math.round(dr.duese || 0)}°` : '';
+  const pause = z.modus !== 'auto';
+  f('pause').style.display = pause ? '' : 'none';
+  f('modus').textContent = pause ? '▶ Fortsetzen' : '⏸ Pausieren';
+  f('modus').title = pause ? 'Automatik wieder einschalten: Queue-Jobs starten von selbst' : 'Automatik pausieren: nach dem laufenden Druck startet kein neuer Job';
+  f('modus').className = pause ? 'haupt' : '';
+  const al = alarm(p);
+  if (k._alarm !== al) { k._alarm = al; f('alarm').innerHTML = al.replace('__T__', Date.now()); }
+  f('aktuell').style.display = al ? 'none' : '';
+  f('lauf').style.display = a ? '' : 'none';
   const v = f('vorschau');
   if (a) {
-    f('status').textContent = a.kuehlt ? 'Kühlt ab, danach abschieben' : (a.job ? 'Druckt (Queue)' : 'Druckt (von Hand gestartet)');
+    f('status').textContent = z.phase === 'pruefe' ? 'Prüft das Bett' : a.kuehlt ? 'Kühlt ab, danach abschieben' : (a.job ? 'Druckt (Queue)' : 'Druckt (von Hand gestartet)');
     f('titel').textContent = a.titel;
     const vsrc = a.job ? 'api/vorschau/' + encodeURIComponent(a.job) + '.png' : '';
     if (vsrc && !v.src.endsWith(vsrc)) { v.classList.remove('fehlt'); v.onerror = () => v.classList.add('fehlt'); v.src = vsrc; }
@@ -366,23 +508,25 @@ function platzZeigen(p, d) {
     const sf = (a.kuehlt ? `<button class="haupt" onclick="los('jetzt_schieben', null, 'Kühlen abbrechen und jetzt abschieben? Das Teil ist noch warm, eine große Fläche kann die Platte mitreißen.', '${p.id}')">⏩ Jetzt abschieben (Kühlen abbrechen)</button> ` : '')
       + (a.job ? `<button data-job="${esc(a.job)}" data-titel="${esc(a.titel)}" onclick="fertigAbgenommen('${p.id}', this.dataset.job, this.dataset.titel)">✓ Schon abgenommen – fertig</button>
       <button data-job="${esc(a.job)}" data-titel="${esc(a.titel)}" onclick="kommentar(this.dataset.job, this.dataset.titel)">💬 Kommentar</button>` : '');
-    if (f('sofort').innerHTML !== sf) f('sofort').innerHTML = sf;
+    if (k._sofort !== sf) { k._sofort = sf; f('sofort').innerHTML = sf; }
   } else {
-    const kz = z.zuletzt ? `<button data-job="${esc(z.zuletzt)}" data-titel="${esc(z.zuletzt_titel || z.zuletzt)}"
-      onclick="kommentar(this.dataset.job, this.dataset.titel)">💬 Wie lief „${esc(z.zuletzt_titel || z.zuletzt)}“?</button>` : '';
-    if (f('sofort').innerHTML !== kz) f('sofort').innerHTML = kz;
-    f('status').textContent = {bereit: 'Bereit', pruefe: 'Prüft das Bett', raeumt: 'Räumt ab', belegt: 'Wartet auf dich', fehler: 'Gestoppt',
-      warte_freigabe: 'Wartet auf Freigabe'}[z.phase] || z.phase;
-    f('titel').textContent = z.phase === 'bereit' ? (d.jobs.some(j => j.auto && j.platz === p.id) ? 'Nächster Druck startet gleich' : 'Nichts zu drucken') : '–';
+    const kz = z.zuletzt ? `<button data-job="${esc(z.zuletzt)}" data-titel="${esc(z.zuletzt_titel || z.zuletzt)}" title="${esc(z.zuletzt_titel || z.zuletzt)}"
+      onclick="kommentar(this.dataset.job, this.dataset.titel)">💬 Wie lief „${esc(kurz(z.zuletzt_titel || z.zuletzt, 36))}“?</button>` : '';
+    if (k._sofort !== kz) { k._sofort = kz; f('sofort').innerHTML = kz; }
+    f('status').textContent = {bereit: pause ? 'Pausiert' : 'Bereit', druckt: 'Druckt', pruefe: 'Prüft das Bett', raeumt: 'Räumt ab', belegt: 'Wartet auf dich',
+      fehler: 'Gestoppt', warte_freigabe: 'Wartet auf Freigabe', abgenommen: 'Druck wird beendet'}[z.phase] || z.phase;
+    const warten = d.jobs.filter(j => j.auto).length;
+    f('titel').textContent = z.phase !== 'bereit' ? '–'
+      : pause ? (warten ? `Automatik pausiert – ${warten} Job${warten > 1 ? 's warten' : ' wartet'}` : 'Automatik pausiert')
+      : (d.jobs.some(j => j.auto && j.platz === p.id) ? 'Nächster Druck startet gleich' : 'Nichts zu drucken');
     f('projekt').textContent = '';
     v.classList.add('fehlt');
     f('g3d').dataset.job = ''; f('g3d').innerHTML = '';
-    f('balken').style.width = '0';
-    ['prozent', 'rest', 'ende'].forEach(i => f(i).textContent = '–');
   }
-  const rk = f('refknopf'), rt = p.referenz_alt ? '⚠ Referenzbilder neu aufnehmen (Bett leer)' : 'Referenzbilder aufnehmen (Bett leer)';
-  if (rk.textContent !== rt) { rk.textContent = rt; rk.className = p.referenz_alt ? 'haupt' : ''; }
-  f('temp').textContent = dr.verbunden ? `${Math.round(dr.bett || 0)}° / ${Math.round(dr.duese || 0)}°` : '–';
+  const neuRef = !p.referenz || p.referenz_alt;
+  const rk = f('refknopf'), rt = neuRef ? '⚠ Referenzbilder neu aufnehmen (Bett leer)' : 'Referenzbilder aufnehmen (Bett leer)';
+  if (rk.textContent !== rt) { rk.textContent = rt; rk.className = neuRef ? 'haupt' : ''; }
+  if (neuRef && !k._refAuf) { k._refAuf = true; f('wartung').open = true; }   // fehlende Referenz: Wartung einmal von selbst aufklappen
 }
 
 function zeitleiste(d) {
@@ -393,15 +537,22 @@ function zeitleiste(d) {
     return {p, b};
   });
   const alle = zeilen.flatMap(z => z.b);
-  if (!alle.length) { $('zeitleisten').innerHTML = ''; $('zeitleiste-text').textContent = 'Nichts geplant.'; return; }
+  // nur zeigen, wenn etwas geplant ist (der laufende Druck allein steht schon in der Druckerkarte)
+  const geplant = alle.some(b => b.art === 'wartet');
+  $('zeit-bereich').style.display = geplant ? '' : 'none';
+  if (!geplant) { $('zeitleisten').innerHTML = ''; return; }
   const von = d.jetzt, bis = Math.max(...alle.map(b => b.bis));
   const spanne = Math.max(bis - von, 3600);
   const x = t => ((t - von) / spanne * 100);
-  const schritt = spanne > 36 * 3600 ? 6 * 3600 : spanne > 12 * 3600 ? 3 * 3600 : spanne > 5 * 3600 ? 3600 : 1800;
+  let schritt = spanne > 36 * 3600 ? 6 * 3600 : spanne > 12 * 3600 ? 3 * 3600 : spanne > 5 * 3600 ? 3600 : 1800;
+  while (spanne / schritt > (schmal() ? 5 : 12)) schritt *= 2;    // Handy: wenige Marken, sonst überlappen die Uhrzeiten
+  const mitTag = new Date(von * 1000).toDateString() !== new Date(bis * 1000).toDateString();
   $('zeitleisten').innerHTML = zeilen.map(({p, b}) => {
-    let html = '';
+    let html = '', tagVor = new Date(von * 1000).toDateString();
     for (let t = Math.ceil(von / schritt) * schritt; t < von + spanne; t += schritt) {
-      html += `<div class="tickstrich" style="left:${x(t)}%"></div><div class="tick" style="left:${x(t)}%">${uhr(t)}</div>`;
+      const dt = new Date(t * 1000), neuerTag = mitTag && dt.toDateString() !== tagVor;
+      tagVor = dt.toDateString();
+      html += `<div class="tickstrich" style="left:${x(t)}%"></div><div class="tick" style="left:${x(t)}%">${neuerTag ? '<b>' + dt.toLocaleDateString('de-DE', {weekday: 'short'}) + '</b> ' : ''}${uhr(t)}</div>`;
     }
     b.forEach(c => {
       html += `<div class="block ${c.art}" style="left:${x(c.von)}%;width:calc(${x(c.bis) - x(c.von)}% - 3px)" title="${esc(c.titel)}: ${tagUhr(c.von)} – ${tagUhr(c.bis)}">
@@ -414,57 +565,90 @@ function zeitleiste(d) {
 
 
 // ---------------- Produkte: Stückliste je Produkt, Fortschritt je Komponente
-const ST_TEXT = {fehlt: 'fehlt', '?': '? unklar', queue: 'in Queue', druckt: 'druckt', gedruckt: 'gedruckt', eingebaut: 'eingebaut', 'entfällt': 'entfällt', kauf: 'Kaufteil'};
+const ST_TEXT = {fehlt: 'fehlt', '?': 'unklar', queue: 'in Queue', druckt: 'druckt', gedruckt: 'gedruckt', eingebaut: 'eingebaut', 'entfällt': 'entfällt', kauf: 'Kaufteil'};
 const stKlasse = s => ({'?': 'q', 'entfällt': 'entfaellt'}[s] || s);
+// Reihenfolge nach Dringlichkeit: offen zuerst, dann in Arbeit, unklar, gedruckt, eingebaut
+const RANG = {'fehlt': 0, 'queue': 1, 'druckt': 2, '?': 3, 'gedruckt': 4, 'eingebaut': 5, 'entfällt': 6, 'kauf': 7};
 const offenKomp = new Set(JSON.parse(localStorage.getItem('dw-offen') || '[]'));
 let produkteStand = '';
 function fort(n, g, e) {
   if (!n) return '<div class="fort"></div>';
   return `<div class="fort"><div class="e" style="width:${e / n * 100}%"></div><div class="g" style="width:${(g - e) / n * 100}%"></div></div>`;
 }
+// überall dieselben Wörter: gedruckt · eingebaut · in Arbeit (blau) · fehlen (rot) · unklar (gelb)
+function zaehler(x) {
+  return `<span class="zaehler">${x.gedruckt}/${x.n} gedruckt · ${x.eingebaut} eingebaut${x.aktiv ? ` · <span class="blau">${x.aktiv} in Arbeit</span>` : ''}${
+    x.fehlt ? ` · <span class="rot">${x.fehlt} ${x.fehlt === 1 ? 'fehlt' : 'fehlen'}</span>` : ''}${x.unklar ? ` · <span class="gelb">${x.unklar} unklar</span>` : ''}</span>`;
+}
+// Status-Chip: Klick klappt die Auswahl auf (eingebaut / gedruckt / fehlt). Daneben nur der Knopf für den nächsten Schritt.
+function statusChip(pr, t) {
+  const chip = `${ST_TEXT[t.status] || esc(t.status)}`;
+  if (t.status === 'kauf' || t.status === 'entfällt') return `<span class="st ${stKlasse(t.status)}">${chip}</span>`;
+  const wahl = [['eingebaut', '✓ eingebaut'], ['gedruckt', 'gedruckt'], ['fehlt', 'fehlt']].filter(w => w[0] !== t.status)
+    .map(w => `<button class="klein" onclick="teilStatus('${pr.id}','${t.id}','${w[0]}')">${w[1]}</button>`).join('');
+  return `<details class="stwahl"><summary class="st ${stKlasse(t.status)}" title="Status von Hand ändern">${chip}</summary><div class="menu">${wahl}</div></details>`;
+}
+const SCHRITT = {'fehlt': ['gedruckt', 'gedruckt'], '?': ['gedruckt', 'gedruckt'], 'gedruckt': ['eingebaut', '✓ eingebaut']};
+function naechster(pr, t) {
+  const s = SCHRITT[t.status];
+  return s ? `<button class="klein" onclick="teilStatus('${pr.id}','${t.id}','${s[0]}')">${s[1]}</button>` : '';
+}
+function teilName(t) {
+  return `<b style="font-weight:600">${esc(t.name)}</b>${t.anzahl > 1 ? ` <span class="leise">× ${t.anzahl}</span>` : ''}${t.version ? ` <span class="leise">· ${esc(t.version)}</span>` : ''}`;
+}
+// Teil ohne Druckdatei (oder Kaufteil): eine Zeile
 function teilZeile(pr, t) {
-  const knopf = (st, txt) => t.hand === st ? '' :
-    `<button class="klein" onclick="teilStatus('${pr.id}','${t.id}','${st}')">${txt}</button>`;
   const jobs = t.jobs.map(j => `${esc(j.job)} (${esc(j.ordner)})`).join(', ');
   const bild = t.bild ? `<img class="vorschau mittel" loading="lazy" src="api/vorschau/${encodeURIComponent(t.bild)}.png" alt=""
       title="Klick: 3D-Ansicht der Druckplatte" onerror="this.classList.add('fehlt')" onclick="V3D.gross('${esc(t.bild)}')">` : '';
-  return `<tr class="teil"><td style="width:76px">${bild}</td>
-    <td><b>${esc(t.name)}</b>${t.anzahl > 1 ? ` <span class="leise">× ${t.anzahl}</span>` : ''}${t.version ? ` <span class="leise">· ${esc(t.version)}</span>` : ''}
-      ${t.platte_mit && t.platte_mit.length ? `<div style="font-size:12px;color:var(--blau)">auf einer Druckplatte mit: ${t.platte_mit.map(esc).join(', ')} (Vorschau und Drucken gelten für alle)</div>` : ''}
-      ${t.notiz ? `<div class="leise" style="font-size:12px">${esc(t.notiz)}</div>` : ''}
-      ${jobs ? `<div class="leise" style="font-size:12px">Queue: ${jobs}</div>` : ''}</td>
-    <td class="zahl" style="font-size:13px">${t.druckdatei ? (t.platte ? (t.platte.fehler ? '<span class="leise">' + esc(t.platte.fehler) + '</span>'
-        : `⏱ ${dauer(t.platte.dauer_min)}${t.platte.support ? ' · <span style="color:var(--gelb);font-weight:600">Support</span>' : ''}`)
-        : '<span class="leise">⏱ wird berechnet …</span>') : ''}</td>
-    <td><span class="st ${stKlasse(t.status)}">${ST_TEXT[t.status] || esc(t.status)}</span></td>
-    <td style="white-space:nowrap;text-align:right">${t.druckdatei && t.status !== 'kauf' ? `<button class="klein" style="font-weight:600" title="${esc(t.druckdatei)}" onclick="drucken('${pr.id}','${t.id}','${esc(t.name).replace(/'/g, '')}')">🖨 Drucken</button> ` : ''}${t.status === 'kauf' ? '' : knopf('eingebaut', '✓ eingebaut') + ' ' + knopf('gedruckt', 'gedruckt') + ' ' + knopf('fehlt', 'fehlt')}</td></tr>`;
+  return `<div class="teil ${bild ? '' : 'kb'}"><div class="t-bild">${bild}</div>
+    <div class="t-name">${teilName(t)}
+      ${t.notiz ? `<div class="leise klein">${esc(t.notiz)}</div>` : ''}
+      ${jobs ? `<div class="leise klein">Queue: ${jobs}</div>` : ''}</div>
+    <div class="t-zeit"></div>
+    <div class="t-st">${statusChip(pr, t)}</div>
+    <div class="t-akt">${t.status === 'kauf' ? '' : naechster(pr, t)}</div></div>`;
 }
 
-// eine Zeile je Druckplatte (gleiche 3MF = ein Eintrag), Teile ohne Druckdatei einzeln
+// eine Zeile je Druckplatte (gleiche 3MF = ein Eintrag): Kopf mit Bild, Zeit, Drucken; darunter die Teile mit Status
 function plattenZeile(pr, gruppe) {
   const t0 = gruppe[0], rel = t0.druckdatei, pl = t0.platte;
   const key = pl && pl.mtime ? `platte:${rel}@${pl.mtime}` : (t0.bild || '');
   const bild = pl && pl.mtime ? `<img class="vorschau mittel" src="api/platte/vorschau.png?d=${encodeURIComponent(rel)}&v=${pl.mtime}" alt=""
       title="Klick: 3D-Ansicht (Linientyp)" onerror="this.classList.add('fehlt')" onclick="V3D.gross('${esc(key)}')">`
-    : (t0.bild ? `<img class="vorschau mittel" src="api/vorschau/${encodeURIComponent(t0.bild)}.png" alt="" onclick="V3D.gross('${esc(t0.bild)}')">` : '');
-  const teile = gruppe.map(t => {
-    const knopf = (st, txt) => t.hand === st ? '' : `<button class="klein" onclick="teilStatus('${pr.id}','${t.id}','${st}')">${txt}</button>`;
-    return `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:3px 0" title="${esc(t.notiz)}">
-      <b style="font-weight:600">${esc(t.name)}</b>${t.anzahl > 1 ? `<span class="leise">× ${t.anzahl}</span>` : ''}${t.version ? `<span class="leise">· ${esc(t.version)}</span>` : ''}
-      <span class="st ${stKlasse(t.status)}">${ST_TEXT[t.status] || esc(t.status)}</span>
-      <span style="margin-left:auto;white-space:nowrap">${knopf('eingebaut', '✓ eingebaut')} ${knopf('gedruckt', 'gedruckt')} ${knopf('fehlt', 'fehlt')}</span></div>`;
-  }).join('');
+    : (t0.bild ? `<img class="vorschau mittel" src="api/vorschau/${encodeURIComponent(t0.bild)}.png" alt="" onerror="this.classList.add('fehlt')" onclick="V3D.gross('${esc(t0.bild)}')">` : '');
+  const hier = new Set(gruppe.map(t => t.name));
+  const mit = (t0.platte_mit || []).filter(n => !hier.has(n));       // Teile derselben Platte in anderen Komponenten
   const zeit = pl ? (pl.fehler ? `<span class="leise">${esc(pl.fehler)}</span>`
-      : `⏱ ${dauer(pl.dauer_min)}${pl.support ? '<br><span style="color:var(--gelb);font-weight:600">Support</span>' : '<br><span style="color:var(--gruen)">ohne Support</span>'}`)
+      : `⏱ ${dauer(pl.dauer_min)}<div class="leise klein">+ ca. ${KUEHLEN_MIN} min Kühlen</div>${pl.support ? '<div class="klein" style="color:var(--gelb);font-weight:600">Support</div>' : '<div class="klein" style="color:var(--gruen)">ohne Support</div>'}`)
     : '<span class="leise">⏱ wird berechnet …</span>';
-  const name = esc(t0.name).replace(/'/g, '');
-  return `<tr class="teil"><td style="width:76px">${bild}</td>
-    <td><div class="leise" style="font-size:12px">Druckplatte <span title="${esc(rel)}">${esc(rel.split('/').pop())}</span></div>${teile}</td>
-    <td class="zahl" style="font-size:13px;width:110px">${zeit}</td>
-    <td style="white-space:nowrap;text-align:right;width:150px">
-      <div class="knoepfe" style="display:flex;flex-direction:column;gap:6px;align-items:stretch">
-      <button class="klein" style="font-weight:600" onclick="drucken('${pr.id}','${t0.id}','${name}')">🖨 Drucken</button>
-      <button class="klein" title="3MF in Bambu Studio öffnen; nach Cmd+S aktualisiert sich die Zeile" onclick="platteBambu('${esc(rel)}')">✎ In Bambu Studio</button></div></td></tr>`;
+  // Drucken-Knopf nach Dringlichkeit: schon in Arbeit → nur ansehen (kein Duplikat), offen → kräftig, fertig → blass
+  const laeuft = gruppe.flatMap(t => t.jobs).find(j => j.ordner === 'offen' || j.ordner === 'druckt');
+  const inArbeit = gruppe.some(t => t.status === 'queue' || t.status === 'druckt');
+  const offen = gruppe.some(t => t.status === 'fehlt' || t.status === '?');
+  const tname = esc(t0.name);
+  const drucken = inArbeit && laeuft
+    ? `<button class="klein" title="Diese Platte ist schon in der Warteschlange bzw. druckt" onclick="vorschauDlg('${esc(laeuft.job)}')">👁 ${laeuft.ordner === 'druckt' ? 'druckt gerade' : 'in Queue'}</button>`
+    : `<button class="klein ${offen ? 'haupt' : 'blass'}" data-name="${tname}" title="${esc(rel)}" onclick="drucken('${pr.id}','${t0.id}',this.dataset.name)">${offen ? '🖨 Drucken' : '↻ nochmal drucken'}</button>`;
+  // Sammelknopf ab 3 Teilen: der gemeinsame nächste Schritt
+  let alle = '';
+  if (gruppe.length > 2) {
+    const ids = st => gruppe.filter(t => st.includes(t.status)).map(t => `'${t.id}'`).join(',');
+    const fehlen = ids(['fehlt', '?']), gedr = ids(['gedruckt']);
+    if (fehlen) alle = `<button class="klein" onclick="teileStatus('${pr.id}',[${fehlen}],'gedruckt')">alle gedruckt</button>`;
+    else if (gedr) alle = `<button class="klein" onclick="teileStatus('${pr.id}',[${gedr}],'eingebaut')">alle ✓ eingebaut</button>`;
+  }
+  const teile = gruppe.map(t => `<div class="teil unter kb" title="${esc(t.notiz)}"><div class="t-bild"></div>
+      <div class="t-name">${teilName(t)}</div><div class="t-zeit"></div>
+      <div class="t-st">${statusChip(pr, t)}</div><div class="t-akt">${naechster(pr, t)}</div></div>`).join('');
+  return `<div class="platte"><div class="teil kopf ${bild ? '' : 'kb'}"><div class="t-bild">${bild}</div>
+    <div class="t-name"><div class="leise klein">Druckplatte <span title="${esc(rel)}">${esc(rel.split('/').pop())}</span> · ${gruppe.length + mit.length} Teil${gruppe.length + mit.length > 1 ? 'e' : ''}</div>
+      ${mit.length ? `<div class="klein" style="color:var(--blau)">druckt außerdem: ${mit.map(esc).join(', ')}</div>` : ''}</div>
+    <div class="t-zeit">${zeit}</div>
+    <div class="t-st">${alle}</div>
+    <div class="t-akt">${drucken}
+      <button class="klein blass" title="3MF in Bambu Studio öffnen; nach Cmd+S aktualisiert sich die Zeile" data-rel="${esc(rel)}" onclick="platteBambu(this.dataset.rel)">✎ Bambu Studio</button></div></div>
+    ${teile}</div>`;
 }
 function kompZeilen(pr, k) {
   const gruppen = [], nach = {};
@@ -474,33 +658,34 @@ function kompZeilen(pr, k) {
       nach[t.druckdatei].push(t);
     } else gruppen.push([t]);
   });
-  // Reihenfolge nach Dringlichkeit: offen zuerst, dann in Arbeit, unklar, gedruckt, eingebaut (Platte zählt mit ihrem dringendsten Teil)
-  const RANG = {'fehlt': 0, 'queue': 1, 'druckt': 2, '?': 3, 'gedruckt': 4, 'eingebaut': 5, 'entfällt': 6, 'kauf': 7};
+  // Platte zählt mit ihrem dringendsten Teil
   const rang = g => Math.min(...g.map(t => RANG[t.status] ?? 3));
   gruppen.forEach(g => g.sort((a, b) => (RANG[a.status] ?? 3) - (RANG[b.status] ?? 3)));
   gruppen.sort((a, b) => rang(a) - rang(b));   // stabil: gleiche Stufe behält die Reihenfolge aus der Stückliste
   return gruppen.map(g => g[0].druckdatei && g[0].status !== 'kauf' ? plattenZeile(pr, g) : teilZeile(pr, g[0])).join('');
 }
 async function platteBambu(rel) {
-  const r = await fetch('api/aktion', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({aktion: 'platte_bambu', datei: rel})});
-  const d = await r.json().catch(() => ({}));
+  const d = await post({aktion: 'platte_bambu', datei: rel});
+  if (d.netzfehler) return;
   zeige(d.ergebnis === 'ok' ? 'Öffnet in Bambu Studio. Korrigieren, Cmd+S: die Zeile aktualisiert sich nach ca. 1 min.' : (d.ergebnis || 'Fehler'));
 }
+// Reihenfolge: was in Arbeit ist zuerst, dann Fehlendes, dann Unklares, Fertiges zuletzt (und blass)
+const stufe = x => x.aktiv ? 0 : x.fehlt ? 1 : x.unklar ? 2 : 3;
 function produkteZeigen(liste) {
   const stand = JSON.stringify(liste);
   if (stand === produkteStand) return;      // nur neu zeichnen, wenn sich etwas geändert hat (aufgeklappte Teile bleiben)
   produkteStand = stand;
-  $('produkte').innerHTML = (liste || []).map(pr => `<section class="karte prod">
-    <div class="kopf"><h3>${esc(pr.name)}</h3>${fort(pr.n, pr.gedruckt, pr.eingebaut)}
-      <span class="leise">${pr.gedruckt}/${pr.n} gedruckt · ${pr.eingebaut} eingebaut${pr.offen ? ` · <b style="color:var(--rot)">${pr.offen} offen</b>` : ''}</span></div>
+  // Produkte nach Aktivität: laufende Jobs, dann Teile mit Queue-Geschichte (daran wird gearbeitet), fertige Produkte ans Ende
+  const mitJobs = pr => pr.komponenten.reduce((s, k) => s + k.teile.filter(t => t.jobs.length).length, 0);
+  const prods = [...(liste || [])].sort((a, b) => (stufe(a) === 3) - (stufe(b) === 3) || (b.aktiv || 0) - (a.aktiv || 0) || mitJobs(b) - mitJobs(a) || (b.fehlt || 0) - (a.fehlt || 0));
+  $('produkte').innerHTML = prods.map(pr => `<section class="karte prod ${stufe(pr) === 3 ? 'fertig' : ''}">
+    <div class="kopf"><h3>${esc(pr.name)}</h3>${fort(pr.n, pr.gedruckt, pr.eingebaut)}${zaehler(pr)}</div>
     ${pr.notiz ? `<div class="leise" style="font-size:13px;margin:4px 0 6px">${esc(pr.notiz)}</div>` : ''}
-    ${pr.komponenten.map(k => {
+    ${[...pr.komponenten].sort((a, b) => stufe(a) - stufe(b)).map(k => {
       const key = pr.id + '/' + k.id;
-      return `<details class="komp" data-key="${esc(key)}" ${offenKomp.has(key) ? 'open' : ''}>
-        <summary><span class="name">${esc(k.name)}</span>${fort(k.n, k.gedruckt, k.eingebaut)}
-          <span class="zahl">${k.gedruckt}/${k.n} gedruckt · ${k.eingebaut} eingebaut</span>
-          ${k.offen ? `<span class="zahl rot">${k.offen} fehlen/unklar</span>` : ''}</summary>
-        <table>${kompZeilen(pr, k)}</table></details>`;
+      return `<details class="komp ${stufe(k) === 3 ? 'fertig' : ''}" data-key="${esc(key)}" ${offenKomp.has(key) ? 'open' : ''}>
+        <summary><span class="name">${esc(k.name)}</span>${fort(k.n, k.gedruckt, k.eingebaut)}${zaehler(k)}</summary>
+        <div class="teile">${kompZeilen(pr, k)}</div></details>`;
     }).join('')}</section>`).join('') || '<section class="karte leise">Noch keine Stücklisten (CAD/produkte/*.json).</section>';
   document.querySelectorAll('.komp').forEach(d => d.addEventListener('toggle', () => {
     d.open ? offenKomp.add(d.dataset.key) : offenKomp.delete(d.dataset.key);
@@ -509,34 +694,50 @@ function produkteZeigen(liste) {
   }));
 }
 async function teilStatus(produkt, teil, status) {
-  const r = await fetch('api/aktion', {method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({aktion: 'teil_status', produkt, teil, status})});
-  const d = await r.json().catch(() => ({}));
-  zeige(d.ergebnis || 'ok');
+  const d = await post({aktion: 'teil_status', produkt, teil, status});
+  if (d.netzfehler) return;
+  zeige(d.ergebnis === 'ok' ? 'Gespeichert: ' + (ST_TEXT[status] || status) : (d.ergebnis || 'ok'));
+  laden();
+}
+async function teileStatus(produkt, teile, status) {
+  if (!confirm(`${teile.length} Teile dieser Platte auf „${ST_TEXT[status] || status}“ setzen?`)) return;
+  const d = await post({aktion: 'teil_status', produkt, teile, teil: teile[0], status});
+  if (d.netzfehler) return;
+  zeige(d.ergebnis === 'ok' ? 'Gespeichert' : (d.ergebnis || 'ok'));
   laden();
 }
 
 // ---------------- Drucken mit Vorschau: Job anlegen (gehalten), 3D ansehen, dann „Ja, drucken“
-let dlgAnsicht = null, dlgJob = null;
-function dlgZu() {
+let dlgAnsicht = null, dlgJob = null, dlgHaelt = false, dlgDauer = 0;
+function dlgZu(still) {
+  const war = $('dlg').classList.contains('da');
   $('dlg').classList.remove('da');
   if (dlgAnsicht && window.V3D) V3D.weg(dlgAnsicht);
   dlgAnsicht = null;
+  if (war && dlgHaelt && still !== true) zeige('Job wartet in der Warteschlange auf „Vorschau & drucken“');
+  dlgHaelt = false;
 }
 function dlgWarte(text) {
   $('dlg').classList.add('da');
   if (dlgAnsicht && window.V3D) V3D.weg(dlgAnsicht);
-  dlgAnsicht = null;
+  dlgAnsicht = null; dlgHaelt = false; dlgJob = null;
   $('dlg-3d').innerHTML = `<div class="warte">${esc(text)}</div>`;
   $('dlg-info').innerHTML = '<div class="knoepfe"><button onclick="dlgZu()">Schließen</button></div>';
 }
 async function drucken(produkt, teil, name) {
   dlgWarte(`„${name}“: Druckplatte wird geslict und vorbereitet … (bis ca. 1 min)`);
-  const r = await fetch('api/aktion', {method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({aktion: 'teil_vorbereiten', produkt, teil})});
-  const d = (await r.json().catch(() => ({}))).ergebnis || {};
-  if (d.fehler || !d.job) { $('dlg-3d').innerHTML = `<div class="warte">${esc(d.fehler || d || 'Fehler beim Vorbereiten')}</div>`; return; }
-  dlgZeigen(d); laden();
+  letzterKnopf = null;                       // Knopf in der Zeile nicht sperren, der Dialog zeigt den Fortschritt
+  const r = await post({aktion: 'teil_vorbereiten', produkt, teil});
+  const d = r.ergebnis || {};
+  const offen = $('dlg').classList.contains('da') && !dlgJob;
+  if (r.netzfehler || d.fehler || !d.job) {
+    const text = r.netzfehler ? 'Druckwart nicht erreichbar' : (d.fehler || (typeof d === 'string' ? d : '') || 'Fehler beim Vorbereiten');
+    if (offen) $('dlg-3d').innerHTML = `<div class="warte">${esc(text)}</div>`; else zeige(text);
+    return;
+  }
+  laden();
+  if (!offen) return zeige(`„${kurz(name, 40)}“ ist vorbereitet und wartet in der Warteschlange`);   // Dialog inzwischen geschlossen
+  dlgZeigen(d);
 }
 async function vorschauDlg(job) {
   dlgWarte('Lade Vorschau …');
@@ -544,105 +745,163 @@ async function vorschauDlg(job) {
   if (d.fehler) { $('dlg-3d').innerHTML = `<div class="warte">${esc(d.fehler)}</div>`; return; }
   dlgZeigen(d);
 }
-let dlgTakt = null, dlgBeschaeftigt = false;
+let dlgBeschaeftigt = false;
 async function dlgBambu() {
-  const r = await fetch('api/aktion', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({aktion: 'in_bambu', job: dlgJob})});
-  const d = await r.json().catch(() => ({}));
+  const d = await post({aktion: 'in_bambu', job: dlgJob});
+  if (d.netzfehler) return;
   zeige(d.ergebnis === 'ok' ? 'Bambu Studio öffnet die Datei. Nach dem Speichern aktualisiert sich die Vorschau.' : (d.ergebnis || 'Fehler'));
 }
 async function dlgPruefen() {
   if (!$('dlg').classList.contains('da') || !dlgJob || dlgBeschaeftigt) return;
-  const d = await fetch('api/jobinfo/' + encodeURIComponent(dlgJob) + '.json').then(r => r.json()).catch(() => null);
-  if (!d || !d.geaendert) return;
+  const job = dlgJob;
+  const d = await fetch('api/jobinfo/' + encodeURIComponent(job) + '.json').then(r => r.json()).catch(() => null);
+  if (!d || !d.geaendert || dlgJob !== job) return;
   dlgBeschaeftigt = true;
   if (dlgAnsicht && window.V3D) V3D.weg(dlgAnsicht);
   dlgAnsicht = null;
   $('dlg-3d').innerHTML = '<div class="warte">Änderung aus Bambu Studio erkannt: slice neu … (ca. 1 min)</div>';
-  const r = await fetch('api/aktion', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({aktion: 'job_neu_vorbereiten', job: dlgJob})});
-  const n = (await r.json().catch(() => ({}))).ergebnis || {};
+  letzterKnopf = null;
+  const r = await post({aktion: 'job_neu_vorbereiten', job});
+  const n = r.ergebnis || {};
   dlgBeschaeftigt = false;
   if (n.fehler || !n.job) { $('dlg-3d').innerHTML = `<div class="warte">${esc(n.fehler || 'Neu vorbereiten fehlgeschlagen')}</div>`; return; }
   dlgZeigen(n, true); zeige('Vorschau aktualisiert'); laden();
 }
 setInterval(dlgPruefen, 3000);
+// „fertig frühestens“: Drucker frei + Vorlauf + Druckzeit (mit Kühlen/Schieben) + Nachlauf, wie die Zeitleiste rechnet
+function dlgFertig() {
+  const el = $('dlg-fertig'), sel = $('dlg-wunsch');
+  if (!el || !S) return;
+  const w = sel ? sel.value : '';
+  const frei = S.plaetze.filter(p => p.frei_ab !== null && (!w || p.id === w));
+  if (!frei.length) { el.innerHTML = '<span style="color:var(--gelb)">Startet erst, wenn der Drucker wieder Jobs annimmt (Pause/Alarm).</span>'; return; }
+  if (!dlgDauer) { el.textContent = ''; return; }
+  const p = frei.reduce((a, b) => a.frei_ab <= b.frei_ab ? a : b);
+  const davor = S.jobs.filter(j => j.auto && j.job !== dlgJob).length;
+  el.innerHTML = `Fertig frühestens <b>${tagUhr(p.frei_ab + (VORLAUF_MIN + dlgDauer + NACHLAUF_MIN) * 60)}</b> (${esc(p.name)})` +
+    (davor ? `<div class="leise" style="font-size:12px">${davor} Job${davor > 1 ? 's' : ''} in der Warteschlange ${davor > 1 ? 'können' : 'kann'} davor laufen.</div>` : '');
+}
 async function dlgZeigen(d, neu) {
   dlgJob = d.job;
   const offen = d.ordner === 'offen';
+  dlgHaelt = offen && !!d.halten;
+  dlgDauer = d.dauer_min || 0;
+  const freiText = p => p.frei_ab === null ? 'nimmt gerade keine Jobs' : (S && p.frei_ab <= S.jetzt + 90 ? 'jetzt frei' : 'frei ab ' + tagUhr(p.frei_ab));
   const opt = [`<option value="">Nächster freier Drucker</option>`].concat((S ? S.plaetze : []).map(p =>
-    `<option value="${p.id}" ${d.wunsch === p.id ? 'selected' : ''}>nur ${esc(p.name)} (${p.zustand.phase === 'bereit' ? 'frei' : esc(p.zustand.phase)})</option>`)).join('');
-  $('dlg-info').innerHTML = `<div class="leise" style="font-size:12px">Ziehen = drehen · rechte Maustaste = verschieben · Rad = Zoom</div>
-    <h3>${esc(d.titel)}</h3>
+    `<option value="${p.id}" ${d.wunsch === p.id ? 'selected' : ''}>nur ${esc(p.name)} – ${freiText(p)}</option>`)).join('');
+  const grund = d.grund || (offen && !d.startbar ? 'keine vorbereitete Druckdatei (Slicen fehlgeschlagen?)' : '');
+  const ordnerText = {druckt: 'Dieser Job druckt gerade.', erledigt: 'Dieser Job ist fertig gedruckt.', verworfen: 'Dieser Job wurde verworfen.'}[d.ordner] || `Job ist in „${esc(d.ordner)}“.`;
+  $('dlg-info').innerHTML = `<h3>${esc(d.titel)}</h3>
     ${(d.gehoert || []).map(g => `<div class="gehoert">${esc(g)}</div>`).join('')}
     <div class="zeile"><b>${d.dauer_min ? dauer(d.dauer_min) : '–'}</b> · ${esc(d.material || '?')} · ${d.gramm || '?'} g</div>
+    ${offen ? '<div class="zeile" id="dlg-fertig"></div>' : ''}
     ${d.support ? '<div class="warn"><b>Druck baut Support</b> (grün in der Ansicht). Prüf die Lage der Teile. Mit „Ja, drucken“ bestätigst du den Support.</div>'
                 : (d.support === false ? '<div class="zeile" style="color:var(--gruen)">Ohne Support.</div>' : '')}
-    ${d.grund ? `<div class="fehl">Nicht automatisch druckbar: ${esc(d.grund)}</div>` : ''}
-    ${offen ? `<div class="zeile">Drucker</div><select id="dlg-wunsch">${opt}</select>` : `<div class="zeile leise">Job ist in „${esc(d.ordner)}“.</div>`}
+    ${grund ? `<div class="fehl">Nicht automatisch druckbar: ${esc(grund)}</div>` : ''}
+    ${offen ? `<div class="zeile">Drucker</div><select id="dlg-wunsch" onchange="dlgFertig()">${opt}</select>` : `<div class="zeile leise">${ordnerText}</div>`}
     <div class="knoepfe">
-      ${offen ? `<button class="haupt" ${d.startbar ? '' : 'disabled'} onclick="dlgFreigeben()">Ja, drucken</button>
-        <button onclick="dlgBambu()">In Bambu Studio öffnen und korrigieren</button>` : ''}
-      <button onclick="dlgZu()">${offen && d.halten ? 'Später (wartet in der Warteschlange)' : 'Schließen'}</button>
-      ${offen ? '<button onclick="dlgVerwerfen()">Abbrechen, Job verwerfen</button>' : ''}</div>
-    ${offen ? '<div class="leise" style="font-size:12px;margin-top:10px">Liegt etwas falsch: in Bambu Studio drehen/hinlegen, mit Cmd+S speichern. Die Vorschau hier aktualisiert sich von selbst (neu slicen ca. 1 min). Tür offen lassen.</div>' : ''}
-    <div class="leise" id="dlg-legende" style="font-size:12px;margin-top:10px"></div>`;
+      ${offen ? `<button class="haupt" ${d.startbar ? '' : 'disabled'} onclick="dlgFreigeben()">Ja, drucken</button>` : ''}
+      <button onclick="dlgZu()">${offen && d.halten ? 'Später (wartet in der Warteschlange)' : 'Schließen'}</button></div>
+    ${offen ? `<div class="neben"><button class="text" onclick="dlgBambu()">✎ In Bambu Studio korrigieren</button>
+      <button class="text" onclick="dlgVerwerfen()">Job verwerfen</button></div>
+      <div class="leise" style="font-size:12px;margin-top:10px">Liegt etwas falsch: in Bambu Studio drehen/hinlegen, mit Cmd+S speichern. Die Vorschau hier aktualisiert sich von selbst (neu slicen ca. 1 min). Tür offen lassen.</div>` : ''}
+    <div class="leise" id="dlg-legende" style="font-size:12px;margin-top:10px"></div>
+    <div class="leise maus" style="font-size:12px;margin-top:6px">Ziehen = drehen · rechte Maustaste = verschieben · Rad = Zoom</div>`;
+  dlgFertig();
   $('dlg-3d').innerHTML = '<div class="warte">Lade 3D …</div>';
   if (!window.V3D) return;
   const h = await V3D.in($('dlg-3d'), d.job, neu);
+  if (dlgJob !== d.job || !$('dlg').classList.contains('da')) { if (h) V3D.weg(h); return; }
   if (!h) { $('dlg-3d').innerHTML = '<div class="warte">Keine G-Code-Vorschau</div>'; return; }
   $('dlg-3d').querySelector('.warte')?.remove();
   dlgAnsicht = h;
   $('dlg-legende').innerHTML = h.typen.map(t => `<span style="margin-right:10px;white-space:nowrap"><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${t.farbe};margin-right:4px"></i>${esc(t.name)}</span>`).join('');
 }
 async function dlgFreigeben() {
-  const r = await fetch('api/aktion', {method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({aktion: 'job_freigeben', job: dlgJob, wunsch: $('dlg-wunsch').value})});
-  const d = await r.json().catch(() => ({}));
+  const d = await post({aktion: 'job_freigeben', job: dlgJob, wunsch: $('dlg-wunsch').value});
+  if (d.netzfehler) return;
   zeige(d.ergebnis === 'ok' ? 'Freigegeben: startet, sobald der Drucker frei ist. Tür offen lassen.' : (d.ergebnis || 'Fehler'));
-  if (d.ergebnis === 'ok') dlgZu();
+  if (d.ergebnis === 'ok') dlgZu(true);
   laden();
 }
 async function dlgVerwerfen() {
   if (!confirm('Job verwerfen?')) return;
-  await fetch('api/aktion', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({aktion: 'verwerfen', job: dlgJob})});
-  zeige('Job verworfen'); dlgZu(); laden();
+  const d = await post({aktion: 'verwerfen', job: dlgJob});
+  if (d.netzfehler) return;
+  zeige('Job verworfen'); dlgZu(true); laden();
 }
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { dlgZu(); zu3d(); } });
+// Escape schließt den jeweils obersten Dialog
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if ($('lupe').classList.contains('da')) return $('lupe').classList.remove('da');
+  if ($('lupe3d').classList.contains('da')) return zu3d();
+  if ($('kdlg').classList.contains('da')) return kZu();
+  if ($('dlg').classList.contains('da')) return dlgZu();
+  document.querySelectorAll('.stwahl[open]').forEach(d => d.removeAttribute('open'));
+});
 
+function jobZeile(j, nr, d) {
+  return `<tr class="${j.auto ? '' : 'manuell'}">
+    <td><span class="nr">${j.auto ? nr : '–'}</span></td>
+    <td class="bildzelle"><div class="bilder">${vorschau(j.job)}${g3d(j.job)}</div></td>
+    <td><b>${esc(j.titel)}</b> <span class="leise">· ${esc(j.projekt)}${j.prio == 1 ? ' · <b>dringend</b>' : ''}</span>
+      ${j.grund ? `<div class="grund">Nicht automatisch: ${esc(j.grund)}</div>` : ''}
+      ${j.gehoert && j.gehoert.length ? j.gehoert.map(g => `<div class="gehoert">gehört zu: ${esc(g)}</div>`).join('') : '<div class="gehoert">gehört zu keinem Produkt</div>'}</td>
+    <td class="zahl opt">${j.dauer_min ? dauer(j.dauer_min) : '–'}</td>
+    <td class="opt">${esc(j.material)}${j.gramm ? ' · ' + esc(j.gramm) + ' g' : ''}</td>
+    <td class="zahl">${j.start ? tagUhr(j.start) + ' – ' + tagUhr(j.ende) + (d.plaetze.length > 1 ? `<div class="leise">${esc(name(j.platz))}${j.wunsch ? ' (fest)' : ''}</div>` : '') : '–'}</td>
+    <td><div class="jobknoepfe">
+      ${j.halten ? `<button class="klein haupt" data-job="${esc(j.job)}" onclick="vorschauDlg(this.dataset.job)">Vorschau &amp; drucken</button>`
+                 : `<button class="klein" data-job="${esc(j.job)}" onclick="vorschauDlg(this.dataset.job)" title="3D-Vorschau">👁 Vorschau</button>`}
+      ${j.prio != 1 ? `<button class="klein" data-job="${esc(j.job)}" onclick="los('dringend', this.dataset.job)" title="nach vorn (Prio 1)">⬆ nach vorn</button>` : ''}
+      <button class="klein blass" data-job="${esc(j.job)}" data-titel="${esc(j.titel)}" onclick="los('verwerfen', this.dataset.job, '„' + this.dataset.titel + '“ verwerfen?')" title="verwerfen">✕ verwerfen</button></div></td></tr>`;
+}
+function fertigZeile(e, heute) {
+  const zeit = e.um ? (e.am === heute ? e.um : e.am.slice(8, 10) + '.' + e.am.slice(5, 7) + '. ' + e.um) : (e.am ? e.am.slice(8, 10) + '.' + e.am.slice(5, 7) + '.' : '');
+  // „gedruckt 02.12. 21:53, …“: Datum/Uhrzeit stehen schon in der Zeitspalte
+  let erg = String(e.ergebnis || '').replace(/^"|"$/g, '');
+  if (e.um) erg = erg.replace(/^gedruckt \d\d\.\d\d\.( \d\d:\d\d)?,?\s*/, '');
+  const gut = e.beobachtung === K_GUT;
+  const ergebnis = e.beobachtung
+    ? `<span class="chip ${gut ? 'ok' : 'warn'}">${esc(e.beobachtung)}</span>${erg ? `<div class="leise einzeilig" style="font-size:12px" title="${esc(e.ergebnis)}">Ablauf: ${esc(erg)}</div>` : ''}`
+    : `<div class="leise einzeilig" title="${esc(e.ergebnis)}">${esc(erg || 'gedruckt')}</div>`;
+  return `<tr><td style="width:76px">${vorschau(e.job, 'mittel')}</td>
+    <td class="zahl leise">${esc(zeit)}${e.drucker ? `<div style="font-size:12px">${esc(e.drucker)}</div>` : ''}</td>
+    <td>${esc(e.titel)}${e.kommentar ? `<div class="leise" style="font-size:12px">💬 ${esc(kurz(e.kommentar, 140))}</div>` : ''}<div class="mobil">${ergebnis}</div></td>
+    <td class="kurz opt">${ergebnis}</td>
+    <td style="text-align:right;white-space:nowrap"><button class="klein" title="${e.kommentiert ? 'Kommentar ergänzen' : 'Kommentar: wie lief der Druck?'}" data-job="${esc(e.job)}" data-titel="${esc(e.titel)}"
+      data-vor="${esc(e.kommentar || '')}" onclick="kommentar(this.dataset.job, this.dataset.titel, this.dataset.vor)">💬${e.kommentiert || e.beobachtung ? ' ✓' : ''}</button></td></tr>`;
+}
+let jobsStand = '', erledigtStand = '';
 function laden() {
   fetch('api/status').then(r => r.json()).then(d => {
     S = d;
     d.plaetze.forEach(p => platzZeigen(p, d));
+    // wartet etwas auf Alex' Bestätigung? Dann ganz oben sagen
+    const halten = d.jobs.filter(j => j.halten);
+    const hw = halten.length ? `<section class="karte hinweis-balken"><b>${halten.length === 1 ? 'Ein Job wartet' : halten.length + ' Jobs warten'} auf deine Bestätigung:</b>
+      <span>${esc(kurz(halten[0].titel, 60))}${halten.length > 1 ? ' …' : ''}</span><span class="spacer"></span>
+      <button class="haupt" data-job="${esc(halten[0].job)}" onclick="vorschauDlg(this.dataset.job)">Vorschau &amp; drucken</button></section>` : '';
+    if ($('hinweis').innerHTML !== hw && $('hinweis')._stand !== hw) { $('hinweis')._stand = hw; $('hinweis').innerHTML = hw; }
     produkteZeigen(d.produkte);
     zeitleiste(d);
     let nr = 0;
-    $('jobs').innerHTML = d.jobs.map(j => `<tr class="${j.auto ? '' : 'manuell'}">
-      <td><span class="nr">${j.auto ? ++nr : '–'}</span></td>
-      <td style="width:210px"><div class="bilder">${vorschau(j.job)}${g3d(j.job)}</div></td>
-      <td><b>${esc(j.titel)}</b> <span class="leise">· ${esc(j.projekt)}${j.prio == 1 ? ' · <b>dringend</b>' : ''}</span>
-        ${j.grund ? `<div class="grund">Nicht automatisch: ${esc(j.grund)}</div>` : ''}
-        ${j.gehoert && j.gehoert.length ? j.gehoert.map(g => `<div class="gehoert">gehört zu: ${esc(g)}</div>`).join('') : '<div class="gehoert unklar">gehört zu: ?</div>'}</td>
-      <td class="zahl opt">${j.dauer_min ? dauer(j.dauer_min) : '–'}</td>
-      <td class="opt">${esc(j.material)}${j.gramm ? ' · ' + esc(j.gramm) + ' g' : ''}</td>
-      <td class="zahl">${j.start ? tagUhr(j.start) + ' – ' + tagUhr(j.ende) + (d.plaetze.length > 1 ? `<div class="leise">${esc(name(j.platz))}${j.wunsch ? ' (fest)' : ''}</div>` : '') : '–'}</td>
-      <td style="white-space:nowrap;text-align:right">
-        ${j.halten ? `<button class="klein" style="font-weight:600" onclick="vorschauDlg('${j.job}')">Vorschau & drucken</button>` : `<button class="klein" onclick="vorschauDlg('${j.job}')" title="3D-Vorschau">👁</button>`}
-        ${j.prio != 1 ? `<button class="klein" onclick="los('dringend','${j.job}')" title="nach vorn (Prio 1)">⬆</button>` : ''}
-        <button class="klein" onclick="los('verwerfen','${j.job}','„${esc(j.titel)}“ verwerfen?')" title="verwerfen">✕</button></td></tr>`).join('')
-      || '<tr><td class="leise">Warteschlange leer.</td></tr>';
-    $('erledigt').innerHTML = d.erledigt.map(e => `<tr><td style="width:76px">${vorschau(e.job, 'mittel')}</td><td>${esc(e.titel)}</td><td class="leise">${esc(e.drucker)}</td><td class="leise">${esc(e.ergebnis)}${e.beobachtung ? `<div><b>${esc(e.beobachtung)}</b></div>` : ''}</td>
-      <td style="text-align:right"><button class="klein" title="Kommentar: wie lief der Druck?" data-job="${esc(e.job)}" data-titel="${esc(e.titel)}"
-        onclick="kommentar(this.dataset.job, this.dataset.titel)">💬</button></td></tr>`).join('')
-      || '<tr><td class="leise">–</td></tr>';
+    const jh = d.jobs.map(j => jobZeile(j, j.auto ? ++nr : 0, d)).join('') || '<tr><td class="leise" style="border-top:0">Warteschlange leer.</td></tr>';
+    if (jh !== jobsStand) { jobsStand = jh; $('jobs').innerHTML = jh; }
+    $('jobs-kopf').style.display = d.jobs.length ? '' : 'none';
+    const heute = new Date(d.jetzt * 1000).toLocaleDateString('sv-SE');
+    const eh = d.erledigt.map(e => fertigZeile(e, heute)).join('') || '<tr><td class="leise">–</td></tr>';
+    if (eh !== erledigtStand) { erledigtStand = eh; $('erledigt').innerHTML = eh; }
     $('log').textContent = d.log.join('\n');
     einsetzen3d();
-  }).catch(() => zeige('Druckwart nicht erreichbar'));
+  }).catch(e => { console.error(e); zeige('Druckwart nicht erreichbar'); });
 }
 
 function bild() {
   if (document.hidden || !S) return;
   S.plaetze.filter(p => p.drucker.verbunden).forEach(p => {
     const img = new Image();
-    img.onload = () => { karte(p).querySelector('[data-f=kamera]').src = img.src; };
+    img.onload = () => { karte(p).querySelectorAll('[data-f=kamera], img.kam').forEach(z => { z.src = img.src; }); };
     img.src = `api/bild.jpg?p=${p.id}&${Date.now()}`;
   });
 }
