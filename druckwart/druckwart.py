@@ -161,10 +161,10 @@ class Drucker(threading.Thread):
                                        'led_mode': 'on' if an else 'off', 'led_on_time': 500, 'led_off_time': 500,
                                        'loop_times': 0, 'interval_time': 0}})
 
-    def starten(self, name, use_ams):
+    def starten(self, name, use_ams, leveln=True):
         self.auftraege.put({'print': {'sequence_id': '0', 'command': 'project_file', 'param': 'Metadata/plate_1.gcode',
                                       'url': 'file:///sdcard/' + name, 'subtask_name': name.replace('.gcode.3mf', ''),
-                                      'bed_type': 'auto', 'timelapse': False, 'bed_leveling': True, 'flow_cali': False,
+                                      'bed_type': 'auto', 'timelapse': False, 'bed_leveling': leveln, 'flow_cali': False,
                                       'vibration_cali': False, 'layer_inspect': False, 'use_ams': bool(use_ams),
                                       'ams_mapping': '', 'profile_id': '0', 'project_id': '0', 'subtask_id': '0',
                                       'task_id': '0'}})
@@ -470,10 +470,32 @@ def sicher_schieben(hoehe, art, spur_abstand=None):
              + dd.schiebe_gcode(box, hoehe, cfg, kuehlen=False).replace(dd.MARKE, ';'))
     n = len(dd.spuren(box[0], box[2], cfg))
     dauer = 90 + n * (2 * (hoehe + 5) / 15 + 10)
-    drucker.gcode(gcode)
-    log('%s: Z neu gehomt, %d Spuren bei Z %.1f, Kopf frei bei Z %.1f, warte %d s'
+    # als eigene kleine Druckdatei starten (wie der erfolgreiche Test 01.12.), nicht per gcode_line
+    import shutil
+    import tempfile
+    tmp = Path(tempfile.mkdtemp())
+    name = 'dw-abschieben.gcode.3mf'
+    try:
+        dd.nur_schieben_datei(str(tmp / name), gcode)
+        dd.hochladen(str(tmp / name), cfg)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    drucker.starten(name, False, leveln=False)
+    log('%s: Datei gestartet, Z wird hinten gehomt, %d Spuren bei Z %.1f, Kopf frei bei Z %.1f, ca. %d s'
         % (art, n, cfg['schiebe_z'], hoehe + 5, dauer))
-    return gcode, n, dauer
+    gesehen, ende = False, time.time() + dauer + 600
+    while time.time() < ende:
+        time.sleep(5)
+        gs = drucker.zustand()
+        if gs in ('RUNNING', 'PREPARE'):
+            gesehen = True
+        elif gesehen and gs in ('FINISH', 'FAILED', 'IDLE'):
+            log('%s: fertig (%s)' % (art, gs))
+            return gcode, n, gs == 'FINISH'
+        elif not gesehen and time.time() > ende - dauer - 480:
+            break   # 2 min nach dem Start nie RUNNING gesehen
+    log('%s: Drucker hat die Schiebedatei nicht (fertig) ausgeführt, Zustand %s' % (art, drucker.zustand()))
+    return gcode, n, False
 
 
 def abraeumen_starten(nach, grund):
@@ -636,10 +658,9 @@ def schritt():
         log('Abräumen startet bei Bett %.1f °C' % bett)
         hoehe = zustand.get('hoehe_rest') or zustand.get('hoehe')
         vor = kamerabild(0)
-        gcode, n, dauer = sicher_schieben(hoehe, 'Abräumen', spur_abstand=10)
-        ereignis('abraeumen', {'vorher.jpg': vor}, {'gcode': gcode, 'spuren': n, 'hoehe': hoehe,
+        gcode, n, ok = sicher_schieben(hoehe, 'Abräumen', spur_abstand=10)
+        ereignis('abraeumen', {'vorher.jpg': vor}, {'gcode': gcode, 'spuren': n, 'hoehe': hoehe, 'ausgefuehrt': ok,
                                                    'kuehlverlauf': zustand.get('kuehl')})
-        time.sleep(dauer)
         belegt, jpeg, warum = bett_pruefen('abraeumen')
         if belegt is False:
             log('Abgeräumt, Bett leer (%.2f %%)' % zustand['pruefung'])
@@ -659,9 +680,9 @@ def schritt():
         if belegt:
             log('Bett belegt (%.2f %%), schiebe nach' % zustand['pruefung'])
             vor = kamerabild(0)
-            gcode, n, dauer = sicher_schieben(zustand.get('hoehe'), 'Nachschieben')
-            ereignis('nachschieben', {'vorher.jpg': vor}, {'gcode': gcode, 'spuren': n, 'hoehe': zustand.get('hoehe')})
-            time.sleep(dauer)
+            gcode, n, ok = sicher_schieben(zustand.get('hoehe'), 'Nachschieben')
+            ereignis('nachschieben', {'vorher.jpg': vor}, {'gcode': gcode, 'spuren': n, 'hoehe': zustand.get('hoehe'),
+                                                          'ausgefuehrt': ok})
             belegt, jpeg, warum = bett_pruefen('nach_nachschieben')
         if belegt is False:
             log('Bett leer (%.2f %%)' % zustand['pruefung'])

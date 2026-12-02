@@ -68,6 +68,9 @@ docker compose logs -f druckwart
 - Spuren: in der Druckdatei alle 20 mm über Teil ± 25 mm; beim Abräumen alle 10 mm über das ganze Bett (dünne Reste,
   Baum-Support-Äste).
 - `dauerdruck.schiebe_gcode` bricht ab, wenn `schiebe_z` außerhalb 1–5 mm liegt.
+- Ausgeführt wird das als eigene kleine Druckdatei (`dw-abschieben.gcode.3mf`, Hülle `bambu/dauerdruck/vorlage_nur_schieben.gcode.3mf`
+  vom erfolgreichen Test 01.12.), hochgeladen und wie ein Druck gestartet (ohne Bettvermessung). Per MQTT `gcode_line`
+  hat der P1S die lange Befehlsfolge am 02.12. nicht ausgeführt (nichts bewegt); kurze Befehle (Lüfter) gehen.
 
 ## Ereignis-Log (Trainingsdaten)
 

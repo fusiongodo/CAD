@@ -367,6 +367,28 @@ class FtpsImplizit(ftplib.FTP_TLS):
         return self.voidresp()
 
 
+def nur_schieben_datei(ziel, gcode):
+    """Druckdatei, die nur `gcode` ausführt (Abschieben außerhalb eines Drucks). Hülle: die am 01.12. erfolgreich
+    gedruckte f20_y2.nur-schieben (vorlage_nur_schieben.gcode.3mf), Ausführungsblock ersetzt, MD5 neu.
+    Lange Befehlsfolgen per MQTT gcode_line nimmt der P1S nicht zuverlässig an (02.12.: Abräumen lief nicht)."""
+    import hashlib
+    vorlage = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'vorlage_nur_schieben.gcode.3mf')
+    zin = zipfile.ZipFile(vorlage)
+    alt = zin.read('Metadata/plate_1.gcode').decode()
+    a = alt.index('; EXECUTABLE_BLOCK_START')
+    b = alt.index('; EXECUTABLE_BLOCK_END')
+    neu = (alt[:a] + '; EXECUTABLE_BLOCK_START\n' + gcode.strip() + '\n' + alt[b:]).encode()
+    with zipfile.ZipFile(ziel, 'w', zipfile.ZIP_DEFLATED) as zout:
+        for it in zin.infolist():
+            if it.filename == 'Metadata/plate_1.gcode':
+                zout.writestr(it, neu)
+            elif it.filename == 'Metadata/plate_1.gcode.md5':
+                zout.writestr(it, hashlib.md5(neu).hexdigest().upper())
+            else:
+                zout.writestr(it, zin.read(it.filename))
+    return ziel
+
+
 def hochladen(pfad, cfg):
     name = os.path.basename(pfad)
     ftp = FtpsImplizit(context=tls())
