@@ -21,6 +21,11 @@ Drucker vor dem Schieben auf Bett ≤ 28 °C gewartet hat (`M190 S28`) oder nur 
 `kuehlen:` im Job (erledigt/), Verlauf in `data/kuehlen.csv`.
 
 Jobs mit anderem Material als dem eingelegten (`vt_tray`) werden übersprungen und grau angezeigt.
+**Abräumen automatisch:** Schlägt ein Druck fehl (FAILED/IDLE) oder liegt nach dem Nachschieben noch etwas, räumt der
+Druckwart im Automatikmodus selbst ab: alle Lüfter an, warten bis Bett ≤ 28 °C (~1 °C/min ohne Lüfter), X/Y referenzieren,
+Z hinten an der Stahlkante referenzieren (nicht in der Bettmitte, dort liegen die Reste), Spuren über das ganze Bett,
+Kamera prüfen. Leer → weiter (fehlgeschlagener Job wird verworfen), sonst Push. Von Hand: Knopf im roten Kasten.
+
 Ein von Hand gestarteter Druck (Bambu Studio) wird angezeigt; der Druckwart startet danach erst nach „Bett ist frei“.
 
 ## Seite
