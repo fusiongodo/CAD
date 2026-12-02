@@ -1,6 +1,6 @@
 # Development-Wand (Variante A „Senkrechte Wand“)
 
-Stand 29.11.2026, Anordnung v3.6.
+Stand 02.12.2026, Anordnung v3.7 (T-Stück-Varianten).
 
 - **Quelle:** `quelle/teile/wand_*.py` und `quelle/ihht/wand.py`
 - **Onshape-Modul:** `development_wand.fs`
@@ -75,7 +75,15 @@ Stand 29.11.2026, Anordnung v3.6.
   - Im Modell geprüft: Kragen frei gegen Getriebeplatte, Rahmen, Motor. Griff schwenkt je Steckstelle etwa ±40° (dann stehen die Pfosten im Weg), danach ein Paar weiter stecken.
   - `quelle/qv_hohlrad_griff_3mf.py` → `druck/qv_hohlrad_griff.3mf`, ohne Stützen, 2 h 54. Am Teil nicht getestet. Offen: hält die 3,2 dicke Kragenwand die Handkraft?
   - Variante 2 (26.11., nach Alex: Griff geht nur parallel zur Achse, in der Rad-Ebene ist alles verbaut): Der Griff wird von hinten oben gerade über den Kragen geschoben. Eine Klaue greift innen und außen über die Kragenwand, 2 Nasen sitzen in den Schlitzen. Der Stiel läuft über die Oberkante der Getriebeplatte nach hinten, dahinter knickt der Hebel nach außen ab (bis R 130). Im Modell schwenkt er ±42°, Abziehen und Aufstecken geht ±34° um oben, dann umstecken (8 Schlitzpaare alle 45°). An beiden Ventilplätzen gegen alle Teile der Development-Wand geprüft: frei. Datei `druck/qv_hohlrad_griff_v2.3mf`. Am Teil nicht geprüft; Kabel und echte Schlauchlage sind nicht im Modell.
-- **v3.6 (29.11., aktuell):** Rechte Rastleiste am Steckhalter Hi (und Mix) enger, Wulst greift mehr.
+- **v3.7 (02.12.):** T-Stück-Variantenplatte „v3.5a / v3.5b“ (Name in Queue und Datei), lo- und Mix-Tülle dicker.
+  - Anlass (Alex): „Das T-Stück hat 3 Zugänge, alle gleich groß. Einer hat genau den richtigen Durchmesser, die 2 anderen müssen mindestens 1 mm dicker, vielleicht sogar 2 mm.“
+  - Welcher Anschluss bleibt, ist nicht notiert. Annahme: **hi (Abgang nach unten, langer U-Bogen-Schlauch) passt**, lo und Mix (die 2 waagerechten, Muffe zum OCS) sind zu locker. Begründung: lo und Mix sind baugleich angeschlossen, hi ist der eine andere.
+    Falls doch hi zu locker ist: an a / b trotzdem ablesen, welche Zugabe auf dem jeweiligen Schlauch sitzt.
+  - a (1 Punkt hinten rechts): lo + Mix Kern 8,0, Wellen 8,5, Spitze 7,2. b (2 Punkte): Kern 9,0, Wellen 9,5, Spitze 8,2 (wie die 8er-Tülle des Reduzierers). hi unverändert 7,0 / 7,5 / 6,2, Bohrung überall 5,0.
+  - Damit die dicken Tüllen weiter nur 0,2 flach aufliegen, liegt die Bett-Ebene (Block vorn) 0,5 / 1,0 weiter vorn. Die hi-Tülle und ihre Bohrung rücken mit (0,2 flach, 0,8 Wand unter der Bohrung). Rechtes Bein oben Z 124 statt 126, damit der Schlauch auf der dicken Mix-Tülle frei ist.
+  - Modell (`bauen()`) bleibt v3.4, die Varianten kommen aus `t_stueck(plus)`. Prüfung OK, beide Varianten frei gegen alle Modulteile, Kanäle offen.
+  - Druck: `druck/development_wand_t_v35.3mf` (beide vorn auf einer Platte, ohne Stützen, ohne Brim, 1 h 29, 28 g), Queue-Job `1-2026-12-02-t-stueck-v35` mit Abschieben. Nicht getestet.
+- **v3.6 (29.11.):** Rechte Rastleiste am Steckhalter Hi (und Mix) enger, Wulst greift mehr.
   - Aufbau: Steckhalter Hi v3.5 gedruckt, OCS 3F 3.0 eingesetzt.
   - Beobachtung (Alex): Der Halter passt, der Zapfen sitzt gut. Links (Tüllenkante) geht die Platine bündig in die Leiste.
     Rechts steht die Leiste zu weit offen, der Wulst hält nicht, die Platine liegt schräg.

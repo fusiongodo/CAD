@@ -134,7 +134,18 @@ def SEITE(n):                                                           # hi-Hal
     return lay(M[n], Y, -math.pi / 2)
 
 
+# v3.7: T-Stück-Varianten v3.5a/b (lo + Mix dicker), gegen alle Teile des Moduls außer dem Modell-T-Stück geprüft
+_wh = build.teil('wand_halter')
+TV = {pl: netz(_wh.t_stueck(pl)) for pl in TS_PLUS_VARIANTEN}
+for pl, m in TV.items():
+    k = len(m.split(only_watertight=False))
+    print('T-Stück +%g  vol %7.1f  wasserdicht %-5s Körper %d' % (pl, m.volume, m.is_watertight, k))
+    ok &= m.is_watertight and k == 1
+ok &= pruefe([('T+%g' % pl, f, m, M[f]) for pl, m in TV.items() for f in M if f != 'dwTStueck'], 'T-Stück v3.5 gegen Modul')
+
 PLATTEN = {
+    'development_wand_t_v35.3mf': [('T-Stueck v3.5a +1 (1 Punkt)', lay(TV[1.0], X, math.pi / 2), 100.0, 40.0),   # vorn fürs Abschieben
+                                   ('T-Stueck v3.5b +2 (2 Punkte)', lay(TV[2.0], X, math.pi / 2), 156.0, 40.0)],
     'development_wand_1_wand.3mf': [('Wandplatte', VORN('dwWand'), 128.0, 128.0)],
     'development_wand_2_grundplatte_traeger.3mf': [('Grundplatte', lay(M['dwGrund'], X, 0.0), 128.0, 171.0),   # hinten: vorn links sperrt der P1S
                                                    ('Traeger Pi', VORN('dwTraegerPi'), 72.0, 46.0),
@@ -183,7 +194,8 @@ DRUCK_PROC = {'development_wand_1_wand.3mf': proc(3, 15, 5, 4, 0, 65),
                                                     support_type='tree(auto)', support_on_build_plate_only='0'),
               'development_wand_mix_t.3mf': dict(proc(5, 50, 5, 4, 5, 55), enable_support='1',
                                                  support_type='tree(auto)', support_on_build_plate_only='0'),
-              'development_wand_t.3mf': dict(proc(5, 50, 5, 4, 0, 55), enable_support='0')}       # v3.4: ohne Stützen, ohne Brim
+              'development_wand_t.3mf': dict(proc(5, 50, 5, 4, 0, 55), enable_support='0'),       # v3.4: ohne Stützen, ohne Brim
+              'development_wand_t_v35.3mf': dict(proc(5, 50, 5, 4, 0, 55), enable_support='0')}   # v3.7 (T v3.5a/b): wie v3.4
 NUR = [a for a in sys.argv[1:] if a.endswith('.3mf')]           # optional: nur diese Druckdateien schreiben
 for datei, PRINT in PLATTEN.items():
     if NUR and datei not in NUR: continue

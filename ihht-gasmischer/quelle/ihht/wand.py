@@ -169,6 +169,12 @@ TS_BARB, TS_BORE = 10.0, 5.0
 TS_BARB_D = ((0.0, 9.2, 7.0),)                                      # (ab Block, bis, Ø): glatter Kern
 TS_WELLEN = ((1.5, 3.5), (4.5, 6.5), (7.5, 9.2))                    # (ab Block, bis): Ø 7,5 am Block-Ende, Ø 7,0 zur Spitze
 TS_WELLE_D, TS_SPITZE_D = 7.5, 6.2                                  # Wellenscheitel, Spitze (Fase über die letzten 0,8)
+# v3.7 (02.12., Alex, T-Stück v3.5a/b): „Ein Anschluss hat genau den richtigen Ø, die 2 anderen mindestens 1 mm dicker, vielleicht 2.“
+# Annahme: die 2 waagerechten (lo, Mix: Muffe zum OCS) sitzen zu locker, hi (Abgang nach unten) bleibt. Variantenplatte:
+# lo + Mix Kern / Wellen / Spitze je + 1 (a) bzw. + 2 (b), Bohrung 5 bleibt. Damit die dicken Tüllen weiter nur 0,2 flach
+# aufliegen, wandert die Druckbett-Ebene (Block vorn) um plus/2 nach vorn, die hi-Tülle samt Bohrung mit (0,2 flach, 0,8 Wand).
+TS_PLUS_VARIANTEN = (1.0, 2.0)
+TS_BEIN_R_PLUS = 124.0                                              # rechtes Bein 2 tiefer: Schlauch auf der dicken Mix-Tülle (r ~7) frei
 TS_LO = (OCS_LO['ty'], OCS_LO['tz'][1])        # Y, Z des lo-Anschlusses
 TS_MIX = (OCS_MIX['ty'], OCS_MIX['tz'][0])     # Y, Z des Mix-Anschlusses
 # MIX: alter Platz des kleinen OCS Mix auf der Grundplatte. Seit v3.0 unbenutzt, die Kabelbinder-Schlitze bleiben (gedruckt).
