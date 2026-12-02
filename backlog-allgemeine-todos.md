@@ -1,5 +1,19 @@
 # Backlog – allgemeine To-Dos
 
+## Repo-Architektur: Teile schnell auffindbar machen (Priorität hoch)
+
+Problem (23.11.2026): Die Suche nach dem „Phiolenhalter“ hat viel zu lange gedauert, obwohl das Teil gut beschrieben ist (`fiolenbox/`). Ursachen:
+- Top-Level voller loser Dateien (`*.3mf`, `*.gcode.3mf`, `*.fs`, Testgitter v2–v9) ohne Projektordner
+- Kein Index auf Top-Level: welcher Ordner = welches Teil, Synonyme (Phiole/Fiole/Vial), aktueller Stand
+- Ordnernamen nur in einer Schreibweise; Suche nach „phiol“/„vial“ findet nichts
+- Build-Umgebung nicht dokumentiert: CadQuery-venv fehlt/ist unklar (`~/.cache/cadvenv` hat kein cadquery) → jedes Mal neu suchen/installieren
+
+**Lösung**
+- `README.md` auf Top-Level als Index: Projekt → Ordner, Kurzbeschreibung, Stichworte/Synonyme, aktuelle Druckdatei
+- Lose Top-Level-Dateien in Projektordner (bzw. `archiv/`) verschieben
+- Einheitliche Struktur je Projekt: `README.md`, `quelle/`, `druck/`
+- Eine feste Python-Umgebung (z. B. `requirements.txt` + Pfad zum venv) im Top-Level-README beschreiben
+
 ## Kühlbox für Fiolen (Gefrierfach)
 
 Isolierte Box mit Kühlakku, damit die Fiolen beim Öffnen des Gefrierfachs (und bei Abtauzyklen) nicht mit warmer Luft in Kontakt kommen.
@@ -15,3 +29,31 @@ Isolierte Box mit Kühlakku, damit die Fiolen beim Öffnen des Gefrierfachs (und
 - Maximale Außenmaße (Platz im Gefrierfach: B × T × H)
 - Anzahl und Maße der Fiolen
 - Maße des Kühlakkus (vorhanden oder Standardformat kaufen)
+
+## Kamerastativ (iPhone-Stativ): Unterbein klappbar
+
+Projekt: `~/Desktop/iPhone-Stativ` (Modell `stativ.py`, Onshape-Dokument „IPhone Stativ“). Voraussetzung: Laschenstoß-Beine (Druck 8/9) haben sich im Test bewährt.
+
+**Konzept (Variante 1, bevorzugt)**
+- Von den 2 Querschrauben am Laschenstoß wird die innere zur Gelenkachse, die äußere zum Steckbolzen
+- Bolzen raus → Unterbein klappt 90° nach unten (parallel zum Mittelrohr) oder ganz hoch; Ober- und Unterbein liegen nebeneinander, kollidieren also nicht
+- Enden im Überlappungsbereich um die Achse abrunden, damit beim Klappen nichts hakt
+- Steckbolzen mit Öse **unverlierbar eingedruckt** (Print-in-place, Bolzen fängt sich in einer Lasche am Bein) statt Schnur, keine losen Teile
+- Zum Tragen: Band/Klett um die drei eingeklappten Unterbeine, Schlaufe an einer Öse am Hauptrohr/an der Basis befestigbar
+
+**Alternativen (falls nötig)**
+- Variante 2: Zahnscheibe (Hirth) um die Achse, 1 Flügelmutter → Rast in jedem Winkel (z. B. Hang). Gelenk dafür rund auf ca. 35 mm verbreitern, sonst zu schwach
+- Variante 3: oben offene Hüftfassung zum Anwinkeln am Hub – verworfen, schwächt die einzige bombenfeste Stelle
+
+## Telefon-Agent für Claude-Sessions (angelegt 02.12.2026)
+
+Ziel: unterwegs per echtem Anruf erreichbar sein. Ein Agent überwacht alle Claude-Code-Sessions, ruft an, wenn eine fertig ist oder eine Entscheidung braucht, Alex entscheidet verbal, der Agent leitet die Antwort an die Session weiter.
+
+**Stand 02.12.:** Notlösung läuft: Wächter-Session mit Cron (alle 3 min) + Remote Control → Push aufs Handy, Antwort per Claude-App (Diktat), Weiterleitung per SendMessage.
+
+**Ausbau-Idee**
+- Telefonie: Twilio-Nummer (oder ElevenLabs/Vapi Voice-Agent) mit Claude als Gehirn, Realtime-STT/TTS
+- Brücke Mac ↔ Telefon-Agent: kleiner Dienst auf dem Mac (Claude Agent SDK / Session-Transkripte), auf dem VPS erreichbar
+- Trigger: Session wird idle oder stellt Frage → Anruf (Prio) oder SMS/Push (unwichtig)
+- Im Call: Überblick „was ist offen“, Entscheidung diktieren, Agent schickt sie an die Session
+- Offen: Kosten pro Minute, Sicherheit (nur Alex' Nummer, PIN), Mac muss wach bleiben (Deckel offen)
