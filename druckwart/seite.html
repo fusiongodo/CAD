@@ -83,6 +83,7 @@
     pointer-events: none; }
   .lupe3d { position: fixed; inset: 0; background: rgba(0,0,0,.7); display: none; place-items: center; z-index: 10; }
   .lupe3d.da { display: grid; }
+  #k-chips button.an { outline: 2px solid currentColor; font-weight: 600; }
   .lupe3d .fenster { background: var(--karte); border-radius: 14px; padding: 12px; position: relative; }
   .lupe3d .flaeche { width: min(92vw, 760px); height: min(80vh, 620px); border-radius: 10px; background: var(--grau-h); cursor: grab; }
   .lupe3d .legende { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; margin-top: 8px; color: var(--leise); }
@@ -177,6 +178,14 @@
 <div class="lupe3d dlg" id="dlg" onclick="if (event.target === this) dlgZu()"><div class="fenster karte">
   <div class="flaeche" id="dlg-3d"></div>
   <div class="info" id="dlg-info"></div></div></div>
+<div class="lupe3d" id="kdlg" onclick="if (event.target === this) kZu()"><div class="fenster karte" style="width:min(92vw,560px)">
+  <h3 id="k-titel" style="margin:0 0 4px">Wie lief der Druck?</h3>
+  <div class="leise" style="margin-bottom:8px">Antippen, was passiert ist, und/oder frei erzählen (Diktat ins Textfeld).</div>
+  <div class="knoepfe" id="k-chips"></div>
+  <textarea id="k-text" rows="5" style="width:100%;box-sizing:border-box;margin-top:8px;font:inherit;padding:8px;border-radius:8px"
+    placeholder="z. B.: Platte ist wieder mitgerutscht, Teil blieb drauf, Bett hatte 31 °C …"></textarea>
+  <div class="knoepfe" style="margin-top:8px"><button id="k-mic" onclick="kMic()">🎤 Sprechen</button>
+    <button class="haupt" onclick="kSpeichern()">Speichern</button><button onclick="kZu()">Abbrechen</button></div></div></div>
 <div class="lupe3d" id="lupe3d" onclick="if (event.target === this) zu3d()"><div class="fenster">
   <div class="flaeche" id="lupe3d-flaeche"></div><div class="legende" id="lupe3d-legende"></div>
   <button class="zu klein" onclick="zu3d()">✕</button></div></div>
@@ -215,6 +224,48 @@ window.einsetzen3d = einsetzen3d;
 function zu3d() { $('lupe3d').classList.remove('da'); window.V3D && V3D.grossZu(); }
 function gross(src) { if (!src) return; $('lupe-bild').src = src; $('lupe').classList.add('da'); }
 function zeige(text) { const m = $('meldung'); m.textContent = text; m.classList.add('da'); setTimeout(() => m.classList.remove('da'), 3500); }
+
+// Kommentar je Druck: Schnellwahl + Text (Diktat). Landet im Job (Feld beobachtung + Text) und in data/kommentare.csv
+const K_TAGS = ['sauber abgeschoben', 'Platte verschoben', 'Teil blieb liegen', 'Teil gekippt/kaputt', 'Ecken hochgebogen', 'Druckfehler'];
+let kJob = null, kRec = null;
+function kommentar(job, titel) {
+  kJob = job;
+  $('k-titel').textContent = 'Wie lief „' + titel + '“?';
+  $('k-text').value = '';
+  $('k-chips').innerHTML = K_TAGS.map(t => `<button class="klein" data-t="${esc(t)}" onclick="this.classList.toggle('an')">${esc(t)}</button>`).join('');
+  const sr = window.SpeechRecognition || window.webkitSpeechRecognition;
+  $('k-mic').style.display = sr && window.isSecureContext ? '' : 'none';
+  $('kdlg').classList.add('da');
+  setTimeout(() => $('k-text').focus(), 50);
+}
+function kZu() { kStop(); $('kdlg').classList.remove('da'); }
+function kStop() { if (kRec) { const r = kRec; kRec = null; r.stop(); } $('k-mic').textContent = '🎤 Sprechen'; }
+function kMic() {
+  if (kRec) return kStop();
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  kRec = new SR(); kRec.lang = 'de-DE'; kRec.continuous = true; kRec.interimResults = true;
+  const basis = $('k-text').value; let fertig = '';
+  kRec.onresult = e => {
+    let zw = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) fertig += e.results[i][0].transcript + ' '; else zw += e.results[i][0].transcript;
+    }
+    $('k-text').value = (basis ? basis + ' ' : '') + fertig + zw;
+  };
+  kRec.onend = () => { kRec = null; $('k-mic').textContent = '🎤 Sprechen'; };
+  kRec.onerror = e => zeige('Mikrofon: ' + e.error);
+  kRec.start(); $('k-mic').textContent = '⏹ Stopp';
+}
+async function kSpeichern() {
+  kStop();
+  const tags = [...document.querySelectorAll('#k-chips button.an')].map(b => b.dataset.t);
+  const text = $('k-text').value.trim();
+  if (!text && !tags.length) return zeige('Erst etwas antippen oder schreiben');
+  const r = await fetch('api/aktion', {method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({aktion: 'kommentar', job: kJob, text, tags})});
+  const d = await r.json().catch(() => ({}));
+  zeige(d.ergebnis || 'ok'); kZu(); laden();
+}
 
 async function los(aktion, job, frage, platz) {
   if (frage && !confirm(frage)) return;
@@ -265,7 +316,8 @@ function alarm(p) {
   if (ph === 'belegt') return `<div class="karte alarm"><div><h3>Bett belegt – bitte abräumen</h3><div>${esc(z.meldung)}</div>
       <div class="knoepfe">${k('frei', 'Bett ist frei, weiter', 'Bett ist wirklich frei?', 1)}
       ${k('abraeumen', 'Abkühlen + nochmal abschieben', 'Warten, bis das Bett kalt ist, dann nochmal abschieben?')}
-      ${k('pruefen', 'Nochmal prüfen')}</div>${job}</div>${bild}</div>`;
+      ${k('pruefen', 'Nochmal prüfen')}
+      ${z.job ? `<button data-job="${esc(z.job)}" data-titel="${esc(z.job)}" onclick="kommentar(this.dataset.job, this.dataset.titel)">💬 Kommentieren</button>` : ''}</div>${job}</div>${bild}</div>`;
   if (ph === 'fehler') return `<div class="karte alarm"><div><h3>Druck gestoppt</h3><div>${esc(z.meldung)}</div>
       <div class="knoepfe">${k('frei', 'Bett frei, Job nochmal drucken', 'Bett frei? Job kommt wieder in die Warteschlange.', 1)}
       ${k('fehler_erledigt', 'Teil ist ok, weiter', 'Teil ist doch ok und Bett frei?')}
@@ -305,7 +357,9 @@ function platzZeigen(p, d) {
     const sf = a.kuehlt ? `<button class="haupt" onclick="los('jetzt_schieben', null, 'Kühlen abbrechen und jetzt abschieben? Das Teil ist noch warm, eine große Fläche kann die Platte mitreißen.', '${p.id}')">⏩ Jetzt abschieben (Kühlen abbrechen)</button>` : '';
     if (f('sofort').innerHTML !== sf) f('sofort').innerHTML = sf;
   } else {
-    f('sofort').innerHTML = '';
+    const kz = z.zuletzt ? `<button data-job="${esc(z.zuletzt)}" data-titel="${esc(z.zuletzt_titel || z.zuletzt)}"
+      onclick="kommentar(this.dataset.job, this.dataset.titel)">💬 Wie lief „${esc(z.zuletzt_titel || z.zuletzt)}“?</button>` : '';
+    if (f('sofort').innerHTML !== kz) f('sofort').innerHTML = kz;
     f('status').textContent = {bereit: 'Bereit', pruefe: 'Prüft das Bett', raeumt: 'Räumt ab', belegt: 'Wartet auf dich', fehler: 'Gestoppt',
       warte_freigabe: 'Wartet auf Freigabe'}[z.phase] || z.phase;
     f('titel').textContent = z.phase === 'bereit' ? (d.jobs.some(j => j.auto && j.platz === p.id) ? 'Nächster Druck startet gleich' : 'Nichts zu drucken') : '–';
@@ -559,7 +613,9 @@ function laden() {
         ${j.prio != 1 ? `<button class="klein" onclick="los('dringend','${j.job}')" title="nach vorn (Prio 1)">⬆</button>` : ''}
         <button class="klein" onclick="los('verwerfen','${j.job}','„${esc(j.titel)}“ verwerfen?')" title="verwerfen">✕</button></td></tr>`).join('')
       || '<tr><td class="leise">Warteschlange leer.</td></tr>';
-    $('erledigt').innerHTML = d.erledigt.map(e => `<tr><td style="width:76px">${vorschau(e.job, 'mittel')}</td><td>${esc(e.titel)}</td><td class="leise">${esc(e.drucker)}</td><td class="leise">${esc(e.ergebnis)}</td></tr>`).join('')
+    $('erledigt').innerHTML = d.erledigt.map(e => `<tr><td style="width:76px">${vorschau(e.job, 'mittel')}</td><td>${esc(e.titel)}</td><td class="leise">${esc(e.drucker)}</td><td class="leise">${esc(e.ergebnis)}${e.beobachtung ? `<div><b>${esc(e.beobachtung)}</b></div>` : ''}</td>
+      <td style="text-align:right"><button class="klein" title="Kommentar: wie lief der Druck?" data-job="${esc(e.job)}" data-titel="${esc(e.titel)}"
+        onclick="kommentar(this.dataset.job, this.dataset.titel)">💬</button></td></tr>`).join('')
       || '<tr><td class="leise">–</td></tr>';
     $('log').textContent = d.log.join('\n');
     einsetzen3d();

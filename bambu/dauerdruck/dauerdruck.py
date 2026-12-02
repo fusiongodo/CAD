@@ -41,6 +41,8 @@ STANDARD = {
     'kuehlen_min': 12,        # Mindest-Wartezeit nach Druckende mit allen Lüftern
     'min_hoehe_abbruch': 10,  # nach Abbruch erst ab dieser Resthöhe abräumen (02.12.: flache Reste gingen 3x nicht runter)
     'min_hoehe': 5,           # flacher wird nicht geschoben: nur die Düsenspitze träfe die Kante (Hotend-Last, rutscht drüber)
+    'brim_aus': True,         # beim Slicen Brim abschalten (mehr Haftung = Platte rutscht mit statt Teil)
+    'kuehl_abstand': 10,      # beim Kühlen: Düse so viel mm über dem Teil (Bett hoch, damit die Lüfter wirken)
     'kuehl_temp': 28,         # danach warten, bis das Bett so kalt ist (°C); großflächige Teile ziehen sonst die Platte mit
     'kurz_unter_flaeche': 4000,  # Haftfläche erste Schicht (mm²) darunter: kurz kühlen, nicht auf kuehl_temp warten.
                               # Geschoben wird am Fuß (1,5 mm), also zählt die Haftfläche, nicht die Höhe.
@@ -111,6 +113,12 @@ def schiebe_gcode(box, hoehe, cfg, kuehlen=True):
          'M104 S0', 'M140 S0',
          'G90']
     if kuehlen and cfg['kuehlen_min'] > 0:
+        # Bett zum Kühlen hoch (Alex 02.12.): Endskript senkt es auf Teilhöhe + 100 mm, dort erreicht kein Lüfter
+        # die Platte. Düse über die Teilmitte, Bett bis Teilhöhe + kuehl_abstand: Bauteillüfter bläst aufs Teil,
+        # Hilfslüfter quer übers Bett. Erst X/Y (Bett ist noch tief), dann Z.
+        g += ['G1 X%.1f Y%.1f F12000 ; Düse über die Teilmitte' % ((xmin + xmax) / 2, (box[1] + ymax) / 2),
+              'G1 Z%.1f F900 ; Bett zum Kühlen hoch: Düse %d mm über dem Teil'
+              % (min(hoehe + cfg.get('kuehl_abstand', 10), 250), cfg.get('kuehl_abstand', 10))]
         g += ['M106 P1 S255 ; Bauteillüfter', 'M106 P2 S255 ; Hilfslüfter', 'M106 P3 S255 ; Kammerlüfter']
         g += ['M400 S60'] * int(cfg['kuehlen_min'])
         if cfg.get('kuehl_temp'):
@@ -200,14 +208,46 @@ def fortschritt_einfuegen(gcode):
     return gcode[:a] + '\n'.join(aus) + gcode[b:]
 
 
+def ohne_brim(quelle, ordner):
+    """Kopie der Projekt-3MF ohne Brim (Projekt- und Objekteinstellungen). Brim vergrößert die Haftfläche: das Teil
+    hält fester als die Magnetplatte, beim Schieben rutscht dann die Platte statt des Teils (02.12.).
+    Gibt (pfad, alter_brim_typ) zurück; ohne Brim: (quelle, None)."""
+    zin = zipfile.ZipFile(quelle)
+    try:
+        ps = json.loads(zin.read('Metadata/project_settings.config'))
+    except (KeyError, ValueError):
+        return quelle, None
+    ms = zin.read('Metadata/model_settings.config').decode() if 'Metadata/model_settings.config' in zin.namelist() else ''
+    obj = re.findall(r'<metadata key="brim_type" value="([^"]*)"', ms)
+    alt = ps.get('brim_type', 'no_brim')
+    if alt == 'no_brim' and all(o == 'no_brim' for o in obj):
+        return quelle, None
+    ps['brim_type'] = 'no_brim'
+    ms = re.sub(r'<metadata key="brim_type" value="[^"]*"', '<metadata key="brim_type" value="no_brim"', ms)
+    ziel = os.path.join(ordner, os.path.basename(quelle))
+    with zipfile.ZipFile(ziel, 'w', zipfile.ZIP_DEFLATED) as zout:
+        for n in zin.namelist():
+            if n == 'Metadata/project_settings.config':
+                zout.writestr(n, json.dumps(ps, indent=4))
+            elif n == 'Metadata/model_settings.config':
+                zout.writestr(n, ms)
+            else:
+                zout.writestr(zin.getinfo(n), zin.read(n))
+    return ziel, alt if alt != 'no_brim' else (obj[0] if obj else alt)
+
+
 def vorbereiten(quelle, ziel, cfg):
     """3MF slicen (falls nötig), Anfangslinie ersetzen, Abschiebeblock anhängen. Gibt (ziel, box, hoehe) zurück."""
+    brim_weg = None
     if quelle.endswith('.gcode.3mf'):
         sliced = quelle
     else:
         d = tempfile.mkdtemp(prefix='dauerdruck_')
         sliced = os.path.join(d, 'sliced.gcode.3mf')
-        r = subprocess.run([BAMBU, '--slice', '0', '--outputdir', d, '--export-3mf', 'sliced.gcode.3mf', os.path.abspath(quelle)],
+        quelle_slicen = quelle
+        if cfg.get('brim_aus', True):
+            quelle_slicen, brim_weg = ohne_brim(os.path.abspath(quelle), tempfile.mkdtemp(prefix='dauerdruck_brim_'))
+        r = subprocess.run([BAMBU, '--slice', '0', '--outputdir', d, '--export-3mf', 'sliced.gcode.3mf', os.path.abspath(quelle_slicen)],
                            capture_output=True, text=True)
         if not os.path.exists(sliced):
             aus = (r.stdout + r.stderr).splitlines()
@@ -232,6 +272,10 @@ def vorbereiten(quelle, ziel, cfg):
                          % (hoehe, cfg.get('min_hoehe', 5)))
 
     meldungen = []
+    if brim_weg:
+        meldungen.append('Brim abgeschaltet (war %s): weniger Haftung, Teil statt Platte rutscht' % brim_weg)
+    elif quelle.endswith('.gcode.3mf') and re.search(r'^; brim_type = (?!no_brim)', gcode, re.M):
+        meldungen.append('WARNUNG: schon geslict MIT Brim, haftet stärker (Platte kann mitrutschen)')
     flaeche = haftflaeche(gcode)
     if flaeche is not None and flaeche < cfg.get('kurz_unter_flaeche', 0):
         cfg = dict(cfg, kuehlen_min=cfg['kurz_kuehlen_min'], kuehl_temp=0)

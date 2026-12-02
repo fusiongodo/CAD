@@ -85,7 +85,8 @@ def drucker_eintraege():
 def lade_cfg(p=None):
     p = p or aktuell()
     cfg = dict(dd.STANDARD)
-    cfg.update({'use_ams': False, 'ntfy_url': '', 'ntfy_topic': ''})
+    cfg.update({'use_ams': False, 'ntfy_url': '', 'ntfy_topic': '',
+                'nachschieben_auto': False})   # 02.12.: Platte rutscht oft mit, Nachschieben homt Z dann auf der verschobenen Platte
     roh = config_roh()
     cfg.update({k: v for k, v in roh.items() if k != 'drucker'})
     for e in drucker_eintraege():
@@ -600,7 +601,10 @@ def platte_rechnen(rel):
             sliced = src
         else:
             sliced = d / 'sliced.gcode.3mf'
-            subprocess.run([dd.BAMBU, '--slice', '0', '--outputdir', str(d), '--export-3mf', 'sliced.gcode.3mf', str(src)],
+            quelle = src
+            if lade_cfg().get('brim_aus', True):   # wie beim Drucken (dd.vorbereiten), sonst stimmen Zeit/Vorschau nicht
+                quelle = Path(dd.ohne_brim(str(src), str(d))[0])
+            subprocess.run([dd.BAMBU, '--slice', '0', '--outputdir', str(d), '--export-3mf', 'sliced.gcode.3mf', str(quelle)],
                            capture_output=True, text=True, timeout=600)
         if not sliced.exists():
             info = {'mtime': mtime, 'fehler': 'Slicen fehlgeschlagen'}
@@ -692,6 +696,38 @@ def jobliste(mat=None):
     return aus
 
 
+def haftung_merken(p, ergebnis):
+    """Eine Zeile je Druck in data/haftung.csv: woran liegt es, ob das Teil oder die Platte rutscht?
+    Mit Alex' Kommentaren (data/kommentare.csv, Feld beobachtung im Job) entsteht daraus das Muster."""
+    import re
+    import zipfile
+    try:
+        meta, _ = dq.parse(p)
+        g = ''
+        rel = meta.get('auto', '')
+        if rel.endswith('.3mf') and (REPO / rel).exists():
+            z = zipfile.ZipFile(REPO / rel)
+            n = [x for x in z.namelist() if re.fullmatch(r'Metadata/plate_\d+\.gcode', x)]
+            g = z.read(n[0]).decode(errors='ignore') if n else ''
+        flaeche = dd.haftflaeche(g) if g else None
+        brim = re.search(r'^; brim_type = (\S+)', g, re.M)
+        kuehl = zustand.get('kuehl') or []
+        datei = DATEN / 'haftung.csv'
+        neu = not datei.exists()
+        with open(datei, 'a') as f:
+            if neu:
+                f.write('zeit;drucker;job;titel;haftflaeche_mm2;brim;stuetzen;hoehe_mm;bett_beim_schieben_C;'
+                        'kuehl_min;pruefung_prozent;ergebnis\n')
+            f.write(';'.join(str(x).replace(';', ',') for x in (
+                time.strftime('%Y-%m-%d %H:%M'), aktuell().name, p.stem, meta.get('titel', ''),
+                '' if flaeche is None else round(flaeche), brim.group(1) if brim else '',
+                'ja' if '; FEATURE: Support' in g else 'nein', zustand.get('hoehe') or '',
+                kuehl[-1][1] if kuehl else '', round(kuehl[-1][0] / 60, 1) if kuehl else '',
+                zustand.get('pruefung', ''), ergebnis)) + '\n')
+    except Exception as e:
+        log('Haftungs-Log: %s' % e)
+
+
 def job_abschliessen(ergebnis, ziel='erledigt'):
     stem = zustand.get('job')
     if not stem:
@@ -700,6 +736,8 @@ def job_abschliessen(ergebnis, ziel='erledigt'):
     with git_sperre:
         s, p = job_pfad(stem, ['druckt', 'offen'])
         if p:
+            haftung_merken(p, ergebnis)
+            setze(zuletzt=stem, zuletzt_titel=dq.parse(p)[0].get('titel', stem))
             if ziel == 'erledigt':
                 dq.set_field(p, 'gedruckt_am', datetime.date.today().isoformat())
             dq.set_field(p, 'ergebnis', ergebnis)
@@ -953,6 +991,11 @@ def sicher_schieben(hoehe, art, spur_abstand=None):
 def abraeumen_starten(nach, grund):
     """Phase raeumt: Lüfter voll, warten bis Bett kalt, dann abschieben (siehe schritt)."""
     drucker.gcode('M104 S0\nM140 S0\nM106 P1 S255\nM106 P2 S255\nM106 P3 S255 ; alle Lüfter: Bett schneller kalt')
+    hoehe = zustand.get('hoehe_rest') or zustand.get('hoehe')
+    if hoehe and drucker.zustand() not in ('RUNNING', 'PREPARE', 'PAUSE'):
+        # Bett zum Kühlen hoch (unten erreicht kein Lüfter die Platte); Düse hinten über dem Schacht, 10 mm über Teilhöhe
+        cfg = lade_cfg()
+        drucker.gcode('G90\nG1 X%.1f Y%.1f F12000\nG1 Z%.1f F900' % (cfg['park_x'], cfg['park_y'], min(hoehe + 10, 250)))
     setze(phase='raeumt', raeumen_nach=nach, raeumen_seit=time.time(),
           meldung='Abräumen: Lüfter laufen, warte auf kaltes Bett …')
     log('Abräumen gestartet (%s)' % grund)
@@ -1166,6 +1209,14 @@ def schritt():
             push('Druckwart: Bett belegt – bitte abräumen', text, jpeg)
     elif z == 'pruefe':
         belegt, jpeg, warum = bett_pruefen('nach_druck')
+        if belegt and not lade_cfg().get('nachschieben_auto'):
+            text = ('Nach dem Abschieben liegt noch etwas auf dem Bett (%.1f %% verändert). Oft ist dabei die Platte '
+                    'mitgerutscht: Platte prüfen und gerade einlegen, Teil abnehmen, dann „Bett ist frei“. '
+                    'Bitte kurz kommentieren (💬), was passiert ist.' % zustand['pruefung'])
+            log('Bett belegt (%.2f %%) nach dem Abschieben: warte auf Alex (kein Nachschieben)' % zustand['pruefung'])
+            setze(phase='belegt', meldung=text)
+            push('Druckwart %s: Teil liegt noch – Platte verschoben?' % aktuell().name, text, jpeg)
+            return
         if belegt:
             log('Bett belegt (%.2f %%), schiebe nach' % zustand['pruefung'])
             vor = kamerabild(0)
@@ -1233,6 +1284,31 @@ def aktion(a, job=None, d=None):
             return 'Drucker druckt gerade'
         nach = 'verworfen' if phase == 'fehler' or zustand.get('raeumen_nach') == 'verworfen' else 'erledigt'
         abraeumen_starten(nach, 'Knopf auf der Seite, Phase %s' % phase)
+    elif a == 'kommentar':
+        text = str(d.get('text') or '').strip()[:4000]
+        tags = [str(t).replace('\n', ' ').replace(':', ' ')[:60] for t in (d.get('tags') or [])][:10]
+        if not job or not (text or tags):
+            return 'Nichts zu speichern'
+        pull(True)
+        with git_sperre:
+            s, p = job_pfad(job, ['erledigt', 'verworfen', 'druckt', 'offen'])
+            if not p:
+                return 'Job nicht gefunden'
+            p.write_text(p.read_text(encoding='utf-8').rstrip('\n') + '\n\n**Alex %s:** %s%s\n'
+                         % (time.strftime('%d.%m. %H:%M'), ('[' + ', '.join(tags) + '] ') if tags else '', text),
+                         encoding='utf-8')
+            if tags:
+                dq.set_field(p, 'beobachtung', ', '.join(tags))
+            commit('kommentar ' + job)
+        datei = DATEN / 'kommentare.csv'
+        neu = not datei.exists()
+        with open(datei, 'a') as f:
+            if neu:
+                f.write('zeit;drucker;job;beobachtung;text\n')
+            f.write(';'.join(x.replace(';', ',').replace('\n', ' ') for x in (
+                time.strftime('%Y-%m-%d %H:%M'), aktuell().name, job, ', '.join(tags), text)) + '\n')
+        ereignis('alex_kommentar', None, {'kommentar_job': job, 'beobachtung': tags, 'text': text})
+        return 'Kommentar gespeichert'
     elif a == 'jetzt_schieben':
         st = drucker.status
         fertig = bool(st.get('total_layer_num')) and (st.get('layer_num') or 0) >= st['total_layer_num']
@@ -1374,7 +1450,8 @@ def status_json():
         meta, _ = dq.parse(pf)
         if meta.get('gedruckt_am', '') >= (datetime.date.today() - datetime.timedelta(days=2)).isoformat():
             erledigt.append({'job': pf.stem, 'titel': meta.get('titel', pf.stem), 'ergebnis': meta.get('ergebnis', ''),
-                             'am': meta.get('gedruckt_am', ''), 'drucker': meta.get('drucker', '')})
+                             'am': meta.get('gedruckt_am', ''), 'drucker': meta.get('drucker', ''),
+                             'beobachtung': meta.get('beobachtung', '')})
     return {'jetzt': jetzt, 'plaetze': plaetze, 'jobs': jobs, 'erledigt': erledigt[:12], 'log': log_zeilen[-20:],
             'produkte': produkte}
 
