@@ -15,7 +15,7 @@ einstellungen:
   gramm: 147
 drucker: P1S (Druckwart)
 gedruckt_am:
-ergebnis:
+ergebnis: verworfen: Druck abgebrochen, von Hand abgeräumt
 auto: druckqueue/dateien/2-2026-12-02-pk-v3-blenden-riegel/produktkasten_v3_fable_blenden.dauer.gcode.3mf
 auto_dauer_min: 324
 auto_gramm: 147
