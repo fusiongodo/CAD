@@ -102,6 +102,34 @@ def zeige(status, p):
         print("  " + body.splitlines()[0])
 
 
+def auto_vorbereiten(p):
+    """Abschiebeblock einbauen (bambu/dauerdruck). Schreibt auto: <datei> oder auto: nein – <grund> ins Frontmatter."""
+    sys.path.insert(0, str(REPO / "bambu" / "dauerdruck"))
+    import dauerdruck
+    meta, _ = parse(p)
+    datei = meta.get("datei", "")
+    src = REPO / datei
+    if not datei.endswith(".3mf") or not src.is_file():
+        set_field(p, "auto", "nein – keine 3MF im Repo")
+        return False
+    ziel = src.parent / (re.sub(r"(\.gcode)?\.3mf$", "", src.name) + ".dauer.gcode.3mf")
+    try:
+        ziel, _, _, meld = dauerdruck.vorbereiten(str(src), str(ziel), dauerdruck.lade_config(False))
+    except SystemExit as e:
+        grund = str(e).strip().splitlines()[0][:120] if str(e).strip() else "unbekannt"
+        set_field(p, "auto", f"nein – {grund}")
+        print(f"  Abschieben NICHT möglich: {grund}")
+        return False
+    info = dauerdruck.druckinfo(ziel)
+    set_field(p, "auto", str(Path(ziel).relative_to(REPO)))
+    set_field(p, "auto_dauer_min", round(info["sekunden"] / 60))
+    set_field(p, "auto_gramm", round(info["gramm"]))
+    set_field(p, "auto_material", info["material"])
+    for z in meld:
+        print("  " + z)
+    return True
+
+
 def slug(s):
     s = s.lower()
     for a, b in {"ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss"}.items():
@@ -141,8 +169,23 @@ def cmd_neu(a):
     (Q / "offen").mkdir(exist_ok=True)
     p = Q / "offen" / f"{name}.md"
     p.write_text(text, encoding="utf-8")
+    if a.abschieben:
+        auto_vorbereiten(p)
     git(f"Druckqueue: neu {name}", a.push)
     zeige("offen", p)
+
+
+def cmd_vorbereiten(a):
+    """Abschieben nachrüsten: ein Job oder --alle offenen ohne auto-Feld."""
+    if a.job:
+        ziele = [find(a.job, ["offen"])[1]]
+    else:
+        ziele = [p for p in jobs("offen") if not parse(p)[0].get("auto")]
+    for p in ziele:
+        print(p.stem)
+        auto_vorbereiten(p)
+    if ziele:
+        git(f"Druckqueue: Abschieben vorbereitet ({len(ziele)} Jobs)", a.push)
 
 
 def cmd_naechster(a):
@@ -209,6 +252,9 @@ def main():
     n.add_argument("--datum")
     for k in EINST:
         n.add_argument(f"--{k}")
+    n.add_argument("--ohne-abschieben", dest="abschieben", action="store_false")
+    vb = sub.add_parser("vorbereiten")
+    vb.add_argument("job", nargs="?")
     sub.add_parser("naechster")
     sub.add_parser("start").add_argument("job")
     f = sub.add_parser("fertig")
@@ -221,7 +267,7 @@ def main():
     sub.add_parser("liste").add_argument("--alle", action="store_true")
     a = ap.parse_args()
     {"neu": cmd_neu, "naechster": cmd_naechster, "start": cmd_start, "fertig": cmd_fertig,
-     "verwerfen": cmd_verwerfen, "liste": cmd_liste}[a.cmd](a)
+     "verwerfen": cmd_verwerfen, "liste": cmd_liste, "vorbereiten": cmd_vorbereiten}[a.cmd](a)
 
 
 if __name__ == "__main__":
