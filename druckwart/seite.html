@@ -675,6 +675,16 @@ function produkteZeigen(liste) {
   const stand = JSON.stringify(liste);
   if (stand === produkteStand) return;      // nur neu zeichnen, wenn sich etwas geändert hat (aufgeklappte Teile bleiben)
   produkteStand = stand;
+  // Zähler notfalls selbst bilden (Druckwart noch nicht neu gestartet: Status ohne fehlt/unklar/aktiv)
+  (liste || []).forEach(pr => {
+    pr.komponenten.forEach(k => {
+      if (k.fehlt !== undefined) return;
+      const z = k.teile.filter(t => t.status !== 'entfällt' && t.status !== 'kauf');
+      k.fehlt = z.filter(t => t.status === 'fehlt').length; k.unklar = z.filter(t => t.status === '?').length;
+      k.aktiv = z.filter(t => t.status === 'queue' || t.status === 'druckt').length;
+    });
+    if (pr.fehlt === undefined) ['fehlt', 'unklar', 'aktiv'].forEach(f => { pr[f] = pr.komponenten.reduce((s, k) => s + k[f], 0); });
+  });
   // Produkte nach Aktivität: laufende Jobs, dann Teile mit Queue-Geschichte (daran wird gearbeitet), fertige Produkte ans Ende
   const mitJobs = pr => pr.komponenten.reduce((s, k) => s + k.teile.filter(t => t.jobs.length).length, 0);
   const prods = [...(liste || [])].sort((a, b) => (stufe(a) === 3) - (stufe(b) === 3) || (b.aktiv || 0) - (a.aktiv || 0) || mitJobs(b) - mitJobs(a) || (b.fehlt || 0) - (a.fehlt || 0));
@@ -701,9 +711,12 @@ async function teilStatus(produkt, teil, status) {
 }
 async function teileStatus(produkt, teile, status) {
   if (!confirm(`${teile.length} Teile dieser Platte auf „${ST_TEXT[status] || status}“ setzen?`)) return;
-  const d = await post({aktion: 'teil_status', produkt, teile, teil: teile[0], status});
+  let d = await post({aktion: 'teil_status', produkt, teile, teil: teile[0], status});
   if (d.netzfehler) return;
-  zeige(d.ergebnis === 'ok' ? 'Gespeichert' : (d.ergebnis || 'ok'));
+  if (d.ergebnis === 'ok' && teile.length > 1) {      // alter Druckwart (kennt „teile“ nicht) hat nur das erste gesetzt: Rest einzeln
+    for (const teil of teile.slice(1)) { d = await post({aktion: 'teil_status', produkt, teil, status}); if (d.netzfehler) return; }
+  }
+  zeige(/^ok$|Teile:/.test(d.ergebnis || '') ? `Gespeichert: ${teile.length} Teile ${ST_TEXT[status] || status}` : (d.ergebnis || 'ok'));
   laden();
 }
 
@@ -857,6 +870,8 @@ function jobZeile(j, nr, d) {
       <button class="klein blass" data-job="${esc(j.job)}" data-titel="${esc(j.titel)}" onclick="los('verwerfen', this.dataset.job, '„' + this.dataset.titel + '“ verwerfen?')" title="verwerfen">✕ verwerfen</button></div></td></tr>`;
 }
 function fertigZeile(e, heute) {
+  if (e.um === undefined) e.um = (String(e.ergebnis || '').match(/gedruckt \d\d\.\d\d\. (\d\d:\d\d)/) || [])[1] || '';
+  e.drucker = String(e.drucker || '').replace('(Druckwart)', '').trim();
   const zeit = e.um ? (e.am === heute ? e.um : e.am.slice(8, 10) + '.' + e.am.slice(5, 7) + '. ' + e.um) : (e.am ? e.am.slice(8, 10) + '.' + e.am.slice(5, 7) + '.' : '');
   // „gedruckt 02.12. 21:53, …“: Datum/Uhrzeit stehen schon in der Zeitspalte
   let erg = String(e.ergebnis || '').replace(/^"|"$/g, '');
