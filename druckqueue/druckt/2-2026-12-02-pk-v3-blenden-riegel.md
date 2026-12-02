@@ -13,7 +13,7 @@ einstellungen:
   material: PLA
   dauer: 5 h 24
   gramm: 147
-drucker:
+drucker: P1S (Druckwart)
 gedruckt_am:
 ergebnis:
 auto: druckqueue/dateien/2-2026-12-02-pk-v3-blenden-riegel/produktkasten_v3_fable_blenden.dauer.gcode.3mf
