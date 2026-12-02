@@ -234,6 +234,9 @@ class Drucker(threading.Thread):
     def gcode(self, zeilen):
         self.auftraege.put({'print': {'sequence_id': '0', 'command': 'gcode_line', 'param': zeilen.strip() + '\n'}})
 
+    def stop(self):
+        self.auftraege.put({'print': {'sequence_id': '0', 'command': 'stop', 'param': ''}})
+
     def licht(self, an=True):
         self.auftraege.put({'system': {'sequence_id': '0', 'command': 'ledctrl', 'led_node': 'chamber_light',
                                        'led_mode': 'on' if an else 'off', 'led_on_time': 500, 'led_off_time': 500,
@@ -687,7 +690,7 @@ def job_abschliessen(ergebnis, ziel='erledigt'):
                 dq.set_field(p, 'kuehlen', zustand['kuehl_text'])
             dq.move(p, ziel)
             commit('%s %s (%s)' % (ziel, stem, ergebnis))
-    setze(raeumen_nach=None, job=None, hoehe=None, hoehe_rest=None, gestartet=None, lief=False, fertig_100=None,
+    setze(raeumen_nach=None, job=None, hoehe=None, hoehe_rest=None, gestartet=None, lief=False, fertig_100=None, sofort=False,
           unter_100=False, kuehl=[], kuehl_text='')
 
 
@@ -1061,6 +1064,11 @@ def schritt():
             kuehl_auswerten()
             ereignis('druckende', None, {'kuehlverlauf_s_C': zustand.get('kuehl'), 'kuehl_text': zustand.get('kuehl_text')})
             setze(phase='pruefe')
+        elif zustand['lief'] and gs in ('FAILED', 'IDLE') and zustand.get('sofort'):
+            # Alex: „Jetzt abschieben“ – Druck war fertig, Kühlen abgebrochen: sofort sicher abschieben
+            kuehl_auswerten()
+            setze(phase='raeumt', raeumen_nach='erledigt', raeumen_seit=time.time(),
+                  meldung='Abschieben erzwungen: schiebe jetzt ab (ohne weiter zu kühlen) …')
         elif zustand['lief'] and gs in ('FAILED', 'IDLE'):
             fehler = drucker.status.get('print_error')
             st = drucker.status
@@ -1095,7 +1103,7 @@ def schritt():
         cfg = lade_cfg()
         ziel = cfg.get('kuehl_temp') or 28
         bett = drucker.status.get('bed_temper')
-        if bett is None or (bett > ziel + 0.5 and time.time() - (zustand.get('raeumen_seit') or 0) < 3600):
+        if not zustand.get('sofort') and (bett is None or (bett > ziel + 0.5 and time.time() - (zustand.get('raeumen_seit') or 0) < 3600)):
             if bett is not None:
                 setze(meldung='Abräumen: Lüfter laufen, warte bis das Bett %d °C hat (jetzt %.1f °C), dann schiebe ich ab.'
                       % (ziel, bett))
@@ -1110,7 +1118,8 @@ def schritt():
             setze(phase='belegt', meldung=text)
             push('Druckwart: bitte von Hand abräumen', text, kamerabild(0))
             return
-        log('Abräumen startet bei Bett %.1f °C' % bett)
+        log('Abräumen startet bei Bett %.1f °C%s' % (bett or 0, ' (erzwungen)' if zustand.get('sofort') else ''))
+        setze(sofort=False)
         vor = kamerabild(0)
         gcode, n, ok = sicher_schieben(hoehe, 'Abräumen', spur_abstand=10)
         ereignis('abraeumen', {'vorher.jpg': vor}, {'gcode': gcode, 'spuren': n, 'hoehe': hoehe, 'ausgefuehrt': ok,
@@ -1198,6 +1207,15 @@ def aktion(a, job=None, d=None):
             return 'Drucker druckt gerade'
         nach = 'verworfen' if phase == 'fehler' or zustand.get('raeumen_nach') == 'verworfen' else 'erledigt'
         abraeumen_starten(nach, 'Knopf auf der Seite, Phase %s' % phase)
+    elif a == 'jetzt_schieben':
+        st = drucker.status
+        fertig = bool(st.get('total_layer_num')) and (st.get('layer_num') or 0) >= st['total_layer_num']
+        if phase != 'druckt' or drucker.zustand() != 'RUNNING' or not fertig:
+            return 'Geht nur, wenn das Teil fertig gedruckt ist und der Drucker noch kühlt'
+        ereignis('alex_jetzt_schieben', {'jetzt.jpg': kamerabild(0)}, {'bett_C': st.get('bed_temper')})
+        setze(sofort=True)
+        drucker.stop()
+        log('Jetzt abschieben: Kühlen abgebrochen bei Bett %.1f °C' % (st.get('bed_temper') or 0))
     elif a == 'fehler_verwerfen':
         job_abschliessen('verworfen: Druck fehlgeschlagen', ziel='verworfen')
         setze(phase='bereit', meldung='')

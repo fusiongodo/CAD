@@ -243,6 +243,7 @@ function karte(p) {
         <div><b data-f="rest">–</b><span>Restzeit</span></div>
         <div><b data-f="ende">–</b><span>Bett frei ca.</span></div>
         <div><b data-f="temp">–</b><span>Bett / Düse</span></div></div>
+      <div data-f="sofort" style="margin-top:10px"></div>
       <div class="werkzeug">
         <button onclick="los('referenz', null, 'Bett ${esc(p.name)} leer? Drucker fährt zur Referenz und nimmt das Vergleichsbild auf.', '${p.id}')">Referenzbild aufnehmen (Bett leer)</button>
         <button onclick="los('pruefen', null, null, '${p.id}')">Bett jetzt prüfen</button>
@@ -301,7 +302,10 @@ function platzZeigen(p, d) {
     f('prozent').textContent = (a.prozent ?? '–') + ' %';
     f('rest').textContent = (a.kuehlt ? 'kühlt, ' : '') + dauer(a.rest_min || 0);
     f('ende').textContent = tagUhr(a.ende);
+    const sf = a.kuehlt ? `<button class="haupt" onclick="los('jetzt_schieben', null, 'Kühlen abbrechen und jetzt abschieben? Das Teil ist noch warm, eine große Fläche kann die Platte mitreißen.', '${p.id}')">⏩ Jetzt abschieben (Kühlen abbrechen)</button>` : '';
+    if (f('sofort').innerHTML !== sf) f('sofort').innerHTML = sf;
   } else {
+    f('sofort').innerHTML = '';
     f('status').textContent = {bereit: 'Bereit', pruefe: 'Prüft das Bett', raeumt: 'Räumt ab', belegt: 'Wartet auf dich', fehler: 'Gestoppt',
       warte_freigabe: 'Wartet auf Freigabe'}[z.phase] || z.phase;
     f('titel').textContent = z.phase === 'bereit' ? (d.jobs.some(j => j.auto && j.platz === p.id) ? 'Nächster Druck startet gleich' : 'Nichts zu drucken') : '–';

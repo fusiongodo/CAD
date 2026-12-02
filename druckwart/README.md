@@ -19,6 +19,10 @@ dem Druck etwas auf dem Bett liegt oder ein Druck fehlschlägt: dann Push aufs H
 **Kurz kühlen:** Teile mit Haftfläche der ersten Schicht unter 4000 mm² (`kurz_unter_flaeche`) kühlen nur 5 min und
 warten nicht auf 28 °C (geschoben wird am Fuß, also zählt die Fläche, nicht die Höhe). Fläche steht beim Vorbereiten in der Meldung.
 
+**Jetzt abschieben:** Während der Drucker nach der letzten Schicht kühlt, zeigt seine Karte „⏩ Jetzt abschieben“. Der
+Druckwart stoppt den Druck (Rest = nur Kühlen + Schiebeblock) und schiebt sofort mit der Abräum-Routine ab (Homen, Z an der
+Stahlkante, Spuren, Kamera), ohne auf kaltes Bett zu warten. Ereignis `alex_jetzt_schieben` im Log. Danach normal weiter.
+
 **Kühl-Log:** Ab der letzten Schicht (nicht 100 %: Kühlen + Schieben zählen in den Prozenten mit) schreibt der Druckwart alle 30 s die Betttemperatur mit. Bei FINISH wertet er aus, ob der
 Drucker vor dem Schieben auf Bett ≤ 28 °C gewartet hat (`M190 S28`) oder nur die festen 12 min: Zeile im Log, Feld
 `kuehlen:` im Job (erledigt/), Verlauf in `data/kuehlen.csv`.
