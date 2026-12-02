@@ -354,11 +354,19 @@ def produkte_status():
                         bild = stem if (bild is None or st != 'offen') else bild
                     elif bild is None:
                         bild = stem             # verworfener Job: wenigstens das Bild
+                datei = t.get('druckdatei') if t.get('druckdatei') and (REPO / t['druckdatei']).exists() else None
+                if not datei:
+                    for key in reversed(t.get('jobs', [])):
+                        st, stem = jobs.get(key, (None, None))
+                        rel = dq.parse(dq.Q / st / (stem + '.md'))[0].get('datei', '') if stem else ''
+                        if rel.endswith('.3mf') and (REPO / rel).exists():
+                            datei = rel
+                            break
                 status = 'entfällt' if hand == 'entfällt' else ('kauf' if t.get('kauf') else
                                                                (STUFEN[stufe] if stufe >= 0 else '?'))
                 k_aus['teile'].append({'id': t.get('id'), 'name': t.get('name'), 'anzahl': t.get('anzahl'),
                                        'version': t.get('version', ''), 'notiz': t.get('notiz', ''), 'hand': hand,
-                                       'status': status, 'jobs': jliste, 'bild': bild})
+                                       'status': status, 'jobs': jliste, 'bild': bild, 'druckdatei': datei})
             zaehl = [t for t in k_aus['teile'] if t['status'] not in ('entfällt', 'kauf')]
             k_aus['n'] = len(zaehl)
             k_aus['gedruckt'] = sum(t['status'] in ('gedruckt', 'eingebaut') for t in zaehl)
@@ -369,6 +377,109 @@ def produkte_status():
             p_aus[k] = sum(ko[k] for ko in p_aus['komponenten'])
         produkte.append(p_aus)
     return produkte, zugehoerig
+
+
+def slice_support(pfad):
+    import zipfile
+    try:
+        si = zipfile.ZipFile(pfad).read('Metadata/slice_info.config').decode(errors='ignore')
+    except Exception:
+        return None
+    return 'key="support_used" value="true"' in si
+
+
+def dauer_datei(meta):
+    """Geslicte Druckdatei mit Abschiebeblock eines Jobs (auch wenn auto „nein – Support“ sagt)."""
+    import re
+    if (meta.get('auto') or '').endswith('.gcode.3mf') and (REPO / meta['auto']).exists():
+        return REPO / meta['auto']
+    d = REPO / (meta.get('datei') or 'x')
+    k = d.parent / (re.sub(r'(\.gcode)?\.3mf$', '', d.name) + '.dauer.gcode.3mf')
+    return k if k.exists() else (d if d.name.endswith('.gcode.3mf') and d.exists() else None)
+
+
+def job_info(stem):
+    """Alles für den Vorschau-Dialog: Titel, Teile, Dauer, Material, Support, ob startbar."""
+    st, p = job_pfad(stem)
+    if not p:
+        return {'fehler': 'Job nicht gefunden'}
+    meta, body = dq.parse(p)
+    dd_datei = dauer_datei(meta)
+    info = dd.druckinfo(str(dd_datei)) if dd_datei else {}
+    auto = meta.get('auto') or ''
+    sperre_support = auto.startswith('nein') and 'Support' in auto
+    return {'job': stem, 'ordner': st, 'titel': meta.get('titel', stem), 'notiz': body.strip()[:300],
+            'gehoert': produkte_status()[1].get(job_schluessel(stem), []),
+            'dauer_min': round(info.get('sekunden', 0) / 60), 'gramm': round(info.get('gramm', 0)),
+            'material': info.get('material', ''), 'support': slice_support(dd_datei) if dd_datei else None,
+            'halten': bool(meta.get('halten')), 'wunsch': meta.get('drucker_wunsch', '') or '',
+            'startbar': bool(dd_datei) and (not auto.startswith('nein') or sperre_support),
+            'grund': auto[4:].strip(' –-') if auto.startswith('nein') and not sperre_support else ''}
+
+
+def teil_vorbereiten(produkt, teil):
+    """Knopf „Drucken“: Job für die Druckplatte des Teils anlegen (slicen + Abschiebeblock), aber HALTEN, bis Alex in
+    der Vorschau „Ja, drucken“ drückt. Alle Teile derselben Platte werden mit verknüpft."""
+    import argparse
+    pull(True)
+    alle, _ = produkte_status()
+    pr = next((x for x in alle if x['id'] == produkt), None)
+    if not pr:
+        return {'fehler': 'Produkt nicht gefunden'}
+    teile = [t for k in pr['komponenten'] for t in k['teile']]
+    t = next((x for x in teile if x['id'] == teil), None)
+    if not t or not t['druckdatei']:
+        return {'fehler': 'Für dieses Teil gibt es keine Druckdatei'}
+    mit = [x for x in teile if x['druckdatei'] == t['druckdatei']]
+    titel = ', '.join(x['name'] for x in mit)
+    titel = titel if len(titel) <= 90 else t['name'] + ' + %d weitere Teile der Platte' % (len(mit) - 1)
+    kurz = '%s-%s' % (teil, time.strftime('%H%M'))
+    name = '1-%s-%s' % (datetime.date.today().isoformat(), dq.slug(kurz))
+    ns = argparse.Namespace(datei=str(REPO / t['druckdatei']), titel=titel, projekt=produkt, prio=1, kurzname=kurz,
+                            quelle=None, drucker=None, notiz='Über den Knopf „Drucken“ im Druckwart angelegt.', datum=None,
+                            abschieben=True, teil=['%s/%s' % (produkt, x['id']) for x in mit], push=True,
+                            **{k: None for k in dq.EINST})
+    log('Drucken vorbereiten: %s (%s)' % (titel, t['druckdatei']))
+    with start_sperre, git_sperre:          # kein Drucker darf den Job greifen, bevor er gehalten ist
+        try:
+            dq.cmd_neu(ns)
+        except SystemExit as e:
+            return {'fehler': 'Vorbereiten fehlgeschlagen: %s' % e}
+        jp = dq.Q / 'offen' / (name + '.md')
+        if not jp.exists():
+            return {'fehler': 'Job wurde nicht angelegt'}
+        dq.set_field(jp, 'halten', 'ja – wartet auf Bestätigung in der Vorschau')
+        commit('Vorschau %s (gehalten)' % name)
+    return job_info(name)
+
+
+def job_freigeben(stem, wunsch=''):
+    import re
+    with start_sperre, git_sperre:
+        st, p = job_pfad(stem, ['offen'])
+        if not p:
+            return 'Job nicht (mehr) in der Warteschlange'
+        meta, _ = dq.parse(p)
+        auto = meta.get('auto') or ''
+        if auto.startswith('nein') and 'Support' in auto:
+            # Alex hat den Support in der Vorschau gesehen und bestätigt
+            dd_datei = dauer_datei(meta)
+            if not dd_datei:
+                return 'Druckdatei fehlt'
+            text = re.sub(r'(?m)^  stuetzen:.*$', '  stuetzen: Baum (in der Vorschau bestätigt)', p.read_text())
+            p.write_text(text)
+            info = dd.druckinfo(str(dd_datei))
+            dq.set_field(p, 'auto', str(dd_datei.relative_to(REPO)))
+            dq.set_field(p, 'auto_dauer_min', round(info['sekunden'] / 60))
+            dq.set_field(p, 'auto_gramm', round(info['gramm']))
+            dq.set_field(p, 'auto_material', info['material'])
+        elif auto.startswith('nein') or not auto:
+            return 'Nicht automatisch druckbar: %s' % (auto[4:].strip(' –-') or 'nicht vorbereitet')
+        dq.set_field(p, 'halten', '')
+        dq.set_field(p, 'drucker_wunsch', wunsch if wunsch in [x.id for x in PLAETZE] else '')
+        commit('freigegeben %s%s' % (stem, ' für ' + wunsch if wunsch else ''))
+    log('Freigegeben: %s%s' % (stem, ' (nur %s)' % platz_von(wunsch).name if wunsch else ''))
+    return 'ok'
 
 
 def teil_status_setzen(produkt, teil, status):
@@ -397,7 +508,9 @@ def jobliste(mat=None):
         meta, body = dq.parse(p)
         auto = meta.get('auto', '')
         grund = ''
-        if not auto:
+        if meta.get('halten'):
+            grund = 'wartet auf deine Bestätigung (Vorschau)'
+        elif not auto:
             grund = 'nicht vorbereitet (queue.py vorbereiten)'
         elif auto.startswith('nein'):
             grund = auto[4:].strip(' –-')
@@ -412,7 +525,8 @@ def jobliste(mat=None):
         aus.append({'job': p.stem, 'titel': meta.get('titel', p.stem), 'projekt': meta.get('projekt', ''),
                     'prio': meta.get('prio', ''), 'dauer_min': dauer, 'gramm': meta.get('auto_gramm', ''),
                     'material': meta.get('auto_material', '') or (meta.get('einstellungen') or {}).get('material', ''),
-                    'auto': not grund, 'grund': grund, 'notiz': body.splitlines()[0] if body else ''})
+                    'auto': not grund, 'grund': grund, 'notiz': body.splitlines()[0] if body else '',
+                    'halten': bool(meta.get('halten')), 'wunsch': meta.get('drucker_wunsch', '') or ''})
     return aus
 
 
@@ -680,7 +794,7 @@ def naechsten_starten():
     p_ort = aktuell()
     with start_sperre:   # der andere Drucker soll nicht gleichzeitig denselben Job greifen
         pull(True)
-        kandidaten = [j for j in jobliste(drucker.material()) if j['auto']]
+        kandidaten = [j for j in jobliste(drucker.material()) if j['auto'] and j['wunsch'] in ('', p_ort.id)]
         if not kandidaten:
             return
         j = kandidaten[0]
@@ -990,6 +1104,10 @@ def aktion(a, job=None, d=None):
     elif a == 'pruefen':
         belegt, _, warum = bett_pruefen('von_hand')
         return warum or ('BELEGT' if belegt else 'leer') + ' (%.2f %%)' % zustand['pruefung']
+    elif a == 'teil_vorbereiten':
+        return teil_vorbereiten(d.get('produkt'), d.get('teil'))
+    elif a == 'job_freigeben':
+        return job_freigeben(job, d.get('wunsch') or '')
     elif a == 'teil_status':
         return teil_status_setzen(d.get('produkt'), d.get('teil'), d.get('status'))
     elif a == 'testpush':
@@ -1045,8 +1163,8 @@ def status_json():
     # Zeitleiste: jeder automatisch druckbare Job geht an den Drucker, der zuerst frei ist
     frei = {pl['id']: pl['frei_ab'] for pl in plaetze if pl['frei_ab'] is not None}
     for j in jobs:
-        if j['auto'] and j['dauer_min'] and frei:
-            pid = min(frei, key=frei.get)
+        if j['auto'] and j['dauer_min'] and frei and (not j['wunsch'] or j['wunsch'] in frei):
+            pid = j['wunsch'] or min(frei, key=frei.get)
             j['platz'] = pid
             j['start'] = frei[pid] + VORLAUF_MIN * 60 * 0.5
             j['ende'] = j['start'] + (VORLAUF_MIN + j['dauer_min'] + NACHLAUF_MIN) * 60
@@ -1101,6 +1219,9 @@ class Web(BaseHTTPRequestHandler):
                     self._antwort(200, gz, kopf={'Content-Encoding': 'gzip'})
                 else:
                     self._antwort(404, '{}')
+            elif pfad.startswith('/api/jobinfo/'):
+                self._antwort(200, json.dumps(job_info(urllib.parse.unquote(pfad[len('/api/jobinfo/'):]).removesuffix('.json')),
+                                              ensure_ascii=False))
             elif pfad == '/api/bild.jpg':
                 self._antwort(200, kamerabild(), 'image/jpeg')
             elif pfad == '/api/referenz.jpg' and referenz_pfad().exists():

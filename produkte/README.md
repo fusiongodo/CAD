@@ -25,6 +25,7 @@ Eine Datei je Produkt: `produkte/<produkt-id>.json`. Produkt › Komponenten ›
           "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2WanneL",
           "jobs": ["2026-11-30-pk-v2-wanne-links"],
           "status": "eingebaut",
+          "druckdatei": "produkte/dateien/ihht-gasmischer/pk_v2_wannen.3mf",
           "notiz": ""
         }
       ]
@@ -40,5 +41,8 @@ Eine Datei je Produkt: `produkte/<produkt-id>.json`. Produkt › Komponenten ›
   fehlt < in Queue (Job in `offen/`) < druckt (`druckt/`) < gedruckt (`erledigt/`) < eingebaut.
   Verworfene Jobs zählen nicht. `?` bleibt `?`, solange kein Job etwas Höheres sagt. `entfällt` zählt nicht mit.
 - Auf der Seite setzt Alex `eingebaut`, `gedruckt`, `fehlt` per Klick; der Druckwart schreibt es hier hinein und committet.
+- `druckdatei` (optional): Druckplatte im Repo, die dieses Teil enthält (3MF mit Projekteinstellungen, ungeslict oder
+  geslict). Liegt unter `produkte/dateien/<produkt>/`. Ohne `druckdatei` nimmt der Druckwart die Datei des letzten Jobs.
+  Knopf „Drucken“ im Druckwart: Job anlegen (slicen + Abschiebeblock), 3D-Vorschau, erst nach „Ja, drucken“ startet er.
 - Neuer Queue-Job für ein Teil: `queue.py neu … --teil <produkt-id>/<teil-id>` (mehrfach möglich) trägt den Job beim Teil ein.
   Ohne `--teil` steht der Job in der Warteschlange als „gehört zu: ?“.

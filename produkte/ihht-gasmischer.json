@@ -110,7 +110,8 @@
             "2026-12-02-pk-v3-blenden-riegel"
           ],
           "status": "fehlt",
-          "notiz": "Blenden-Platte 02.12. abgebrochen (zu viel Support), Job verworfen; noch offen: teilen oder mit Stützen (produktkasten_v3_fable.md, Historie 02.12.)"
+          "notiz": "Blenden-Platte 02.12. abgebrochen (zu viel Support), Job verworfen; noch offen: teilen oder mit Stützen (produktkasten_v3_fable.md, Historie 02.12.)",
+          "druckdatei": "produkte/dateien/ihht-gasmischer/pk_v3_blenden.3mf"
         },
         {
           "id": "blende-ablass",
@@ -122,7 +123,8 @@
             "2026-12-02-pk-v3-blenden-riegel"
           ],
           "status": "fehlt",
-          "notiz": "Blenden-Platte 02.12. abgebrochen (zu viel Support), Job verworfen; noch offen: teilen oder mit Stützen (produktkasten_v3_fable.md, Historie 02.12.)"
+          "notiz": "Blenden-Platte 02.12. abgebrochen (zu viel Support), Job verworfen; noch offen: teilen oder mit Stützen (produktkasten_v3_fable.md, Historie 02.12.)",
+          "druckdatei": "produkte/dateien/ihht-gasmischer/pk_v3_blenden.3mf"
         },
         {
           "id": "blende-patient",
@@ -134,7 +136,8 @@
             "2026-12-02-pk-v3-blenden-riegel"
           ],
           "status": "fehlt",
-          "notiz": "Blenden-Platte 02.12. abgebrochen (zu viel Support), Job verworfen; noch offen: teilen oder mit Stützen (produktkasten_v3_fable.md, Historie 02.12.)"
+          "notiz": "Blenden-Platte 02.12. abgebrochen (zu viel Support), Job verworfen; noch offen: teilen oder mit Stützen (produktkasten_v3_fable.md, Historie 02.12.)",
+          "druckdatei": "produkte/dateien/ihht-gasmischer/pk_v3_blenden.3mf"
         }
       ]
     },
@@ -150,11 +153,11 @@
           "version": "V3",
           "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v3_fable.py p3RiegelOL",
           "jobs": [
-            "2026-12-02-pk-v3-riegel-unten-l-oben-l-r-ohne-stuet",
-            "2026-12-02-pk-v3-blenden-riegel"
+            "2026-12-02-pk-v3-riegel-unten-l-oben-l-r-ohne-stuet"
           ],
           "status": "fehlt",
-          "notiz": "V3-Riegel (Vorbohrungen, links ausgeklinkt) noch nicht gedruckt, Platte riegel in der Queue. Alternative laut produktkasten_v3_fable.md Offen 6: V2-Riegel (gedruckt 01.12.) von Hand ausklinken/vorbohren"
+          "notiz": "V3-Riegel (Vorbohrungen, links ausgeklinkt) noch nicht gedruckt, Platte riegel in der Queue. Alternative laut produktkasten_v3_fable.md Offen 6: V2-Riegel (gedruckt 01.12.) von Hand ausklinken/vorbohren",
+          "druckdatei": "produkte/dateien/ihht-gasmischer/pk_v3_riegel.3mf"
         },
         {
           "id": "riegel-oben-rechts",
@@ -163,11 +166,11 @@
           "version": "V3",
           "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v3_fable.py p3RiegelOR",
           "jobs": [
-            "2026-12-02-pk-v3-riegel-unten-l-oben-l-r-ohne-stuet",
-            "2026-12-02-pk-v3-blenden-riegel"
+            "2026-12-02-pk-v3-riegel-unten-l-oben-l-r-ohne-stuet"
           ],
           "status": "fehlt",
-          "notiz": "V3-Riegel (Vorbohrungen, links ausgeklinkt) noch nicht gedruckt, Platte riegel in der Queue. Alternative laut produktkasten_v3_fable.md Offen 6: V2-Riegel (gedruckt 01.12.) von Hand ausklinken/vorbohren"
+          "notiz": "V3-Riegel (Vorbohrungen, links ausgeklinkt) noch nicht gedruckt, Platte riegel in der Queue. Alternative laut produktkasten_v3_fable.md Offen 6: V2-Riegel (gedruckt 01.12.) von Hand ausklinken/vorbohren",
+          "druckdatei": "produkte/dateien/ihht-gasmischer/pk_v3_riegel.3mf"
         },
         {
           "id": "riegel-unten-links",
@@ -176,11 +179,11 @@
           "version": "V3",
           "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v3_fable.py p3RiegelUL",
           "jobs": [
-            "2026-12-02-pk-v3-riegel-unten-l-oben-l-r-ohne-stuet",
-            "2026-12-02-pk-v3-blenden-riegel"
+            "2026-12-02-pk-v3-riegel-unten-l-oben-l-r-ohne-stuet"
           ],
           "status": "fehlt",
-          "notiz": "V3-Riegel (Vorbohrungen, links ausgeklinkt) noch nicht gedruckt, Platte riegel in der Queue. Alternative laut produktkasten_v3_fable.md Offen 6: V2-Riegel (gedruckt 01.12.) von Hand ausklinken/vorbohren"
+          "notiz": "V3-Riegel (Vorbohrungen, links ausgeklinkt) noch nicht gedruckt, Platte riegel in der Queue. Alternative laut produktkasten_v3_fable.md Offen 6: V2-Riegel (gedruckt 01.12.) von Hand ausklinken/vorbohren",
+          "druckdatei": "produkte/dateien/ihht-gasmischer/pk_v3_riegel.3mf"
         },
         {
           "id": "riegel-unten-rechts",
@@ -204,7 +207,8 @@
             "2026-12-02-pk-v3-traeger"
           ],
           "status": "gedruckt",
-          "notiz": "gedruckt 02.12. 15:50 (Queue); ersetzt V2-Träger von der Tagplatte. Zungen-Steifigkeit prüfen"
+          "notiz": "gedruckt 02.12. 15:50 (Queue); ersetzt V2-Träger von der Tagplatte. Zungen-Steifigkeit prüfen",
+          "druckdatei": "produkte/dateien/ihht-gasmischer/pk_v3_traeger.3mf"
         },
         {
           "id": "bock-unten",
@@ -216,7 +220,8 @@
             "2026-12-02-pk-v3-halter"
           ],
           "status": "?",
-          "notiz": "Halter-Platte V3; Queue 02.12.: 1. Versuch fehlgeschlagen, wieder eingereiht, läuft (druckt/). Auftrag sagt „fertig gedruckt“ – auf der Seite bestätigen"
+          "notiz": "Halter-Platte V3; Queue 02.12.: 1. Versuch fehlgeschlagen, wieder eingereiht, läuft (druckt/). Auftrag sagt „fertig gedruckt“ – auf der Seite bestätigen",
+          "druckdatei": "produkte/dateien/ihht-gasmischer/pk_v3_halter.3mf"
         },
         {
           "id": "bock-oben",
@@ -228,7 +233,8 @@
             "2026-12-02-pk-v3-halter"
           ],
           "status": "?",
-          "notiz": "Halter-Platte V3; Queue 02.12.: 1. Versuch fehlgeschlagen, wieder eingereiht, läuft (druckt/). Auftrag sagt „fertig gedruckt“ – auf der Seite bestätigen"
+          "notiz": "Halter-Platte V3; Queue 02.12.: 1. Versuch fehlgeschlagen, wieder eingereiht, läuft (druckt/). Auftrag sagt „fertig gedruckt“ – auf der Seite bestätigen",
+          "druckdatei": "produkte/dateien/ihht-gasmischer/pk_v3_halter.3mf"
         },
         {
           "id": "bock-aussen-oben",
@@ -240,7 +246,8 @@
             "2026-12-02-pk-v3-halter"
           ],
           "status": "?",
-          "notiz": "Halter-Platte V3; Queue 02.12.: 1. Versuch fehlgeschlagen, wieder eingereiht, läuft (druckt/). Auftrag sagt „fertig gedruckt“ – auf der Seite bestätigen"
+          "notiz": "Halter-Platte V3; Queue 02.12.: 1. Versuch fehlgeschlagen, wieder eingereiht, läuft (druckt/). Auftrag sagt „fertig gedruckt“ – auf der Seite bestätigen",
+          "druckdatei": "produkte/dateien/ihht-gasmischer/pk_v3_halter.3mf"
         },
         {
           "id": "bock-aussen-unten",
@@ -252,7 +259,8 @@
             "2026-12-02-pk-v3-halter"
           ],
           "status": "?",
-          "notiz": "Halter-Platte V3; Queue 02.12.: 1. Versuch fehlgeschlagen, wieder eingereiht, läuft (druckt/). Auftrag sagt „fertig gedruckt“ – auf der Seite bestätigen"
+          "notiz": "Halter-Platte V3; Queue 02.12.: 1. Versuch fehlgeschlagen, wieder eingereiht, läuft (druckt/). Auftrag sagt „fertig gedruckt“ – auf der Seite bestätigen",
+          "druckdatei": "produkte/dateien/ihht-gasmischer/pk_v3_halter.3mf"
         },
         {
           "id": "halter-winkel-lo-vorn",
@@ -264,7 +272,8 @@
             "2026-12-02-pk-v3-halter"
           ],
           "status": "?",
-          "notiz": "Halter-Platte V3; Queue 02.12.: 1. Versuch fehlgeschlagen, wieder eingereiht, läuft (druckt/). Auftrag sagt „fertig gedruckt“ – auf der Seite bestätigen"
+          "notiz": "Halter-Platte V3; Queue 02.12.: 1. Versuch fehlgeschlagen, wieder eingereiht, läuft (druckt/). Auftrag sagt „fertig gedruckt“ – auf der Seite bestätigen",
+          "druckdatei": "produkte/dateien/ihht-gasmischer/pk_v3_halter.3mf"
         },
         {
           "id": "halter-reduzierer",
@@ -276,7 +285,8 @@
             "2026-12-02-pk-v3-halter"
           ],
           "status": "?",
-          "notiz": "Halter-Platte V3; Queue 02.12.: 1. Versuch fehlgeschlagen, wieder eingereiht, läuft (druckt/). Auftrag sagt „fertig gedruckt“ – auf der Seite bestätigen"
+          "notiz": "Halter-Platte V3; Queue 02.12.: 1. Versuch fehlgeschlagen, wieder eingereiht, läuft (druckt/). Auftrag sagt „fertig gedruckt“ – auf der Seite bestätigen",
+          "druckdatei": "produkte/dateien/ihht-gasmischer/pk_v3_halter.3mf"
         },
         {
           "id": "halter-t-mix",
@@ -288,7 +298,8 @@
             "2026-12-02-pk-v3-halter"
           ],
           "status": "?",
-          "notiz": "Halter-Platte V3; Queue 02.12.: 1. Versuch fehlgeschlagen, wieder eingereiht, läuft (druckt/). Auftrag sagt „fertig gedruckt“ – auf der Seite bestätigen"
+          "notiz": "Halter-Platte V3; Queue 02.12.: 1. Versuch fehlgeschlagen, wieder eingereiht, läuft (druckt/). Auftrag sagt „fertig gedruckt“ – auf der Seite bestätigen",
+          "druckdatei": "produkte/dateien/ihht-gasmischer/pk_v3_halter.3mf"
         },
         {
           "id": "halter-y-lo",
@@ -300,7 +311,8 @@
             "2026-12-02-pk-v3-halter"
           ],
           "status": "?",
-          "notiz": "Halter-Platte V3; Queue 02.12.: 1. Versuch fehlgeschlagen, wieder eingereiht, läuft (druckt/). Auftrag sagt „fertig gedruckt“ – auf der Seite bestätigen"
+          "notiz": "Halter-Platte V3; Queue 02.12.: 1. Versuch fehlgeschlagen, wieder eingereiht, läuft (druckt/). Auftrag sagt „fertig gedruckt“ – auf der Seite bestätigen",
+          "druckdatei": "produkte/dateien/ihht-gasmischer/pk_v3_halter.3mf"
         },
         {
           "id": "pi-traeger",
@@ -312,7 +324,8 @@
             "2026-12-02-pk-v3-halter"
           ],
           "status": "?",
-          "notiz": "Halter-Platte V3; Queue 02.12.: 1. Versuch fehlgeschlagen, wieder eingereiht, läuft (druckt/). Auftrag sagt „fertig gedruckt“ – auf der Seite bestätigen"
+          "notiz": "Halter-Platte V3; Queue 02.12.: 1. Versuch fehlgeschlagen, wieder eingereiht, läuft (druckt/). Auftrag sagt „fertig gedruckt“ – auf der Seite bestätigen",
+          "druckdatei": "produkte/dateien/ihht-gasmischer/pk_v3_halter.3mf"
         },
         {
           "id": "pi-huelse",
@@ -324,7 +337,8 @@
             "2026-12-02-pk-v3-halter"
           ],
           "status": "?",
-          "notiz": "Halter-Platte V3; Queue 02.12.: 1. Versuch fehlgeschlagen, wieder eingereiht, läuft (druckt/). Auftrag sagt „fertig gedruckt“ – auf der Seite bestätigen"
+          "notiz": "Halter-Platte V3; Queue 02.12.: 1. Versuch fehlgeschlagen, wieder eingereiht, läuft (druckt/). Auftrag sagt „fertig gedruckt“ – auf der Seite bestätigen",
+          "druckdatei": "produkte/dateien/ihht-gasmischer/pk_v3_halter.3mf"
         }
       ]
     },

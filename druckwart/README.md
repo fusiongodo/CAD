@@ -50,6 +50,11 @@ Ein von Hand gestarteter Druck (Bambu Studio) wird angezeigt; der Druckwart star
   Bild (Klick = 3D der Druckplatte), Status-Chip und Knöpfen „eingebaut / gedruckt / fehlt“ (schreibt in
   `produkte/<produkt>.json` und committet). Status = höherer aus Hand-Status und Queue-Jobs (siehe `../produkte/README.md`).
   In der Warteschlange steht an jedem Job „gehört zu: Produkt › Komponente › Teil“ (oder „?“).
+- **🖨 Drucken** am Teil: legt einen Job für die Druckplatte des Teils an (`druckdatei` der Stückliste, sonst Datei des
+  letzten Jobs; slicen + Abschiebeblock), Feld `halten:` hält ihn an. Dialog: 3D-Vorschau (drehen, verschieben, zoomen),
+  Dauer, Material, Support-Warnung, Druckerwahl. „Ja, drucken“ löscht `halten`, setzt `drucker_wunsch` (leer = nächster
+  freier) und bestätigt bei Bedarf den Support (`stuetzen: Baum (in der Vorschau bestätigt)`). „Später“ lässt ihn gehalten
+  in der Warteschlange („Vorschau & drucken“), „Abbrechen“ verwirft ihn. 👁 an jedem Job: dieselbe Vorschau.
 - Zeitleiste je Drucker: laufender + wartende Jobs mit geschätzter Fertigzeit (Druckzeit + ~6 min Vorlauf + 15 min Kühlen/Schieben).
 - Warteschlange: ⬆ = dringend (Prio 1), ✕ = verwerfen. Gründe, warum ein Job nicht automatisch läuft.
 - Neben jedem Thumbnail die G-Code-Vorschau nach Linientyp (Außenwand, Überhang, Brücke, Oberfläche, Support grün;

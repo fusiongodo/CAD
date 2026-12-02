@@ -123,6 +123,17 @@
   .st.entfaellt, .st.kauf { background: transparent; color: var(--leise); border: 1px dashed var(--linie); }
   .gehoert { font-size: 12px; color: var(--leise); }
   .gehoert.unklar { color: var(--gelb); }
+  .dlg .fenster { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; width: min(96vw, 1150px); }
+  .dlg .flaeche { width: 100%; height: min(78vh, 640px); border-radius: 10px; background: var(--grau-h); cursor: grab; position: relative; }
+  .dlg .flaeche .warte { position: absolute; inset: 0; display: grid; place-items: center; color: var(--leise); padding: 20px; text-align: center; }
+  .dlg .info h3 { margin: 4px 0 6px; font-size: 18px; }
+  .dlg .info .zeile { margin: 6px 0; font-size: 14px; }
+  .dlg .warn { background: var(--gelb-h); color: var(--gelb); border-radius: 8px; padding: 8px 10px; font-size: 13px; margin: 10px 0; }
+  .dlg .fehl { background: var(--rot-h); color: var(--rot); border-radius: 8px; padding: 8px 10px; font-size: 13px; margin: 10px 0; }
+  .dlg select { font: inherit; font-size: 14px; padding: 6px; border-radius: 8px; border: 1px solid var(--linie); background: var(--karte); color: var(--text); width: 100%; }
+  .dlg .knoepfe { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+  .dlg button[disabled] { opacity: .4; cursor: not-allowed; }
+  @media (max-width: 760px) { .dlg .fenster { grid-template-columns: 1fr; } .dlg .flaeche { height: 50vh; } }
   @media (max-width: 760px) { .aktuell, .alarm { grid-template-columns: 1fr; } td.opt, th.opt { display: none; } }
 </style>
 </head>
@@ -163,6 +174,9 @@
 </main>
 <div class="meldung" id="meldung"></div>
 <div class="lupe" id="lupe" onclick="this.classList.remove('da')"><img id="lupe-bild" alt=""></div>
+<div class="lupe3d dlg" id="dlg" onclick="if (event.target === this) dlgZu()"><div class="fenster karte">
+  <div class="flaeche" id="dlg-3d"></div>
+  <div class="info" id="dlg-info"></div></div></div>
 <div class="lupe3d" id="lupe3d" onclick="if (event.target === this) zu3d()"><div class="fenster">
   <div class="flaeche" id="lupe3d-flaeche"></div><div class="legende" id="lupe3d-legende"></div>
   <button class="zu klein" onclick="zu3d()">✕</button></div></div>
@@ -348,7 +362,7 @@ function teilZeile(pr, t) {
       ${t.notiz ? `<div class="leise" style="font-size:12px">${esc(t.notiz)}</div>` : ''}
       ${jobs ? `<div class="leise" style="font-size:12px">Queue: ${jobs}</div>` : ''}</td>
     <td><span class="st ${stKlasse(t.status)}">${ST_TEXT[t.status] || esc(t.status)}</span></td>
-    <td style="white-space:nowrap;text-align:right">${t.status === 'kauf' ? '' : knopf('eingebaut', '✓ eingebaut') + ' ' + knopf('gedruckt', 'gedruckt') + ' ' + knopf('fehlt', 'fehlt')}</td></tr>`;
+    <td style="white-space:nowrap;text-align:right">${t.druckdatei && t.status !== 'kauf' ? `<button class="klein" style="font-weight:600" title="${esc(t.druckdatei)}" onclick="drucken('${pr.id}','${t.id}','${esc(t.name).replace(/'/g, '')}')">🖨 Drucken</button> ` : ''}${t.status === 'kauf' ? '' : knopf('eingebaut', '✓ eingebaut') + ' ' + knopf('gedruckt', 'gedruckt') + ' ' + knopf('fehlt', 'fehlt')}</td></tr>`;
 }
 function produkteZeigen(liste) {
   const stand = JSON.stringify(liste);
@@ -380,6 +394,76 @@ async function teilStatus(produkt, teil, status) {
   laden();
 }
 
+// ---------------- Drucken mit Vorschau: Job anlegen (gehalten), 3D ansehen, dann „Ja, drucken“
+let dlgAnsicht = null, dlgJob = null;
+function dlgZu() {
+  $('dlg').classList.remove('da');
+  if (dlgAnsicht && window.V3D) V3D.weg(dlgAnsicht);
+  dlgAnsicht = null;
+}
+function dlgWarte(text) {
+  $('dlg').classList.add('da');
+  if (dlgAnsicht && window.V3D) V3D.weg(dlgAnsicht);
+  dlgAnsicht = null;
+  $('dlg-3d').innerHTML = `<div class="warte">${esc(text)}</div>`;
+  $('dlg-info').innerHTML = '<div class="knoepfe"><button onclick="dlgZu()">Schließen</button></div>';
+}
+async function drucken(produkt, teil, name) {
+  dlgWarte(`„${name}“: Druckplatte wird geslict und vorbereitet … (bis ca. 1 min)`);
+  const r = await fetch('api/aktion', {method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({aktion: 'teil_vorbereiten', produkt, teil})});
+  const d = (await r.json().catch(() => ({}))).ergebnis || {};
+  if (d.fehler || !d.job) { $('dlg-3d').innerHTML = `<div class="warte">${esc(d.fehler || d || 'Fehler beim Vorbereiten')}</div>`; return; }
+  dlgZeigen(d); laden();
+}
+async function vorschauDlg(job) {
+  dlgWarte('Lade Vorschau …');
+  const d = await fetch('api/jobinfo/' + encodeURIComponent(job) + '.json').then(r => r.json()).catch(() => ({fehler: 'Druckwart nicht erreichbar'}));
+  if (d.fehler) { $('dlg-3d').innerHTML = `<div class="warte">${esc(d.fehler)}</div>`; return; }
+  dlgZeigen(d);
+}
+async function dlgZeigen(d) {
+  dlgJob = d.job;
+  const offen = d.ordner === 'offen';
+  const opt = [`<option value="">Nächster freier Drucker</option>`].concat((S ? S.plaetze : []).map(p =>
+    `<option value="${p.id}" ${d.wunsch === p.id ? 'selected' : ''}>nur ${esc(p.name)} (${p.zustand.phase === 'bereit' ? 'frei' : esc(p.zustand.phase)})</option>`)).join('');
+  $('dlg-info').innerHTML = `<div class="leise" style="font-size:12px">Ziehen = drehen · rechte Maustaste = verschieben · Rad = Zoom</div>
+    <h3>${esc(d.titel)}</h3>
+    ${(d.gehoert || []).map(g => `<div class="gehoert">${esc(g)}</div>`).join('')}
+    <div class="zeile"><b>${d.dauer_min ? dauer(d.dauer_min) : '–'}</b> · ${esc(d.material || '?')} · ${d.gramm || '?'} g</div>
+    ${d.support ? '<div class="warn"><b>Druck baut Support</b> (grün in der Ansicht). Prüf die Lage der Teile. Mit „Ja, drucken“ bestätigst du den Support.</div>'
+                : (d.support === false ? '<div class="zeile" style="color:var(--gruen)">Ohne Support.</div>' : '')}
+    ${d.grund ? `<div class="fehl">Nicht automatisch druckbar: ${esc(d.grund)}</div>` : ''}
+    ${offen ? `<div class="zeile">Drucker</div><select id="dlg-wunsch">${opt}</select>` : `<div class="zeile leise">Job ist in „${esc(d.ordner)}“.</div>`}
+    <div class="knoepfe">
+      ${offen ? `<button class="haupt" ${d.startbar ? '' : 'disabled'} onclick="dlgFreigeben()">Ja, drucken</button>` : ''}
+      <button onclick="dlgZu()">${offen && d.halten ? 'Später (wartet in der Warteschlange)' : 'Schließen'}</button>
+      ${offen ? '<button onclick="dlgVerwerfen()">Abbrechen, Job verwerfen</button>' : ''}</div>
+    ${offen ? '<div class="leise" style="font-size:12px;margin-top:10px">Tür offen lassen.</div>' : ''}
+    <div class="leise" id="dlg-legende" style="font-size:12px;margin-top:10px"></div>`;
+  $('dlg-3d').innerHTML = '<div class="warte">Lade 3D …</div>';
+  if (!window.V3D) return;
+  const h = await V3D.in($('dlg-3d'), d.job);
+  if (!h) { $('dlg-3d').innerHTML = '<div class="warte">Keine G-Code-Vorschau</div>'; return; }
+  $('dlg-3d').querySelector('.warte')?.remove();
+  dlgAnsicht = h;
+  $('dlg-legende').innerHTML = h.typen.map(t => `<span style="margin-right:10px;white-space:nowrap"><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${t.farbe};margin-right:4px"></i>${esc(t.name)}</span>`).join('');
+}
+async function dlgFreigeben() {
+  const r = await fetch('api/aktion', {method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({aktion: 'job_freigeben', job: dlgJob, wunsch: $('dlg-wunsch').value})});
+  const d = await r.json().catch(() => ({}));
+  zeige(d.ergebnis === 'ok' ? 'Freigegeben: startet, sobald der Drucker frei ist. Tür offen lassen.' : (d.ergebnis || 'Fehler'));
+  if (d.ergebnis === 'ok') dlgZu();
+  laden();
+}
+async function dlgVerwerfen() {
+  if (!confirm('Job verwerfen?')) return;
+  await fetch('api/aktion', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({aktion: 'verwerfen', job: dlgJob})});
+  zeige('Job verworfen'); dlgZu(); laden();
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { dlgZu(); zu3d(); } });
+
 function laden() {
   fetch('api/status').then(r => r.json()).then(d => {
     S = d;
@@ -395,8 +479,9 @@ function laden() {
         ${j.gehoert && j.gehoert.length ? j.gehoert.map(g => `<div class="gehoert">gehört zu: ${esc(g)}</div>`).join('') : '<div class="gehoert unklar">gehört zu: ?</div>'}</td>
       <td class="zahl opt">${j.dauer_min ? dauer(j.dauer_min) : '–'}</td>
       <td class="opt">${esc(j.material)}${j.gramm ? ' · ' + esc(j.gramm) + ' g' : ''}</td>
-      <td class="zahl">${j.start ? tagUhr(j.start) + ' – ' + tagUhr(j.ende) + (d.plaetze.length > 1 ? `<div class="leise">${esc(name(j.platz))}</div>` : '') : '–'}</td>
+      <td class="zahl">${j.start ? tagUhr(j.start) + ' – ' + tagUhr(j.ende) + (d.plaetze.length > 1 ? `<div class="leise">${esc(name(j.platz))}${j.wunsch ? ' (fest)' : ''}</div>` : '') : '–'}</td>
       <td style="white-space:nowrap;text-align:right">
+        ${j.halten ? `<button class="klein" style="font-weight:600" onclick="vorschauDlg('${j.job}')">Vorschau & drucken</button>` : `<button class="klein" onclick="vorschauDlg('${j.job}')" title="3D-Vorschau">👁</button>`}
         ${j.prio != 1 ? `<button class="klein" onclick="los('dringend','${j.job}')" title="nach vorn (Prio 1)">⬆</button>` : ''}
         <button class="klein" onclick="los('verwerfen','${j.job}','„${esc(j.titel)}“ verwerfen?')" title="verwerfen">✕</button></td></tr>`).join('')
       || '<tr><td class="leise">Warteschlange leer.</td></tr>';
@@ -499,6 +584,16 @@ window.V3D = {
     grossAnsicht = aufbauen(f, d, true);
     document.getElementById('lupe3d-legende').innerHTML = d.typen.map(t => `<span><i style="background:${t.farbe}"></i>${t.name}</span>`).join('') +
       '<span>Innenwände und Füllung ausgeblendet' + (d.jede_schicht > 1 ? `, jede ${d.jede_schicht}. Schicht` : '') + '</span>';
+  },
+  async in(el, job) {
+    const d = await laden(job);
+    if (!d || !d.typen.length) return null;
+    const h = aufbauen(el, d, true);
+    h.typen = d.typen;
+    return h;
+  },
+  weg(h) {
+    h.st.dispose(); h.r.dispose(); h.r.forceContextLoss(); h.r.domElement.remove();
   },
   grossZu() {
     if (!grossAnsicht) return;
