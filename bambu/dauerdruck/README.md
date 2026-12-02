@@ -71,6 +71,21 @@ liegen (mit Standardwerten Y 195). `vorbereiten` bricht sonst mit einer Meldung 
 Automatisches Anordnen mit Drehen ist dafür richtig; nur Überhang-Modifier mit fester Richtung vertragen kein Drehen
 (siehe `../README.md`).
 
+## Mehrere Platten zusammenlegen (`zusammen.py`, seit 02.12.2026)
+
+Kleine Teile einzeln zu drucken kostet je Platte Aufheizen, Kühlen und Abschieben. `zusammen.py ziel.3mf a.3mf b.3mf …`
+legt mehrere Projekt-3MF (je eine Platte) auf eine. Die Bambu-CLI kann das nicht (nimmt nur eine 3MF an erster Stelle).
+
+- Objekte aller Platten kommen in eine 3MF (IDs neu, Modifier/Support-Blocker/Schichtbereiche bleiben am Objekt).
+- Projekteinstellungen der ersten Platte gelten. Weicht eine andere Platte bei Druckeinstellungen ab (Support, Wände,
+  Füllung, Schichthöhe, Tempo …), bekommen ihre Objekte diese Werte als Objekteinstellung: jedes Teil druckt wie auf
+  seiner eigenen Platte. Material, Bett-Typ, Düse verschieden → Abbruch.
+- Anordnung: Regalpacken von vorn, tiefe Teile zuerst, 6 mm Abstand, Drehung bleibt. Reihen, die in der Sperrzone
+  vorn links (18 × 28 mm, `bed_exclude_area`) beginnen würden, starten bei X 24. Hinten Schluss bei Y 195 (Kopf muss
+  zum Abschieben dahinter). Passt es nicht → Abbruch „Weniger Teile auswählen“.
+- Danach normal `vorbereiten` (Brim aus, slicen, Abschiebeblock über die ganze belegte Breite).
+- Test 02.12.: Hülse + Ritzel + Welle + Riegel v3 (11 Objekte, 4 Platten) → Y bis 144, 2 h 48 min, 105 g, slict ohne Fehler.
+
 ## Befehle
 
 ```

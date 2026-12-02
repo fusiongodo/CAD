@@ -98,6 +98,11 @@ Warteschlange → Produkte → Fertig → Protokoll (eingeklappt, dort auch der 
     Druckzeit „+ ca. 12 min Kühlen“ (Vorab-Slice ohne Abschiebeblock), Support, darunter die Teile. „druckt außerdem: …“ nennt Teile
     derselben Platte aus anderen Komponenten. Ab 3 Teilen ein Sammelknopf („alle gedruckt“ / „alle ✓ eingebaut“; Aktion
     `teil_status` mit `teile: [...]`, ein Commit).
+  - **Zusammen drucken:** Häkchen im Plattenkopf (nur Platten, die nicht schon in Queue/Druck sind). Unten erscheint eine
+    Leiste mit Anzahl und Summe der Einzelzeiten, ab 2 Platten „🖨 Zusammen drucken“. Aktion `zusammen_vorbereiten`
+    (`teile: ['produkt/teil', …]`, je Platte ein Teil genügt): legt die Platten mit `../bambu/dauerdruck/zusammen.py` auf eine
+    (Ablage `data/zusammen/`), dann wie „Drucken“: Job gehalten, Vorschau-Dialog, alle Teile aller Platten verknüpft.
+    Passt es nicht auf eine Platte oder ist das Material verschieden, kommt die Meldung im Dialog.
   - **🖨 Drucken** je Platte: kräftig, wenn etwas fehlt/unklar ist; „↻ nochmal drucken“ (blass), wenn alles gedruckt ist;
     „👁 in Queue / druckt gerade“ statt Drucken, solange ein Job dieser Platte läuft (kein Duplikat).
     Legt einen Job an (slicen + Abschiebeblock), Feld `halten:` hält ihn an. Dialog: 3D-Vorschau, Dauer, Material, „Fertig

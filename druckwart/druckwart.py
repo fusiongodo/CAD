@@ -38,6 +38,7 @@ DATEN.mkdir(parents=True, exist_ok=True)
 
 sys.path.insert(0, str(REPO / 'bambu' / 'dauerdruck'))
 import dauerdruck as dd  # noqa: E402
+import zusammen as dd_zusammen  # noqa: E402
 dd.HIER = str(DATEN)
 
 _spec = importlib.util.spec_from_file_location('dq', REPO / 'druckqueue' / 'queue.py')
@@ -511,6 +512,69 @@ def teil_vorbereiten(produkt, teil):
         dq.set_field(jp, 'vorlage', t['druckdatei'])
         commit('Vorschau %s (gehalten)' % name)
     return job_info(name)
+
+
+def zusammen_vorbereiten(auswahl):
+    """Knopf „Zusammen drucken“: die Druckplatten der ausgewählten Teile (['produkt/teil', …]) zu EINER Platte legen
+    (bambu/dauerdruck/zusammen.py), Job anlegen + halten wie bei „Drucken“. Ganze Platten werden gedruckt, also
+    werden alle Teile dieser Platten verknüpft."""
+    import argparse
+    pull(True)
+    alle, _ = produkte_status()
+    teile = {}            # 'produkt/teil' -> (produkt, teil-dict)
+    for pr in alle:
+        for k in pr['komponenten']:
+            for t in k['teile']:
+                teile['%s/%s' % (pr['id'], t['id'])] = (pr['id'], t)
+    platten = []
+    for key in auswahl or []:
+        if key not in teile:
+            return {'fehler': 'Teil nicht gefunden: %s' % key}
+        pid, t = teile[key]
+        if not t['druckdatei']:
+            return {'fehler': '%s hat keine Druckdatei' % t['name']}
+        if t['druckdatei'] not in platten:
+            platten.append(t['druckdatei'])
+    if not platten:
+        return {'fehler': 'Nichts ausgewählt'}
+    if len(platten) == 1:
+        pid, t = teile[auswahl[0]]
+        return teil_vorbereiten(pid, t['id'])
+    mit = [(pid, t) for key, (pid, t) in teile.items() if t['druckdatei'] in platten]
+    gewaehlt = [teile[k][1]['name'] for k in auswahl]
+    titel = 'Zusammen: ' + ', '.join(gewaehlt)
+    if len(titel) > 90:
+        titel = 'Zusammen: %s + %d weitere' % (gewaehlt[0], len(gewaehlt) - 1)
+    kurz = 'zusammen-%d-platten-%s' % (len(platten), time.strftime('%H%M'))
+    name = '1-%s-%s' % (datetime.date.today().isoformat(), dq.slug(kurz))
+    ordner = DATEN / 'zusammen'
+    ordner.mkdir(parents=True, exist_ok=True)
+    ziel = ordner / (dq.slug(kurz) + '.3mf')
+    try:
+        meldungen = dd_zusammen.zusammenfuehren(str(ziel), [str(REPO / x) for x in platten])
+    except SystemExit as e:
+        return {'fehler': str(e)}
+    projekte = sorted({pid for pid, _ in mit})
+    notiz = ('Über „Zusammen drucken“ im Druckwart angelegt. Platten: %s.\n\n%s'
+             % (', '.join(Path(x).name for x in platten), '\n'.join('- ' + m for m in meldungen)))
+    ns = argparse.Namespace(datei=str(ziel), titel=titel, projekt=projekte[0] if len(projekte) == 1 else 'mehrere',
+                            prio=1, kurzname=kurz, quelle='zusammengelegt aus ' + ', '.join(platten), drucker=None,
+                            notiz=notiz, datum=None, abschieben=True,
+                            teil=['%s/%s' % (pid, t['id']) for pid, t in mit], push=True, **{k: None for k in dq.EINST})
+    log('Zusammen drucken vorbereiten: %s (%s)' % (titel, ', '.join(platten)))
+    with start_sperre, git_sperre:
+        try:
+            dq.cmd_neu(ns)
+        except SystemExit as e:
+            return {'fehler': 'Vorbereiten fehlgeschlagen: %s' % e}
+        jp = dq.Q / 'offen' / (name + '.md')
+        if not jp.exists():
+            return {'fehler': 'Job wurde nicht angelegt'}
+        dq.set_field(jp, 'halten', 'ja – wartet auf Bestätigung in der Vorschau')
+        commit('Vorschau %s (gehalten)' % name)
+    info = job_info(name)
+    info['meldungen'] = meldungen
+    return info
 
 
 def platte_bambu(rel):
@@ -1432,6 +1496,8 @@ def aktion(a, job=None, d=None):
         return warum or ('BELEGT' if belegt else 'leer') + ' (%.2f %%)' % zustand['pruefung']
     elif a == 'teil_vorbereiten':
         return teil_vorbereiten(d.get('produkt'), d.get('teil'))
+    elif a == 'zusammen_vorbereiten':
+        return zusammen_vorbereiten(d.get('teile') or [])
     elif a == 'platte_bambu':
         return platte_bambu(d.get('datei'))
     elif a == 'in_bambu':

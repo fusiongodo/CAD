@@ -109,6 +109,18 @@
     padding: 8px 14px; border-radius: 10px; font-size: 13px; opacity: 0; transition: opacity .3s; pointer-events: none; z-index: 20;
     max-width: 92vw; }
   .meldung.da { opacity: 1; }
+  /* Zusammen drucken: Häkchen je Druckplatte + Leiste unten */
+  .wahl { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; min-width: 0; }
+  .wahl input { width: 18px; height: 18px; flex: none; margin: 0; accent-color: var(--blau); cursor: pointer; }
+  .wahl .pn { min-width: 0; overflow-wrap: anywhere; }
+  .platte.gewaehlt { background: var(--blau-h); border-radius: 10px; }
+  .sammel { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 8; display: none; align-items: center;
+    gap: 14px; background: var(--karte); border: 1px solid var(--blau); border-radius: 14px; padding: 10px 12px 10px 16px;
+    box-shadow: 0 8px 28px rgba(0,0,0,.18); width: max-content; max-width: calc(100vw - 24px); }
+  .sammel.da { display: flex; }
+  .sammel .text { white-space: nowrap; }
+  body.sammelt .meldung { bottom: 86px; }
+  body.sammelt main { padding-bottom: 110px; }
   .platz { margin-bottom: 16px; }
   .platz .kopf { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
   .platz .kopf h3 { margin: 0 4px 0 0; font-size: 17px; }
@@ -194,6 +206,13 @@
     #jobs .g3d-platz { display: none; }
     #jobs .vorschau, #erledigt .vorschau { width: 56px; height: 56px; }
     .teil.kopf { display: flex; flex-wrap: wrap; align-items: center; }
+    .wahl input { width: 22px; height: 22px; }
+    .sammel { left: 8px; right: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); transform: none; width: auto; max-width: none;
+      flex-wrap: wrap; gap: 8px 10px; padding: 10px 12px; }
+    .sammel > div { flex: 1 1 100%; }
+    .sammel .haupt { flex: 1; min-height: 42px; }
+    body.sammelt .meldung { bottom: 132px; }
+    body.sammelt main { padding-bottom: 150px; }
     .teil.kopf .t-name { flex: 1 1 60%; }
     .teil.kopf .t-zeit { flex: 1 1 100%; }
     .teil.kopf .t-zeit div { display: inline; margin-left: 8px; }
@@ -240,6 +259,7 @@
   </section>
 
   <h2>Produkte</h2>
+  <div class="leise" style="font-size:13px;margin:-4px 0 10px">Mehrere kleine Druckplatten anhaken (Kästchen vor „Druckplatte“) → unten „Zusammen drucken“: sie kommen auf eine Platte, ein Druck.</div>
   <div id="produkte"></div>
 
   <h2>Fertig (letzte 2 Tage)</h2>
@@ -254,6 +274,11 @@
   </details>
 </main>
 <div class="meldung" id="meldung"></div>
+<div class="sammel" id="sammel" role="region" aria-label="Zusammen drucken">
+  <div><b id="sammel-n"></b><div class="leise" style="font-size:12px" id="sammel-zeit"></div></div>
+  <button class="haupt" id="sammel-los" onclick="zusammenDrucken()">🖨 Zusammen drucken</button>
+  <button class="text" onclick="auswahlLeeren()">Auswahl aufheben</button>
+</div>
 <div class="lupe" id="lupe" onclick="this.classList.remove('da')"><img id="lupe-bild" alt=""></div>
 <div class="lupe3d dlg" id="dlg" onclick="if (event.target === this) dlgZu()"><div class="fenster karte">
   <div class="flaeche" id="dlg-3d"></div>
@@ -627,6 +652,13 @@ function plattenZeile(pr, gruppe) {
   const inArbeit = gruppe.some(t => t.status === 'queue' || t.status === 'druckt');
   const offen = gruppe.some(t => t.status === 'fehlt' || t.status === '?');
   const tname = esc(t0.name);
+  const waehlbar = !(inArbeit && laeuft) && !(pl && pl.fehler);
+  const gewaehlt = waehlbar && auswahl.has(rel);
+  const plName = `<span class="pn">Druckplatte <span title="${esc(rel)}">${esc(rel.split('/').pop())}</span> · ${gruppe.length + mit.length} Teil${gruppe.length + mit.length > 1 ? 'e' : ''}</span>`;
+  const kopfText = waehlbar
+    ? `<label class="wahl leise klein" title="Anhaken: diese ganze Druckplatte mit anderen auf einer Platte zusammen drucken"><input type="checkbox" ${gewaehlt ? 'checked' : ''}
+        data-rel="${esc(rel)}" data-n="${gruppe.length + mit.length}" data-key="${esc(pr.id + '/' + t0.id)}" data-min="${pl && pl.dauer_min || 0}" data-name="${tname}" onchange="waehlen(this)">${plName}</label>`
+    : `<div class="leise klein">${plName}</div>`;
   const drucken = inArbeit && laeuft
     ? `<button class="klein" title="Diese Platte ist schon in der Warteschlange bzw. druckt" onclick="vorschauDlg('${esc(laeuft.job)}')">👁 ${laeuft.ordner === 'druckt' ? 'druckt gerade' : 'in Queue'}</button>`
     : `<button class="klein ${offen ? 'haupt' : 'blass'}" data-name="${tname}" title="${esc(rel)}" onclick="drucken('${pr.id}','${t0.id}',this.dataset.name)">${offen ? '🖨 Drucken' : '↻ nochmal drucken'}</button>`;
@@ -641,8 +673,8 @@ function plattenZeile(pr, gruppe) {
   const teile = gruppe.map(t => `<div class="teil unter kb" title="${esc(t.notiz)}"><div class="t-bild"></div>
       <div class="t-name">${teilName(t)}</div><div class="t-zeit"></div>
       <div class="t-st">${statusChip(pr, t)}</div><div class="t-akt">${naechster(pr, t)}</div></div>`).join('');
-  return `<div class="platte"><div class="teil kopf ${bild ? '' : 'kb'}"><div class="t-bild">${bild}</div>
-    <div class="t-name"><div class="leise klein">Druckplatte <span title="${esc(rel)}">${esc(rel.split('/').pop())}</span> · ${gruppe.length + mit.length} Teil${gruppe.length + mit.length > 1 ? 'e' : ''}</div>
+  return `<div class="platte ${gewaehlt ? 'gewaehlt' : ''}"><div class="teil kopf ${bild ? '' : 'kb'}"><div class="t-bild">${bild}</div>
+    <div class="t-name">${kopfText}
       ${mit.length ? `<div class="klein" style="color:var(--blau)">druckt außerdem: ${mit.map(esc).join(', ')}</div>` : ''}</div>
     <div class="t-zeit">${zeit}</div>
     <div class="t-st">${alle}</div>
@@ -697,6 +729,11 @@ function produkteZeigen(liste) {
         <summary><span class="name">${esc(k.name)}</span>${fort(k.n, k.gedruckt, k.eingebaut)}${zaehler(k)}</summary>
         <div class="teile">${kompZeilen(pr, k)}</div></details>`;
     }).join('')}</section>`).join('') || '<section class="karte leise">Noch keine Stücklisten (CAD/produkte/*.json).</section>';
+  if (auswahl.size) {       // Auswahl aufräumen: Platte inzwischen in der Queue oder verschwunden → nicht unsichtbar mitzählen
+    const da = new Set([...document.querySelectorAll('.wahl input')].map(x => x.dataset.rel));
+    [...auswahl.keys()].forEach(rel => { if (!da.has(rel)) auswahl.delete(rel); });
+    sammelZeigen();
+  }
   document.querySelectorAll('.komp').forEach(d => d.addEventListener('toggle', () => {
     d.open ? offenKomp.add(d.dataset.key) : offenKomp.delete(d.dataset.key);
     localStorage.setItem('dw-offen', JSON.stringify([...offenKomp]));
@@ -750,6 +787,50 @@ async function drucken(produkt, teil, name) {
   }
   laden();
   if (!offen) return zeige(`„${kurz(name, 40)}“ ist vorbereitet und wartet in der Warteschlange`);   // Dialog inzwischen geschlossen
+  dlgZeigen(d);
+}
+// ---------------- Zusammen drucken: mehrere Druckplatten auswählen → eine Platte (Server legt sie zusammen)
+const auswahl = new Map();     // rel → {key, min, name}
+function waehlen(cb) {
+  if (cb.checked) auswahl.set(cb.dataset.rel, {key: cb.dataset.key, min: +cb.dataset.min || 0, n: +cb.dataset.n || 1, name: cb.dataset.name});
+  else auswahl.delete(cb.dataset.rel);
+  document.querySelectorAll('.wahl input').forEach(x => {     // dieselbe Platte kann in mehreren Komponenten stehen
+    if (x.dataset.rel === cb.dataset.rel) { x.checked = cb.checked; x.closest('.platte').classList.toggle('gewaehlt', cb.checked); }
+  });
+  sammelZeigen();
+}
+function auswahlLeeren() {
+  auswahl.clear();
+  document.querySelectorAll('.wahl input').forEach(x => { x.checked = false; x.closest('.platte').classList.remove('gewaehlt'); });
+  sammelZeigen();
+}
+function sammelZeigen() {
+  const wahl = [...auswahl.values()], n = wahl.length, min = wahl.reduce((s, a) => s + a.min, 0);
+  const teile = wahl.reduce((s, a) => s + a.n, 0), ohne = wahl.filter(a => !a.min).length;
+  $('sammel').classList.toggle('da', n > 0);
+  document.body.classList.toggle('sammelt', n > 0);
+  if (!n) return;
+  $('sammel-n').textContent = `${n} Druckplatte${n > 1 ? 'n' : ''} (${teile} Teil${teile > 1 ? 'e' : ''}) ausgewählt`;
+  $('sammel-zeit').textContent = n < 2 ? 'Noch mindestens eine weitere Platte anhaken'
+    : `ein Druck, ca. ${dauer(min)}${ohne ? ` + ${ohne} × Zeit noch unbekannt` : ''} (Summe der Einzelzeiten)`;
+  $('sammel-los').disabled = n < 2;
+}
+async function zusammenDrucken() {
+  const wahl = [...auswahl.values()];
+  if (wahl.length < 2) return;
+  dlgWarte(`${wahl.length} Druckplatten werden auf eine gelegt und geslict … (bis ca. 2 min)`);
+  letzterKnopf = null;
+  const r = await post({aktion: 'zusammen_vorbereiten', teile: wahl.map(a => a.key)});
+  const d = r.ergebnis || {};
+  const offen = $('dlg').classList.contains('da') && !dlgJob;
+  if (r.netzfehler || d.fehler || !d.job) {
+    const text = r.netzfehler ? 'Druckwart nicht erreichbar' : (d.fehler || (typeof d === 'string' ? d : '') || 'Fehler beim Zusammenlegen');
+    if (offen) $('dlg-3d').innerHTML = `<div class="warte">${esc(text)}</div>`; else zeige(text);
+    return;
+  }
+  auswahlLeeren();
+  laden();
+  if (!offen) return zeige('Gemeinsame Platte ist vorbereitet und wartet in der Warteschlange');
   dlgZeigen(d);
 }
 async function vorschauDlg(job) {
