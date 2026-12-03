@@ -478,13 +478,15 @@ function bettDetail(e) {
 function bettBlock(p) {
   const z = p.zustand, id = p.id, l = z.auf_bett || [];
   let h = '<div class="bk">Auf dem Bett</div>';
-  if (z.phase === 'raeumt') return h + `<div class="bettzeile"><div class="bt"><b>Schiebt ab</b><div class="leise">${esc(z.meldung || '')}</div></div></div>`;
-  if (!l.length) h += '<div class="bettleer"><span class="punkt"></span>Bett ist leer</div>';
+  const schiebt = z.phase === 'raeumt';
+  if (schiebt) h += `<div class="bettunter"><b>Schiebt ab:</b> <span class="leise">${esc(z.meldung || '')}</span></div>`;
+  else if (!l.length) h += '<div class="bettleer"><span class="punkt"></span>Bett ist leer</div>';
   const nochmal = l.some(e => e.versuche);
   h += l.map(e => `<div class="bettzeile">${(e.art === 'eigen' || e.art === 'rest') && e.job ? vorschau(e.job, 'mittel') : ''}
       <div class="bt"><b>${esc(e.name)}</b><div class="leise">${esc(bettDetail(e))}</div></div>
-      <div class="bknoepfe">${l.length === 1 ? `<button class="haupt" onclick="bettAbschieben('${id}')">${nochmal ? 'Nochmal abschieben' : 'Abschieben'}</button>` : ''}
-      <button data-platz="${id}" data-id="${esc(e.id)}" data-name="${esc(e.name)}" data-art="${e.art}" data-job="${esc(e.job || '')}" onclick="bettWeg(this)">Ist weg (von Hand abgenommen)</button></div></div>`).join('');
+      ${schiebt ? '' : `<div class="bknoepfe">${l.length === 1 ? `<button class="haupt" onclick="bettAbschieben('${id}')">${nochmal ? 'Nochmal abschieben' : 'Abschieben'}</button>` : ''}
+      <button data-platz="${id}" data-id="${esc(e.id)}" data-name="${esc(e.name)}" data-art="${e.art}" data-job="${esc(e.job || '')}" onclick="bettWeg(this)">Ist weg (von Hand abgenommen)</button></div>`}</div>`).join('');
+  if (schiebt) return h;
   if (l.length > 1) h += `<div class="bknoepfe"><button class="haupt" onclick="bettAbschieben('${id}')">${nochmal ? 'Alles nochmal abschieben' : 'Alles abschieben'}</button></div>`;
   return h + `<div class="bettunter"><button class="text" onclick="los('pruefen', null, 'Kamera prüft das Bett. Dafür fährt das Bett auf Fotohöhe. Hände raus?', '${id}')">Bett prüfen (Kamera)</button>${z.bett_meldung ? `<span class="rot">${esc(z.bett_meldung)}</span>` : ''}</div>`;
 }
