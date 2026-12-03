@@ -20,7 +20,8 @@ import zipfile
 
 X_MIN, X_MAX = 12, 244     # nutzbare Breite (dauerdruck x_min/x_max mit etwas Rand)
 Y_MIN, Y_MAX = 10, 195     # vorn Rand, hinten Grenze fürs Abschieben
-ABSTAND = 6                # mm zwischen Teilen (ohne Brim)
+ABSTAND = 6                # mm zwischen Teilen (Brim kommt je Teil dazu)
+BAUM_RAND = 4              # mm je Teil mit Baumstützen: Äste fußen bis ~10 mm neben dem Teil
 SPERRE = (18, 28)          # P1S bed_exclude_area vorn links (0..18 x 0..28): Reihen dort starten dahinter/daneben
 
 # Druckeinstellungen, die Bambu auch je Objekt kann: weichen sie ab, wandern sie ins Objekt
@@ -128,8 +129,18 @@ class Platte:
                     ys.append(py)
             if not xs:
                 raise SystemExit('%s: Objekt %s ohne Geometrie' % (self.pfad, o['id']))
-            o['lokal'] = (min(xs), min(ys), max(xs), max(ys))   # ohne Verschiebung
             o['name'] = (re.search(r'<metadata key="name" value="([^"]*)"', self.obj_settings(o['id'])) or [0, '?'])[1]
+            # Brim und Baumstützen gehören zum Grundriss: sonst überlappen sie mit dem Nachbarteil und Bambu bricht
+            # mit „gcode path conflicts found between …“ ab (exit 155)
+            kopf = self.obj_settings(o['id']).split('<part ')[0]
+            wert = lambda k: (re.search(r'<metadata key="%s" value="([^"]*)"' % k, kopf) or [0, _erst(self.ps.get(k))])[1]
+            rand = 0.0
+            if str(wert('brim_type') or 'no_brim') not in ('no_brim', 'inner_only'):
+                rand = float(wert('brim_width') or 0) + float(wert('brim_object_gap') or 0)
+            if str(wert('enable_support')) == '1' and str(wert('support_type') or '').startswith('tree'):
+                rand += BAUM_RAND
+            o['rand'] = rand
+            o['lokal'] = (min(xs) - rand, min(ys) - rand, max(xs) + rand, max(ys) + rand)   # ohne Verschiebung
 
 
 DREH90 = [0, 1, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0]   # +90° um Z (3MF-Zeilenvektor): (x, y) → (−y, x)
@@ -228,7 +239,7 @@ def anordnen(objekte):
         o['dreh'] = dreh
         o['pos'] = (x - l[0], y - l[1])
         o['box'] = (x, y, x + l[2] - l[0], y + l[3] - l[1])
-    hinten = max(o['box'][3] for o in objekte)
+    hinten = max(o['box'][3] - o.get('rand', 0) for o in objekte)   # Teil selbst, ohne Brim-/Stützenrand
     if hinten > Y_MAX:
         raise SystemExit('Passt nicht auf eine Platte (vorn bis Y %d, damit der Kopf zum Abschieben dahinter kommt): '
                          'belegt bis Y %.0f. Eine Druckplatte weniger anhaken.' % (Y_MAX, hinten))
