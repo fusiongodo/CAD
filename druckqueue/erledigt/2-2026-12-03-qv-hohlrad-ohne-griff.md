@@ -15,7 +15,7 @@ einstellungen:
   gramm:
 drucker: unten (Druckwart)
 gedruckt_am: 2026-12-04
-ergebnis: gedruckt 04.12. 00:02, Teil blieb liegen
+ergebnis: gedruckt 04.12. 00:02, Teil blieb liegen, von Hand abgenommen
 auto: druckqueue/dateien/2-2026-12-03-qv-hohlrad-ohne-griff/qv_hohlrad_ohne_griff.dauer.gcode.3mf
 auto_dauer_min: 142
 auto_gramm: 59
