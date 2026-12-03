@@ -17,7 +17,7 @@ Gegenüber deinem Vorschlag ist eine Stelle umgestellt: Die Riegel unten und der
 4. **Riegel unten und Quetschventile einsetzen:** Riegel unten auf die 8 Bodendome, QV an die Riegel, Riegel oben. Ablauf und offene Punkte in 1.7.
 5. **OCS-Träger, OCS, Halter:** Träger auf 4 Bodendome, OCS mix an die Frontwand, OCS hi/lo auf den Träger, Böcke und Klemmhalter für die Bürkle-Teile.
 6. **Schläuche und Bürkle-Teile:** Y-Stücke, Winkel, T, Reduzierer und Schläuche nach Schlauchplan (6/12 851 mm, 8/14 773 mm), Engstellen aus `produktkasten_v3_fable.md` prüfen.
-7. **Elektrik:** Pi-Träger über QV lo, Pico links, Step-down, WAGO, DC-Buchse, Motorkabel. Vor dem Deckel, solange man von oben überall hinkommt.
+7. **Elektrik:** Pi-Träger über QV lo, Pico links, Step-down, WAGO, DC-Buchse, Motorkabel. Vor dem Deckel, solange man von oben überall hinkommt. **Schalter AUS, bevor das Motorkabel gesteckt oder gezogen wird.**
 8. **Deckel-Rahmen, Mulde, Display, Klappe:** Rahmen links + rechts (3 × M3), Mulde mit 6 × M3 × 8 von unten, Klötzchen 2 × M3 × 10, Rahmen mit 6 Schrauben auf die Wanne.
 9. **Erste Inbetriebnahme:** Dichtheit der QVs, Drehrichtung, Neutralstellung.
 
@@ -28,6 +28,8 @@ Gegenüber deinem Vorschlag ist eine Stelle umgestellt: Die Riegel unten und der
 Gebaut wird der Stand „Rahmen v2 + Getriebe 5 : 1 + Gegenlager 6200 + Welle mit Zapfen und M8-Kern, e 3,5“ (`quelle/qv2/gen_*.py`, Stückliste `produkte/ihht-gasmischer.json`). `quetschventil_v3.fs` (608 + 6905) ist zurückgestellt und wird **nicht** gebaut.
 
 ![Explosion](ansicht/anleitung/qv_explosion.png)
+
+Der Punkt am Ende jeder Hinweislinie liegt auf dem gemeinten Teil. Das Ritzel (11) ist im Bild fast ganz vom Hohlrad verdeckt.
 
 Fertig von [vorn](ansicht/anleitung/qv_fertig_vorn.png) und von [hinten](ansicht/anleitung/qv_fertig_hinten.png). Im Bild fehlen die Schrauben (außer der M8) und die Schläuche. Die Hülse ist im Modell noch die alte mit Wand 2,5.
 
