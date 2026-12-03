@@ -20,3 +20,17 @@ Werkzeug: `haftungstest.py` (Testteil, Kurz-Jobs je Stufe, Fotos in `bilder/`, M
 3. Danach dasselbe auf **unten** (dort rutschte die Platte), um zu sehen, ob es am Drucker oder an der Platte liegt.
 
 ## Protokoll
+
+### 03.12.2026 abends, Drucker oben, Test A (Bett 55 °C, Testteil 6400 mm² frisch gedruckt, fest)
+
+| Strom X/Y | Ergebnis (Foto-Vergleich mit der vorigen Stufe) |
+|---|---|
+| 0,3 A | nichts bewegt (0,00 %) |
+| 0,4 A | nichts bewegt (0,00 %) |
+| 0,5 A | **ganze Magnetplatte nach vorn gerutscht**, Teil blieb fest drauf (Anfangslinie am Plattenrand und Plattentextur mit verschoben, 1,34 %) |
+
+**Schub-Grenze der Platte (oben): zwischen 0,4 und 0,5 A.** Der Druckwart schiebt mit `schiebe_strom` 0,7 A, also klar darüber:
+Sitzt ein Teil fest, rutscht die Platte, bevor der Motor Schritte verliert. Das erklärt die mitgerutschten Platten vom 02.12.
+
+Pannen beim Aufbau (behoben): gleicher Dateiname je Stufe → P1S führte die neue Datei nicht aus (22 s „FINISH“); Fotohöhe 120
+zeigt das Teil nicht (jetzt Z 40, Bett oben).

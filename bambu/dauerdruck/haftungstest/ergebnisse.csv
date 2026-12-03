@@ -1,0 +1,6 @@
+zeit;drucker;strom_A;bett_soll_C;bett_ist_C;weg_mm;ende;dauer_s;veraendert_prozent;vorher;nachher;beobachtung
+2026-12-03 19:49;oben;1.2;55;54.59375;0.0;FINISH;72;0.61;1203-194841-vorher-1.20A-55C.jpg;1203-194958-nachher-1.20A-55C.jpg;
+2026-12-03 19:50;oben;1.2;55;54.59375;0.0;FINISH;22;0.0;1203-195018-vorher-1.20A-55C.jpg;1203-195046-nachher-1.20A-55C.jpg;
+2026-12-03 19:53;oben;0.3;55;54.90625;10;FINISH;67;0.0;1203-195217-null-55C.jpg;1203-195345-nachher-0.30A-55C.jpg;
+2026-12-03 19:55;oben;0.4;55;54.875;10;FINISH;68;0.0;1203-195345-nachher-0.30A-55C.jpg;1203-195507-nachher-0.40A-55C.jpg;
+2026-12-03 19:56;oben;0.5;55;54.875;10;FINISH;68;1.34;1203-195507-nachher-0.40A-55C.jpg;1203-195623-nachher-0.50A-55C.jpg;

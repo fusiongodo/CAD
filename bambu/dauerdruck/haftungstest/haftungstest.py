@@ -6,7 +6,7 @@ mit, und bei welcher Betttemperatur löst sich ein Teil mit begrenztem Schub?
   python3 haftungstest.py drucken oben              → Testteil hochladen und drucken (ohne Abschieben)
   python3 haftungstest.py stufe oben --strom 0.4 --bett 55 [--weg 10]
         → eigener Kurz-Job: X/Y/Z referenzieren (Z hinten), Bett auf Temperatur, EIN Schub mittig mit Motorstrom
-          --strom (A, Standard 1.2), höchstens --weg mm nach vorn; Fotos vorher/nachher, Zeile in ergebnisse.csv
+          --strom (A, Standard 1.2), höchstens --weg mm nach vorn (0 = nur referenzieren, heizen, Foto); Vergleich mit dem Foto der vorigen Stufe, Zeile in ergebnisse.csv
   python3 haftungstest.py foto oben [name]          → Kamerafoto (Licht an) nach bilder/
 
 Den Drucker vorher im Druckwart auf „Pause“ stellen, sonst startet er den nächsten Queue-Job."""
@@ -102,41 +102,49 @@ def stufe_gcode(strom, bett, weg, cfg):
          'G1 Z%.1f F900' % z_frei,
          'M140 S%d' % bett,
          'M190 S%d ; Bett auf Prüftemperatur (warten, auch beim Abkühlen)' % bett,
-         'G1 X%.1f Y%.1f F12000 ; hinter das Teil' % (xm, y_start),
-         'G1 Z%.2f F900 ; Bett hoch bis Schiebehöhe' % z,
-         'M400',
-         'M17 X%.2f Y%.2f ; Prüfstrom' % (strom, strom),
-         'G1 Y%.1f F%d ; schieben, höchstens %.0f mm über die Wand hinaus' % (Y1 - weg, cfg['schiebe_f'], weg),
-         'M400',
-         'M17 X1.2 Y1.2 Z0.75',
-         'G1 Z%.1f F900' % z_frei,
-         'G28 X ; neu referenzieren (Schrittverlust beim Blockieren)',
-         'G90',
+         ]
+    if weg > 0:
+        g += ['G1 X%.1f Y%.1f F12000 ; hinter das Teil' % (xm, y_start),
+              'G1 Z%.2f F900 ; Bett hoch bis Schiebehöhe' % z,
+              'M400',
+              'M17 X%.2f Y%.2f ; Prüfstrom' % (strom, strom),
+              'G1 Y%.1f F%d ; schieben, höchstens %.0f mm über die Wand hinaus' % (Y1 - weg, cfg['schiebe_f'], weg),
+              'M400',
+              'M17 X1.2 Y1.2 Z0.75',
+              'G1 Z%.1f F900' % z_frei,
+              'G28 X ; neu referenzieren (Schrittverlust beim Blockieren)',
+              'G90']
+    g += [
          'G1 X%.1f Y%.1f F12000 ; parken' % (cfg['park_x'], cfg['park_y']),
-         'G1 Z%.1f F900 ; Fotohöhe' % cfg['foto_z'],
+         'G1 Z40 F900 ; Fotohöhe: Bett oben, ganze Platte im Bild',
          'M400',
          'M17 X0.8 Y0.8 Z0.5']
     return '\n'.join(g)
 
 
 def stufe(name, strom, bett, weg):
-    if not 0.1 <= strom <= 1.2 or not 15 <= bett <= 65 or not 0 < weg <= 30:
+    if not 0.1 <= strom <= 1.2 or not 15 <= bett <= 65 or not 0 <= weg <= 30:
         raise SystemExit('Werte außerhalb der Sicherungsgrenzen (Strom 0,1–1,2 A, Bett 15–65 °C, Weg ≤ 30 mm)')
     cfg = cfg_fuer(name)
     m = dd.Mqtt(cfg)
     m.warten(3)
     if m.zustand() not in ('IDLE', 'FINISH', 'FAILED'):
         raise SystemExit('Drucker ist nicht frei: %s' % m.zustand())
-    vorher = foto(cfg, m, 'vorher-%.2fA-%dC' % (strom, bett))
+    # Vergleich mit dem Nachher-Foto der vorigen Stufe (gleiche Bettposition: geparkt, Fotohöhe)
+    letzte = os.path.join(BILDER, 'letzte_%s.txt' % name)
+    vorher = open(letzte).read().strip() if os.path.exists(letzte) else foto(cfg, m, 'vorher-%.2fA-%dC' % (strom, bett))
     d = tempfile.mkdtemp()
-    datei = os.path.join(d, 'haftungstest.gcode.3mf')
+    # eigener Name je Stufe: bei gleichem Namen führte der P1S die neue Datei nicht aus (03.12., 22 s „FINISH“)
+    name_d = 'ht-%s.gcode.3mf' % time.strftime('%H%M%S')
+    datei = os.path.join(d, name_d)
     dd.nur_schieben_datei(datei, stufe_gcode(strom, bett, weg, cfg))
     dd.hochladen(datei, cfg)
-    m.starten('haftungstest.gcode.3mf')
+    m.starten(name_d)
     t0 = time.time()
     gs = warte_fertig(m, 3600)
     st = m.status
     nachher = foto(cfg, m, 'nachher-%.2fA-%dC' % (strom, bett))
+    open(letzte, 'w').write(nachher)
     anteil = None
     try:
         anteil, diff = dd.vergleich(open(nachher, 'rb').read(), cfg, ref=vorher)
