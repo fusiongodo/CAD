@@ -505,7 +505,9 @@
           "anzahl": 1,
           "version": "ohne Griff-Kragen",
           "quelle": "ihht-gasmischer/quelle/qv_hohlrad_3mf.py (qv2/gen_getriebe.py mit QV_GRIFF=0)",
-          "jobs": [],
+          "jobs": [
+            "2026-12-03-qv-hohlrad-ohne-griff"
+          ],
           "status": "fehlt",
           "druckdatei": "produkte/dateien/ihht-gasmischer/qv_hohlrad_ohne_griff.3mf",
           "notiz": "Kragen mit Steckschlitzen entfällt (Alex 03.12.); die Hohlräder aus Bett A (03.12.) haben ihn noch"
@@ -650,7 +652,9 @@
           "anzahl": 1,
           "version": "ohne Griff-Kragen",
           "quelle": "ihht-gasmischer/quelle/qv_hohlrad_3mf.py (qv2/gen_getriebe.py mit QV_GRIFF=0)",
-          "jobs": [],
+          "jobs": [
+            "2026-12-03-qv-hohlrad-ohne-griff"
+          ],
           "status": "fehlt",
           "druckdatei": "produkte/dateien/ihht-gasmischer/qv_hohlrad_ohne_griff.3mf",
           "notiz": "Kragen mit Steckschlitzen entfällt (Alex 03.12.); die Hohlräder aus Bett A (03.12.) haben ihn noch"
