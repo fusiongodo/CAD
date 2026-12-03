@@ -80,9 +80,12 @@ legt mehrere Projekt-3MF (je eine Platte) auf eine. Die Bambu-CLI kann das nicht
 - Projekteinstellungen der ersten Platte gelten. Weicht eine andere Platte bei Druckeinstellungen ab (Support, Wände,
   Füllung, Schichthöhe, Tempo …), bekommen ihre Objekte diese Werte als Objekteinstellung: jedes Teil druckt wie auf
   seiner eigenen Platte. Material, Bett-Typ, Düse verschieden → Abbruch.
-- Anordnung: Regalpacken von vorn, tiefe Teile zuerst, 6 mm Abstand, Drehung bleibt. Reihen, die in der Sperrzone
-  vorn links (18 × 28 mm, `bed_exclude_area`) beginnen würden, starten bei X 24. Hinten Schluss bei Y 195 (Kopf muss
-  zum Abschieben dahinter). Passt es nicht → Abbruch „Weniger Teile auswählen“.
+- Anordnung (seit 03.12.): Regalpacken und MaxRects (Teile auch um 90° um Z gedreht, jedes so weit vorn wie
+  möglich; mehrere Reihenfolgen plus 300 zufällige mit festem Seed). Genommen wird, was hinten am wenigsten belegt.
+  6 mm Abstand, Sperrzone vorn links (18 × 28 mm, `bed_exclude_area`) bleibt frei. Hinten Schluss bei Y 195 (Kopf muss
+  zum Abschieben dahinter). Passt es nicht → Abbruch „Weniger Teile auswählen“. Beim Drehen bleibt die Z-Verschiebung
+  des Items erhalten (sonst liegt das Teil halb unter dem Bett und wird abgeschnitten).
+- Vorschaubilder der ersten Platte werden nicht übernommen, sonst rendert der Slicer nicht neu und zeigt nur deren Teile.
 - Danach normal `vorbereiten` (Brim aus, slicen, Abschiebeblock über die ganze belegte Breite).
 - Test 02.12.: Hülse + Ritzel + Welle + Riegel v3 (11 Objekte, 4 Platten) → Y bis 144, 2 h 48 min, 105 g, slict ohne Fehler.
 

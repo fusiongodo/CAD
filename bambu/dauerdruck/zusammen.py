@@ -7,13 +7,13 @@ Bambu-CLI kann das nicht (nimmt nur eine 3MF an erster Stelle). Deshalb hier sel
   Wände, Füllung, Schichthöhe …), bekommen ihre Objekte diese Werte als Objekteinstellung. So druckt jedes Teil
   wie auf seiner eigenen Platte.
 - Material oder Bett-Typ verschieden → Abbruch (eine Platte = ein Filament).
-- Anordnung: jedes Objekt behält seine Drehung, wird nach Tiefe sortiert in Reihen von vorn nach hinten gelegt
-  (Regalpacken). Hinten ist bei Y_MAX Schluss: dahinter muss der Druckkopf zum Abschieben absenken
+- Anordnung: Regalpacken oder MaxRects (auch um 90° gedreht), je nachdem, was hinten weniger belegt. Hinten ist bei Y_MAX Schluss: dahinter muss der Druckkopf zum Abschieben absenken
   (dauerdruck: y_start_max − kopf_vorn − 5). Passt es nicht, Abbruch mit Liste.
 
   python3 zusammen.py ziel.3mf a.3mf b.3mf …
 """
 import json
+import random
 import re
 import sys
 import zipfile
@@ -132,31 +132,106 @@ class Platte:
             o['name'] = (re.search(r'<metadata key="name" value="([^"]*)"', self.obj_settings(o['id'])) or [0, '?'])[1]
 
 
-def anordnen(objekte):
-    """Regalpacken von vorn: tiefe Teile zuerst, links nach rechts, neue Reihe dahinter. Setzt o['pos']."""
+DREH90 = [0, 1, 0, -1, 0, 0, 0, 0, 1, 0, 0, 0]   # +90° um Z (3MF-Zeilenvektor): (x, y) → (−y, x)
+
+
+def _gedreht(l):
+    x0, y0, x1, y1 = l
+    return (-y1, x0, -y0, x1)
+
+
+def _regal(objekte):
+    """Regalpacken von vorn: tiefe Teile zuerst, links nach rechts, neue Reihe dahinter, ohne Drehen."""
     folge = sorted(objekte, key=lambda o: -(o['lokal'][3] - o['lokal'][1]))
+
     def start(y):
         return SPERRE[0] + ABSTAND if y < SPERRE[1] + ABSTAND else X_MIN
     x, y, reihe_tiefe = start(Y_MIN), Y_MIN, 0
-    zu_gross = []
+    plan = {}
     for o in folge:
         b = o['lokal'][2] - o['lokal'][0]
         t = o['lokal'][3] - o['lokal'][1]
         if b > X_MAX - X_MIN:
-            zu_gross.append(o['name'])
-            continue
+            return None
         if x + b > X_MAX:
             y = y + reihe_tiefe + ABSTAND
             x, reihe_tiefe = start(y), 0
-        o['pos'] = (x - o['lokal'][0], y - o['lokal'][1])
-        o['box'] = (x, y, x + b, y + t)
+        plan[id(o)] = (x, y, False)
         x += b + ABSTAND
         reihe_tiefe = max(reihe_tiefe, t)
-    hinten = max((o['box'][3] for o in objekte if 'box' in o), default=0)
-    if zu_gross or hinten > Y_MAX:
+    return plan
+
+
+def _maxrects(objekte, schluessel):
+    """MaxRects, Teile mit Abstand aufgebläht, auch um 90° gedreht, jedes so weit vorn wie möglich (dann links).
+    Die Sperrfläche vorn links ist vorab belegt."""
+    B, T = X_MAX - X_MIN + ABSTAND, 1000.0
+    frei = [(0.0, 0.0, B, T)]
+    def belegen(r):
+        nonlocal frei
+        rx0, ry0, rx1, ry1 = r
+        neu = []
+        for (fx0, fy0, fx1, fy1) in frei:
+            if rx0 >= fx1 or rx1 <= fx0 or ry0 >= fy1 or ry1 <= fy0:
+                neu.append((fx0, fy0, fx1, fy1))
+                continue
+            if rx0 > fx0: neu.append((fx0, fy0, rx0, fy1))
+            if rx1 < fx1: neu.append((rx1, fy0, fx1, fy1))
+            if ry0 > fy0: neu.append((fx0, fy0, fx1, ry0))
+            if ry1 < fy1: neu.append((fx0, ry1, fx1, fy1))
+        frei = [a for a in neu if not any(a is not b and b[0] <= a[0] and b[1] <= a[1] and b[2] >= a[2] and b[3] >= a[3]
+                                          for b in neu)]
+        frei = list(dict.fromkeys(frei))
+    belegen((0.0, 0.0, SPERRE[0] + ABSTAND - X_MIN, SPERRE[1] + ABSTAND - Y_MIN))
+    plan = {}
+    for o in sorted(objekte, key=schluessel):
+        best = None
+        for dreh in (False, True):
+            l = _gedreht(o['lokal']) if dreh else o['lokal']
+            b, t = l[2] - l[0] + ABSTAND, l[3] - l[1] + ABSTAND
+            for (fx0, fy0, fx1, fy1) in frei:
+                if fx1 - fx0 >= b - 1e-6 and fy1 - fy0 >= t - 1e-6:
+                    k = (fy0 + t, fx0)
+                    if best is None or k < best[0]:
+                        best = (k, fx0, fy0, b, t, dreh)
+        if best is None:
+            return None
+        _, x, y, b, t, dreh = best
+        belegen((x, y, x + b, y + t))
+        plan[id(o)] = (X_MIN + x, Y_MIN + y, dreh)
+    return plan
+
+
+def anordnen(objekte):
+    """Probiert Regalpacken und MaxRects (mehrere Reihenfolgen, mit 90°-Drehung); nimmt die Anordnung, die hinten am
+    wenigsten belegt. Setzt o['pos'], o['box'], o['dreh']."""
+    def tiefe(o, plan):
+        x, y, d = plan[id(o)]
+        l = _gedreht(o['lokal']) if d else o['lokal']
+        return y + l[3] - l[1]
+    flaeche = lambda o: (o['lokal'][2] - o['lokal'][0]) * (o['lokal'][3] - o['lokal'][1])
+    seite = lambda o: max(o['lokal'][2] - o['lokal'][0], o['lokal'][3] - o['lokal'][1])
+    kandidaten = [_regal(objekte)] + [_maxrects(objekte, s) for s in
+                                      (lambda o: -flaeche(o), lambda o: -seite(o),
+                                       lambda o: -(o['lokal'][3] - o['lokal'][1]), lambda o: -(o['lokal'][2] - o['lokal'][0]))]
+    zufall = random.Random(0)                       # fester Seed: gleiche Platten → gleiche Anordnung
+    for _ in range(300):
+        rang = {id(o): zufall.random() for o in objekte}
+        kandidaten.append(_maxrects(objekte, lambda o: rang[id(o)]))
+    kandidaten = [k for k in kandidaten if k]
+    if not kandidaten:
+        raise SystemExit('Passt nicht auf eine Platte: ein Teil ist breiter als %d mm.' % (X_MAX - X_MIN))
+    plan = min(kandidaten, key=lambda k: max(tiefe(o, k) for o in objekte))
+    for o in objekte:
+        x, y, dreh = plan[id(o)]
+        l = _gedreht(o['lokal']) if dreh else o['lokal']
+        o['dreh'] = dreh
+        o['pos'] = (x - l[0], y - l[1])
+        o['box'] = (x, y, x + l[2] - l[0], y + l[3] - l[1])
+    hinten = max(o['box'][3] for o in objekte)
+    if hinten > Y_MAX:
         raise SystemExit('Passt nicht auf eine Platte (vorn bis Y %d, damit der Kopf zum Abschieben dahinter kommt): '
-                         'belegt bis Y %.0f%s. Eine Druckplatte weniger anhaken.'
-                         % (Y_MAX, hinten, ('; zu breit: ' + ', '.join(zu_gross)) if zu_gross else ''))
+                         'belegt bis Y %.0f. Eine Druckplatte weniger anhaken.' % (Y_MAX, hinten))
     return hinten
 
 
@@ -213,6 +288,8 @@ def zusammenfuehren(ziel, quellen):
             wid = nid
             nid += 1
             t = list(o['transform'])
+            if o.get('dreh'):
+                t = _mal(t[:9] + [0, 0, 0], DREH90)[:11] + [t[11]]   # Höhe (Z-Verschiebung) behalten
             t[9], t[10] = o['pos']
             komps = ''.join('    <component p:path="/3D/Objects/q%d_%s" objectid="%d" transform="%s"/>\n'
                             % (p.nr, f.split('/')[-1], mesh_map[(f, kid)], kt) for (f, kid, kt) in o['komps'])
@@ -252,7 +329,8 @@ def zusammenfuehren(ziel, quellen):
     with zipfile.ZipFile(ziel, 'w', zipfile.ZIP_DEFLATED) as zout:
         for it in basis.z.infolist():
             n = it.filename
-            if n in weg or n.startswith('3D/Objects/'):
+            # Vorschaubilder der Basisplatte weglassen: sonst übernimmt der Slicer sie und rendert nicht neu
+            if n in weg or n.startswith('3D/Objects/') or (n.startswith('Metadata/') and n.endswith('.png')):
                 continue
             zout.writestr(it, basis.z.read(n))
         zout.writestr('3D/3dmodel.model', model)
