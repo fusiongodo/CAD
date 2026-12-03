@@ -15,7 +15,7 @@ einstellungen:
   gramm:
 drucker:
 gedruckt_am:
-ergebnis:
+ergebnis: verworfen: Umbau: Innengewinde im Stutzen, flacher Innenring statt Mutter (Alex)
 auto: druckqueue/dateien/2-2026-12-03-f20-schott-st1-stutzen-mutter-gewinde-20/f20_schott_test.dauer.gcode.3mf
 auto_dauer_min: 100
 auto_gramm: 40
