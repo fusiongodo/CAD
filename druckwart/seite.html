@@ -457,6 +457,15 @@ async function fremdFrei(platz) {
   zeige(d.ergebnis || 'ok'); laden();
 }
 
+// Abschieben auf Ansage (KONZEPT_ZUSTAND.md 13): nach = offen (Job danach nochmal) | frei (ohne Job)
+async function abschieben(platz, nach) {
+  const folge = nach === 'offen' ? 'Danach kommt der Job wieder in die Warteschlange.' : 'Danach prüft die Kamera, ob das Bett leer ist.';
+  if (!confirm('Abschieben? Der Drucker wartet, bis das Bett kalt ist (28 °C), referenziert hinten und schiebt dann alles nach vorn vom Bett (ca. 30 min). Tür offen lassen. Die Platte kann mitrutschen, flache Reste bleiben liegen. ' + folge)) return;
+  const d = await post({aktion: 'abraeumen', nach, platz});
+  if (d.netzfehler) return;
+  zeige(d.ergebnis || 'ok'); laden();
+}
+
 async function los(aktion, job, frage, platz) {
   if (frage && !confirm(frage)) return;
   const d = await post({aktion, job, platz});
@@ -513,13 +522,19 @@ function alarm(p) {
   const k = (a, text, frage, haupt) => `<button ${haupt ? 'class="haupt"' : ''} onclick="los('${a}', null, ${frage ? `'${frage}'` : 'null'}, '${id}')">${text}</button>`;
   if (ph === 'belegt' && !z.job) return `<div class="karte alarm"><div><h3>Bett nicht leer – es startet nichts</h3><div>${esc(z.meldung)}</div>
       <div class="knoepfe"><button class="haupt" onclick="freiWeiter('${id}', '', '')">Bett ist frei, weiter</button>
+      <button onclick="abschieben('${id}', 'frei')">Abschieben lassen</button>
       ${k('pruefen', 'Nochmal prüfen')}</div></div>${bild}</div>`;
+  if (ph === 'belegt' && z.raeumen_nach === 'offen') return `<div class="karte alarm"><div><h3>Bett belegt – bitte abräumen</h3>${jt}<div>${esc(z.meldung)}</div>
+      <div class="knoepfe"><button class="haupt" onclick="freiWeiter('${id}', '', '')">Bett ist frei, nochmal drucken</button>
+      <button onclick="abschieben('${id}', 'offen')">Nochmal abschieben (erst abkühlen)</button>
+      ${k('pruefen', 'Nochmal prüfen')}</div>${job}</div>${bild}</div>`;
   if (ph === 'belegt') return `<div class="karte alarm"><div><h3>Bett belegt – bitte abräumen</h3>${jt}<div>${esc(z.meldung)}</div>
       <div class="knoepfe"><button class="haupt" data-job="${esc(z.job || '')}" data-titel="${esc(titel)}" onclick="freiWeiter('${id}', this.dataset.job, this.dataset.titel)">Bett ist frei, weiter</button>
       ${k('abraeumen', 'Nochmal abschieben (erst abkühlen)', 'Warten, bis das Bett kalt ist, dann nochmal abschieben?')}
       ${k('pruefen', 'Nochmal prüfen')}</div>${job}</div>${bild}</div>`;
   if (ph === 'fehler') return `<div class="karte alarm"><div><h3>${z.abgebrochen ? 'Druck abgebrochen' : 'Druck gestoppt'}</h3>${jt}<div>${esc(z.meldung)}</div>
       <div class="knoepfe">${k('frei', 'Bett frei, nochmal drucken', 'Bett frei? Job kommt wieder in die Warteschlange.', 1)}
+      ${z.job ? `<button onclick="abschieben('${id}', 'offen')">Abschieben, dann nochmal drucken</button>` : ''}
       ${k('fehler_erledigt', 'Teil ist ok, weiter', 'Teil ist doch ok und Bett frei?')}
       <button onclick="fehlerVerwerfen('${id}')">Verwerfen …</button></div>${job}</div>${bild}</div>`;
   if (ph === 'raeumt') return `<div class="karte alarm gelb"><div><h3>Räumt ab</h3>${jt}<div>${esc(z.meldung)}</div>${job}</div>${bild}</div>`;
@@ -534,6 +549,7 @@ function alarm(p) {
       <div>Auf dem Drucker lief „${esc(p.fremd.name)}“, nicht vom Druckwart gestartet. Queue-Jobs starten erst, wenn das Bett frei ist.${z.modus !== 'auto' ? ' Automatik ist aus.' : ''}</div>
       <div class="knoepfe"><button class="haupt" onclick="fremdFrei('${id}')">Bett ist frei</button>
       ${k('pruefen', 'Bett jetzt prüfen (Kamera)', 'Kamera prüft das Bett. Dafür fährt das Bett auf Fotohöhe. Hände raus?')}
+      <button onclick="abschieben('${id}', 'frei')">Abschieben lassen</button>
       ${kz}</div></div>${bild}</div>`;
   }
   return '';

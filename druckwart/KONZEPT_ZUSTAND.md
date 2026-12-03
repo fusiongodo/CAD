@@ -293,3 +293,73 @@ Nach der Umsetzung im README ersetzen bzw. ergänzen:
 - **Stop vor Annahme des Startbefehls** ist am Drucker nicht getestet; die Wiederholung über `abbruch_bis` fängt das ab.
 - **Zustand von „oben“ beim Ausrollen:** Phase `fehler` mit dem Hohlrad-Job, Automatik aus. Nach „Bett frei, nochmal drucken“ ist `bett_ok` wahr,
   beim Einschalten der Automatik prüft die Kamera trotzdem noch einmal.
+
+## 13. Abschieben auf Ansage („schieb weg, was da liegt“)
+
+Anlass (03.12., oben): Phase `fehler`, Job bei 2 mm abgebrochen, auf dem Bett liegt aber das 17 mm hohe Haftungstest-Teil.
+Der Druckwart kennt nur die 2 mm, lehnt wegen `min_hoehe_abbruch` ab, und keiner der drei Knöpfe passt.
+
+### 13.1 Regeln
+
+- **Alex' Knopf schlägt die Höhenregeln.** `min_hoehe_abbruch` (10 mm) und `min_hoehe` (5 mm) gelten nur für Entscheidungen, die der
+  Druckwart allein trifft. Drückt Alex „Abschieben“, wird geschoben, egal welche Höhe bekannt ist.
+- **Höhe unbekannt = von ganz oben.** Geschoben wird immer am Fuß (`schiebe_z`). Die Höhe bestimmt nur die Freifahrt zwischen den Spuren.
+  Bei Abschieben auf Ansage gilt immer `hoehe_unbekannt` (neu in config, Standard 240 mm → Freifahrt bei Z 245), weil etwas Fremdes
+  höher sein kann als der Job. Die Jobhöhe wird dabei nicht verwendet.
+- Spuren alle 10 mm über das ganze Bett wie beim Abräumen. Dauer bei voller Freifahrt ca. 25–30 min nach dem Abkühlen.
+- **Ausnahme:** Kasten „Bett belegt“ mit Job nach einem normalen Druck. Dort liegt das eigene Teil, die Jobhöhe stimmt: der vorhandene Knopf
+  „Nochmal abschieben (erst abkühlen)“ bleibt unverändert.
+- Flache Reste unter ca. 2 mm überfährt die Düse; das steht in der Rückfrage, geprüft wird es nicht.
+
+### 13.2 Knöpfe
+
+Eine Rückfrage für alle neuen Knöpfe, <Folge> je Knopf:
+
+„Abschieben? Der Drucker wartet, bis das Bett kalt ist (28 °C), referenziert hinten und schiebt dann alles nach vorn vom Bett
+(ca. 30 min). Tür offen lassen. Die Platte kann mitrutschen, flache Reste bleiben liegen. <Folge>“
+
+| Kasten | Knöpfe in dieser Reihenfolge | Neuer Knopf: Folge-Satz in der Rückfrage |
+|---|---|---|
+| `fehler` mit Job („Druck gestoppt“ / „Druck abgebrochen“) | „Bett frei, nochmal drucken“ (Haupt) · **„Abschieben, dann nochmal drucken“** · „Teil ist ok, weiter“ · „Verwerfen …“ | „Danach kommt der Job wieder in die Warteschlange.“ |
+| `fehler` ohne Job (Hochladen fehlgeschlagen) | wie bisher, kein neuer Knopf | – |
+| `belegt` mit Job | unverändert („Nochmal abschieben (erst abkühlen)“) | – |
+| `belegt` ohne Job („Bett nicht leer – es startet nichts“) | „Bett ist frei, weiter“ (Haupt) · **„Abschieben lassen“** · „Nochmal prüfen“ | „Danach prüft die Kamera, ob das Bett leer ist.“ |
+| gelb, fremder Job war da („Bett belegt? Erst prüfen“) | „Bett ist frei“ (Haupt) · „Bett jetzt prüfen (Kamera)“ · **„Abschieben lassen“** · „Wie lief …?“ | „Danach prüft die Kamera, ob das Bett leer ist.“ |
+
+„Verwerfen …“ bleibt, wie es ist; sein Zweig „Reste ja“ schiebt künftig ebenfalls mit `hoehe_unbekannt` (gleiche Lage: Alex' Ansage).
+
+### 13.3 Ablauf
+
+Aktion `abraeumen` mit neuem Feld `nach`: `offen` (Knopf im Kasten `fehler`) oder `frei` (Knöpfe ohne Job). Ohne `nach` wie bisher.
+Die Ablehnung „Ohne Job ist die Teilhöhe unbekannt“ entfällt für `nach = frei`; erlaubt ist das in Phase `belegt` ohne Job und in Phase
+`bereit` mit gesetztem `fremd`. Druckt der Drucker gerade, wird wie bisher abgelehnt.
+
+1. `raeumen_nach = offen | frei`, `raeumen_hoehe = hoehe_unbekannt`, `abbruch_bis = null`, Phase `raeumt`, Lüfter an.
+   Meldung wie bisher („warte bis das Bett 28 °C hat …“). Das Bett wird zum Kühlen **nicht** hochgefahren (Höhe unbekannt).
+2. Bett ≤ 28 °C (oder 1 h um): Ist `raeumen_hoehe` gesetzt, entfällt die Grenzprüfung („zu flach“); `sicher_schieben(raeumen_hoehe, …,
+   spur_abstand=10)`, also X/Y homen, Z hinten an der Stahlkante, Spuren.
+3. Kameraprüfung (`bett_pruefen('abraeumen')`, Fotohöhe wie bei unbekannter Teilhöhe).
+4. **Leer:** `bett_ok` wahr, `fremd` gelöscht, Phase `bereit`, `raeumen_hoehe = null`.
+   - `offen`: Job zurück nach `offen/` mit Ergebnis „Druck fehlgeschlagen <Datum>, abgeschoben, wieder eingereiht“.
+     Push (normal): „Druckwart: abgeräumt – Job wieder in der Warteschlange“. Bei Automatik an startet er sofort neu.
+   - `frei`: kein Job. Push (normal): „Druckwart: abgeräumt, Bett ist leer“.
+5. **Noch belegt oder Schiebedatei nicht ausgeführt:** Phase `belegt`, `raeumen_nach` bleibt, Push mit Bild. Text:
+   „Abschieben hat nicht gereicht (x % verändert). Platte prüfen und gerade einlegen, Rest von Hand abnehmen, dann „Bett ist frei“.“
+   - mit `raeumen_nach = offen`: Überschrift „Bett belegt – bitte abräumen“, Hauptknopf heißt **„Bett ist frei, nochmal drucken“**,
+     daneben „Nochmal abschieben (erst abkühlen)“ (behält `offen` und `raeumen_hoehe`) und „Nochmal prüfen“.
+     Aktion `frei` legt den Job dann nach `offen/` zurück, **nicht** als gedruckt ab (heute würde Phase `belegt` ihn als „gedruckt, von Hand
+     abgeräumt“ ablegen). Kein Kommentar-Dialog danach.
+   - mit `raeumen_nach = frei`: Kasten „Bett nicht leer – es startet nichts“ wie 4.1.
+
+### 13.4 Platte kann mitrutschen
+
+`schiebe_strom` 0,7 A liegt über der gemessenen Rutschgrenze der Magnetplatte (0,4–0,5 A, Haftungstest 03.12.). Entscheidung: Der Satz
+„Die Platte kann mitrutschen“ steht in der Rückfrage (ein Halbsatz, kein eigener Dialog), und der Text bei „noch belegt“ nennt die Platte zuerst.
+Der Strom wird hier nicht geändert; das ist Sache des Haftungstests. Eine verschobene Platte nach „leer“ erkennt die Kamera nicht sicher (Abschnitt 12).
+
+### 13.5 Felder
+
+- `raeumen_nach`: zusätzlich zu `erledigt` / `verworfen` die Werte `offen` (Job zurück in die Warteschlange) und `frei` (kein Job).
+- `raeumen_hoehe`: Freifahrhöhe für Abschieben auf Ansage; gesetzt = Höhenregeln aus. Gelöscht in `job_abschliessen`, bei `frei` und bei „leer“.
+- config: `hoehe_unbekannt` (240).
+- Keine neuen Statusfelder; die Seite liest `zustand.raeumen_nach` für den Knopftext in 13.3 Punkt 5.
