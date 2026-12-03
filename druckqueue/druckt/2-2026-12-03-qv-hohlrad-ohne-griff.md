@@ -13,7 +13,7 @@ einstellungen:
   material:
   dauer:
   gramm:
-drucker:
+drucker: oben (Druckwart)
 gedruckt_am:
 ergebnis:
 auto: druckqueue/dateien/2-2026-12-03-qv-hohlrad-ohne-griff/qv_hohlrad_ohne_griff.dauer.gcode.3mf
