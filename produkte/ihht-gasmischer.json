@@ -501,16 +501,14 @@
         },
         {
           "id": "qv-hi-hohlrad",
-          "name": "QV hi Hohlrad mit Kragen",
+          "name": "QV hi Hohlrad",
           "anzahl": 1,
-          "version": "Kragen v2",
-          "quelle": "ihht-gasmischer/quelle/qv2/gen_getriebe.py (KR_*), quelle/qv_hohlrad_griff_3mf.py",
-          "jobs": [
-            "2026-12-03-qv-satz-bett-a"
-          ],
+          "version": "ohne Griff-Kragen",
+          "quelle": "ihht-gasmischer/quelle/qv_hohlrad_3mf.py (qv2/gen_getriebe.py mit QV_GRIFF=0)",
+          "jobs": [],
           "status": "fehlt",
-          "druckdatei": "produkte/dateien/ihht-gasmischer/qv_hohlrad_griff_v2.3mf",
-          "notiz": "gedruckt 26./27.11. (drucklog), Einbau ?; Platte hat 2 Hohlräder + Steckgriff; für den Gasmischer neu zu drucken (Alex 03.12.)"
+          "druckdatei": "produkte/dateien/ihht-gasmischer/qv_hohlrad_ohne_griff.3mf",
+          "notiz": "Kragen mit Steckschlitzen entfällt (Alex 03.12.); die Hohlräder aus Bett A (03.12.) haben ihn noch"
         },
         {
           "id": "qv-hi-ritzel",
@@ -544,12 +542,9 @@
           "anzahl": 1,
           "version": "v2",
           "quelle": "ihht-gasmischer/quelle/qv2/gen_getriebe.py (GR_*, griff())",
-          "jobs": [
-            "2026-12-03-qv-satz-bett-a"
-          ],
-          "status": "fehlt",
-          "druckdatei": "produkte/dateien/ihht-gasmischer/qv_hohlrad_griff_v2.3mf",
-          "notiz": "gedruckt 26./27.11. mit den Hohlrädern; für den Gasmischer neu zu drucken (Alex 03.12.)"
+          "jobs": [],
+          "status": "entfällt",
+          "notiz": "entfällt mit dem Griff-Kragen (Alex 03.12.)"
         }
       ]
     },
@@ -651,16 +646,14 @@
         },
         {
           "id": "qv-lo-hohlrad",
-          "name": "QV lo Hohlrad mit Kragen",
+          "name": "QV lo Hohlrad",
           "anzahl": 1,
-          "version": "Kragen v2",
-          "quelle": "ihht-gasmischer/quelle/qv2/gen_getriebe.py (KR_*), quelle/qv_hohlrad_griff_3mf.py",
-          "jobs": [
-            "2026-12-03-qv-satz-bett-a"
-          ],
+          "version": "ohne Griff-Kragen",
+          "quelle": "ihht-gasmischer/quelle/qv_hohlrad_3mf.py (qv2/gen_getriebe.py mit QV_GRIFF=0)",
+          "jobs": [],
           "status": "fehlt",
-          "druckdatei": "produkte/dateien/ihht-gasmischer/qv_hohlrad_griff_v2.3mf",
-          "notiz": "gedruckt 26./27.11. (drucklog), Einbau ?; Platte hat 2 Hohlräder + Steckgriff; für den Gasmischer neu zu drucken (Alex 03.12.)"
+          "druckdatei": "produkte/dateien/ihht-gasmischer/qv_hohlrad_ohne_griff.3mf",
+          "notiz": "Kragen mit Steckschlitzen entfällt (Alex 03.12.); die Hohlräder aus Bett A (03.12.) haben ihn noch"
         },
         {
           "id": "qv-lo-ritzel",
