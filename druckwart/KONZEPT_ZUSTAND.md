@@ -427,3 +427,135 @@ Fehlen die Felder (alter Zustand wie jetzt auf „oben“), zeigt Zeile 1 nur �
 ### 14.6 Handy
 
 Gruppenüberschrift je eine Zeile, darunter die Knöpfe der Gruppe gestapelt in voller Breite; 16 px Abstand zwischen Gruppe A und B.
+
+## 15. Kopf der Druckerkarte: „Auf dem Bett“ und „Job“ getrennt (ersetzt Abschnitt 14 und die Kästen `fehler` / `belegt` / Fremdjob)
+
+Alex' Modell (verbindlich): Der Kopf jedes Druckers zeigt zwei getrennte Dinge. **Was auf dem Bett liegt** (das vorherige Teil, noch nicht
+abgeschoben) mit Bett-Aktionen. **Der aktuelle Job** (läuft oder gestoppt, rot) mit Job-Aktionen. Kein Knopf mischt beides.
+
+### 15.1 Datenmodell
+
+`zustand.auf_bett`: Liste von Einträgen `{id, art, name, job, hoehe, seit, versuche, grund}`.
+
+| `art` | Bedeutung | `name` (Anzeige) | `hoehe` |
+|---|---|---|---|
+| `eigen` | fertig gedrucktes Teil eines Queue-Jobs, liegt noch | Jobtitel | Jobhöhe |
+| `rest` | Rest eines gestoppten/abgebrochenen Jobs | „Rest von <Jobtitel>“ | `hoehe_rest` |
+| `fremd` | Teil eines fremden Jobs | „Fremdes Teil: <subtask_name>“ | unbekannt (`null`) |
+| `unbekannt` | Bett ungeprüft oder Kamera sieht etwas ohne bekannten Grund | „Bett ungeprüft“ bzw. „Unbekanntes auf dem Bett“ | unbekannt |
+
+**Entscheidung: `auf_bett` ersetzt `bett_ok`, `fremd`, `fremd_gemeldet`, `raeumen_nach`, `raeumen_hoehe`.** Startregel neu: Automatik an, Phase
+`bereit`, Drucker steht, **`auf_bett` leer**. `fremd_ok` bleibt (kein doppeltes Melden). Die Phase `belegt` entfällt; `fehler` heißt nur noch
+„Job gestoppt, wartet auf Alex' Entscheidung“. `warte_freigabe` und `raeumt` bleiben.
+
+### 15.2 Wie Einträge aufs Bett kommen und wieder weg
+
+Drauf:
+- **Druck fertig, Kamera sieht nach dem Abschieben noch etwas:** Der Job ist als Job erledigt → sofort nach `erledigt/` mit Ergebnis
+  „gedruckt <Zeit>, Teil blieb liegen“. Eintrag `eigen` mit `versuche = 1`, Phase `bereit`, Push „Teil liegt noch – Platte verschoben?“.
+- **Job gestoppt** (Fehlschlag oder „Druck abbrechen“), wenn der Drucker ihn angenommen hatte und mindestens Schicht 1 lag: Eintrag `rest`.
+  **Entscheidung: der Rest ist ein eigener Bett-Eintrag**, auch bei 2 mm. Nur so bleibt der Job reine Job-Entscheidung und der Start gesperrt,
+  bis das Bett geklärt ist. Vor Schicht 1: kein Eintrag.
+- **Fremder Job erkannt** (Abschnitt 6): Eintrag `fremd`, einer je Name.
+- **Automatik aus → an** bei leerem `auf_bett`: Eintrag `unbekannt` mit `grund = "Automatik war aus"` und Kennzeichen „Kamera prüft selbst“.
+  Vor dem nächsten Start prüft die Kamera: leer → Eintrag weg; belegt → Eintrag bleibt als „Unbekanntes auf dem Bett (x % verändert)“, Push.
+
+Weg:
+- Kamera sieht das Bett leer (nach Druck, nach Abschieben, Knopf „Bett prüfen“, Prüfung vor dem Start) → **alle** Einträge weg.
+- Alex: „Ist weg“ am Eintrag → nur dieser Eintrag weg.
+- War der Eintrag `eigen`, wird beim Entfernen das Ergebnis des erledigten Jobs ergänzt („…, von Hand abgenommen“ / „…, nachgeschoben“)
+  und bei „Ist weg“ der Kommentar-Dialog geöffnet (wie heute nach „Bett ist frei, weiter“).
+
+Unverändert: Schlägt ein Druck im Automatikbetrieb fehl und ist der Rest ≥ `min_hoehe_abbruch`, räumt der Druckwart selbst ab und verwirft den Job
+bei leerem Bett (unbeaufsichtigter Betrieb). In allen anderen Fällen bleibt der Job gestoppt stehen.
+
+### 15.3 Aktionen (Bett und Job strikt getrennt)
+
+**Bett** (ändern nie einen Job in der Queue):
+- `bett_abschieben`: schiebt das **ganze** Bett ab (ein Schub räumt alle Einträge). Phase `raeumt`, danach zurück in die Phase davor
+  (`fehler`, wenn noch ein gestoppter Job wartet, sonst `bereit`). Kühlen, Schub, Kamera wie 13.3. Alex' Knopf schlägt die Höhenregeln.
+  - Leer → alle Einträge weg, Push „Druckwart: abgeschoben, Bett ist leer“.
+  - Noch belegt → `versuche + 1` bei allen, `bett_meldung` = „Abschieben hat nicht gereicht (x % verändert). Platte prüfen und gerade einlegen.“, Push mit Bild.
+- `bett_weg` mit Eintrag-`id`: Alex hat es abgenommen.
+- `pruefen`: Kamera; leer → alle Einträge weg.
+
+**Freifahrhöhe beim Schub:** Sind alle Einträge `eigen` mit bekannter Höhe → größte Höhe. Sobald ein Eintrag `rest`, `fremd` oder `unbekannt`
+dabei ist → `hoehe_unbekannt` (240). Ein gestoppter Druck ist immer verdächtig: es kann etwas anderes daruntergelegen haben (Fall 03.12.).
+Dasselbe gilt für die Fotohöhe danach (höchste Stufe).
+
+**Job** (nur in Phase `fehler`, fassen das Bett nie an):
+- `job_nochmal`: Job zurück nach `offen/`, Phase `bereit`. Er startet erst, wenn `auf_bett` leer ist.
+- `job_verwerfen`: Job nach `verworfen/`, Phase `bereit`.
+- `job_fertig`: Job nach `erledigt/`, Phase `bereit`. Ein `rest`-Eintrag dieses Jobs wird zu `eigen` (es ist dann das fertige Teil).
+
+Die alten Aktionen `frei`, `fehler_verwerfen`, `fehler_erledigt`, `abraeumen` entfallen auf der Seite (`frei` bleibt für `warte_freigabe`).
+
+### 15.4 Layout des Kopfs
+
+Unter der Chip-Zeile, links zwei Blöcke untereinander, rechts das Kamerabild (Handy: Kamerabild unter beiden Blöcken).
+
+**Block 1, Überschrift „AUF DEM BETT“** (klein, wie die h2 der Seite)
+
+- Leer: eine Zeile „Bett ist leer“ mit grünem Punkt, kein Knopf.
+- Je Eintrag eine Zeile mit gelbem Hintergrund: links Plattenbild (nur `eigen`/`rest`), dann Name fett, darunter eine Detailzeile, rechts die Knöpfe.
+
+| `art` | Detailzeile |
+|---|---|
+| `eigen` | „fertig seit <HH:MM> · <hoehe> mm hoch · Abschieben <n>× versucht“ |
+| `rest` | „gestoppt <HH:MM> bei ca. <hoehe> mm“ |
+| `fremd` | „nicht vom Druckwart · seit <HH:MM> · Höhe unbekannt“ |
+| `unbekannt` | „<grund> · Kamera prüft vor dem nächsten Start“ bzw. „Kamera: <x> % verändert“ |
+
+- Knöpfe je Eintrag, in dieser Reihenfolge: **„Abschieben“** (bei `versuche ≥ 1` **„Nochmal abschieben“**) · **„Ist weg (von Hand abgenommen)“**.
+  Liegen mehrere Einträge, steht „Abschieben“ nur einmal unter der Liste als „Alles abschieben“.
+- Unter dem Block klein: „Bett prüfen (Kamera)“ und, falls vorhanden, `bett_meldung` in Rot.
+- Während des Schubs (Phase `raeumt`): statt der Knöpfe die Zeile „Schiebt ab: <meldung>“; Job-Knöpfe bleiben bedienbar.
+
+**Block 2, Überschrift „JOB“**
+
+- Läuft: wie heute (Titel, Balken, Zahlen, „✓ Schon abgenommen – fertig“, „💬 Kommentar“, „✕ Druck abbrechen“).
+- **Gestoppt: rote Zeile** (roter Rand, roter Hintergrund wie der Alarmkasten): „Gestoppt: <Jobtitel>“, darunter
+  „um <HH:MM> bei ca. <hoehe_rest> mm von <hoehe> mm (Schicht <x> von <n>) · Von dir abgebrochen“ bzw. „… · Drucker meldet <Zustand>, Fehler <Code>“.
+  Knöpfe: **„Nochmal drucken“** (Haupt) · **„Job verwerfen“** · **„Job ist fertig“**. Daneben Plattenbild + 3D.
+- Kein Job: Texte nach 4.6, mit neuer erster Zeile: `auf_bett` nicht leer → Zeile 1 „Wartet“, Zeile 2 „Bett ist nicht leer – es startet nichts“
+  (+ „ – n Job(s) warten“).
+
+Die roten/gelben Alarmkästen `fehler`, `belegt` und „Bett belegt? Erst prüfen“ gibt es nicht mehr; der Chip „Fremder Job läuft: …“ bleibt.
+
+### 15.5 Rückfragen und Meldungen
+
+| Knopf | Rückfrage | Meldung danach |
+|---|---|---|
+| Abschieben / Nochmal / Alles abschieben | „Alles abschieben, was auf dem Bett liegt? Der Drucker wartet, bis das Bett kalt ist (28 °C), und schiebt dann alles nach vorn (ca. 30 min bei unbekannter Höhe). Tür offen lassen. Die Platte kann mitrutschen, flache Reste bleiben liegen.“ | „Abschieben gestartet: erst abkühlen“ |
+| Ist weg (von Hand abgenommen) | „„<Name>“ ist wirklich vom Bett, Platte liegt richtig?“ | „Vom Bett genommen“ + bei jetzt leerem Bett „. Bett ist leer.“ |
+| Bett prüfen (Kamera) | „Kamera prüft das Bett. Dafür fährt das Bett auf Fotohöhe. Hände raus?“ | „Bett leer (x %)“ / „Kamera sieht noch etwas (x %)“ |
+| Nochmal drucken | keine (ändert nur die Queue) | „<Titel>: wieder in der Warteschlange. Startet, sobald das Bett leer ist.“ |
+| Job verwerfen | „„<Titel>“ verwerfen? Er wird nicht nochmal gedruckt.“ | „<Titel>: verworfen“ |
+| Job ist fertig | „„<Titel>“ als fertig gedruckt ablegen?“ | „<Titel>: als fertig abgelegt“ |
+
+### 15.6 Handy
+
+Blöcke untereinander: „AUF DEM BETT“, „JOB“, Kamerabild. Je Eintrag: Bild + Name + Detail in einer Zeile, Knöpfe darunter gestapelt in voller
+Breite (44 px). Die rote Job-Zeile ebenso. 16 px Abstand zwischen den Blöcken.
+
+### 15.7 Migration und der Fall „oben“ heute
+
+Fehlt `auf_bett` in `zustand.json`, wird es einmal beim Start gebaut:
+- Phase `fehler` mit Job und `hoehe_rest` → Eintrag `rest` (Job bleibt gestoppt)
+- Phase `belegt` mit Job → Job nach `erledigt/` („Teil blieb liegen“), Eintrag `eigen`, Phase `bereit`; `belegt` ohne Job → Eintrag `unbekannt`, Phase `bereit`
+- `fremd` gesetzt → Eintrag `fremd`
+- Phase `bereit` und `bett_ok` nicht wahr → Eintrag `unbekannt` (Kamera prüft selbst)
+- Phase `druckt`/`pruefe`/`raeumt` → leere Liste
+
+**oben:** Phase `fehler`, Hohlrad-Job, `hoehe_rest` 2,0 → Kopf zeigt
+- AUF DEM BETT: „Rest von QV Hohlräder ohne Griff-Kragen“ · „gestoppt bei ca. 2 mm“ · [Abschieben] [Ist weg]
+- JOB (rot): „Gestoppt: QV Hohlräder …“ · [Nochmal drucken] [Job verwerfen] [Job ist fertig]
+
+Das Haftungstest-Teil kennt der Druckwart nicht. Damit Alex es sieht, beim Ausrollen **einmalig von Hand** in `zustand.json` von oben ergänzen:
+Eintrag `fremd`, Name „Haftungstest-Teil (80×80, ca. 17 mm)“, Höhe unbekannt. Sicher ist der Schub auch ohne diesen Eintrag, weil ein `rest`
+immer mit `hoehe_unbekannt` geschoben wird. Alex drückt dann „Alles abschieben“ und unabhängig davon „Nochmal drucken“; der Job startet, sobald die Kamera das Bett leer sieht.
+
+### 15.8 Statusfelder
+
+`zustand.auf_bett`, `zustand.bett_meldung`, die `stopp_*`-Felder aus 14.5 (bleiben), `start_gleich` (jetzt: Automatik an, Phase `bereit`,
+`auf_bett` leer, Drucker steht, nichts wird hochgeladen). `fremd {name, laeuft}` bleibt nur für den Chip „läuft“.

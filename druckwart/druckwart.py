@@ -113,11 +113,12 @@ STANDARD_ZUSTAND = {
     'unter_100': False,           # in diesem Druck schon < 100 % gesehen (alte 100 % vom Vorgänger zählen nicht)
     'kuehl': [],                  # Kühlverlauf ab 100 %: [Sekunden, Bett °C]
     'kuehl_text': '',             # Auswertung: hat M190 (Bett ≤ kuehl_temp) gewartet oder nur die feste Zeit?
-    # Konzept KONZEPT_ZUSTAND.md (03.12.2026): Start nur bei Automatik an + Phase bereit + Drucker steht + bett_ok
-    'bett_ok': False,             # Bett gilt als leer (Kamera leer oder Alex „Bett ist frei“); sonst vor dem Start prüfen
-    'fremd': None,                # Name eines fremden Jobs (nicht dw-…), nach dem das Bett noch nicht frei gemeldet ist
+    # Konzept KONZEPT_ZUSTAND.md (03.12.2026): Start nur bei Automatik an + Phase bereit + Drucker steht + auf_bett leer
+    'auf_bett': [],               # KONZEPT 15: was auf dem Bett liegt [{id, art eigen|rest|fremd|unbekannt, name, job, hoehe,
+                                  #   seit, versuche, grund, selbst, quelle}]; Start nur bei leerer Liste
+    'bett_meldung': '',           # z. B. „Abschieben hat nicht gereicht …“
+    'raeumen_zurueck': None,      # Phase nach „Abschieben“ (fehler, wenn ein gestoppter Job wartet)
     'fremd_ok': None,             # letzter fremder Job, nach dem das Bett schon frei war (nicht erneut melden)
-    'fremd_gemeldet': False,      # Push „fremder Job fertig“ ist raus
     'startet': None,              # Job, der gerade hochgeladen wird (Phase noch bereit)
     'startet_titel': None,
     'start_abbruch': False,       # Alex hat den Start während des Hochladens abgebrochen
@@ -139,7 +140,10 @@ class Platz:
         self.ordner.mkdir(parents=True, exist_ok=True)
         self.zustand = dict(STANDARD_ZUSTAND)
         if (self.ordner / 'zustand.json').exists():
-            self.zustand.update(json.loads((self.ordner / 'zustand.json').read_text()))
+            roh = json.loads((self.ordner / 'zustand.json').read_text())
+            self.zustand.update(roh)
+            if 'auf_bett' not in roh:
+                self.zustand['auf_bett'] = bett_migrieren(self.zustand)
         self.zustand.update(startet=None, startet_titel=None, start_abbruch=False)   # Hochladen überlebt keinen Neustart
         self.sperre = threading.RLock()
         self.bild = {'zeit': 0, 'daten': None}
@@ -155,10 +159,88 @@ def setze(**kw):
         (p.ordner / 'zustand.json').write_text(json.dumps(p.zustand, ensure_ascii=False, indent=1))
 
 
-def bett_frei_setzen():
-    """Bett gilt als leer: fremder Job erledigt, der aktuelle Druckername wird nicht erneut als fremd gemeldet."""
-    setze(bett_ok=True, fremd=None, fremd_gemeldet=False,
-          fremd_ok=aktuell().drucker.status.get('subtask_name') or None)
+def bett_eintrag(art, name, job=None, hoehe=None, grund='', selbst=False, quelle=None, versuche=0):
+    """Ein Ding auf dem Bett (KONZEPT_ZUSTAND.md 15.1). art: eigen | rest | fremd | unbekannt."""
+    return {'id': os.urandom(4).hex(), 'art': art, 'name': name, 'job': job, 'hoehe': hoehe, 'seit': time.time(),
+            'versuche': versuche, 'grund': grund, 'selbst': selbst, 'quelle': quelle}
+
+
+def auf_bett():
+    return list(zustand.get('auf_bett') or [])
+
+
+def bett_blockiert(liste):
+    """Startsperre: alles außer „Bett ungeprüft“, das die Kamera vor dem Start selbst prüfen darf."""
+    return any(not (e['art'] == 'unbekannt' and e.get('selbst')) for e in liste or [])
+
+
+def bett_dazu(e):
+    liste = auf_bett()
+    if e['art'] == 'fremd' and any(x['art'] == 'fremd' and x.get('quelle') == e.get('quelle') for x in liste):
+        return
+    if e['art'] == 'unbekannt':
+        liste = [x for x in liste if x['art'] != 'unbekannt']
+    setze(auf_bett=liste + [e])
+
+
+def bett_leeren():
+    """Kamera sieht das Bett leer oder Alex meldet es frei: alle Einträge weg."""
+    name = aktuell().drucker.status.get('subtask_name') or None
+    setze(auf_bett=[], bett_meldung='', fremd_ok=name if name and not eigener_name(name) else zustand.get('fremd_ok'))
+
+
+def bett_hoehe():
+    """Freifahrhöhe beim Abschieben: nur eigene Teile mit bekannter Höhe → größte Höhe, sonst hoehe_unbekannt (15.3)."""
+    liste = auf_bett()
+    if liste and all(e['art'] == 'eigen' and e.get('hoehe') for e in liste):
+        return max(e['hoehe'] for e in liste)
+    return lade_cfg().get('hoehe_unbekannt', 240)
+
+
+def titel_von(stem):
+    try:
+        pf = job_pfad(stem)[1]
+        return dq.parse(pf)[0].get('titel', stem) if pf else stem
+    except Exception:
+        return stem or ''
+
+
+def rest_aufs_bett(versuche=0):
+    """Gestoppter Job: sein Rest ist ein eigener Bett-Eintrag (15.2), wenn mindestens Schicht 1 lag."""
+    stem = zustand.get('job')
+    if stem and (zustand.get('stopp_schicht') or 0) >= 1:
+        bett_dazu(bett_eintrag('rest', 'Rest von %s' % titel_von(stem), job=stem, hoehe=zustand.get('hoehe_rest'),
+                               versuche=versuche))
+
+
+def teil_blieb_liegen(versuche=1):
+    """Druck fertig, Teil liegt noch: Job ist erledigt, das Teil wird Eintrag „eigen“ (15.2)."""
+    stem, h = zustand.get('job'), zustand.get('hoehe')
+    t = titel_von(stem)
+    job_abschliessen('gedruckt %s, Teil blieb liegen' % time.strftime('%d.%m. %H:%M'))
+    if stem:
+        bett_dazu(bett_eintrag('eigen', t, job=stem, hoehe=h, versuche=versuche))
+
+
+def ergebnis_ergaenzen(stem, zusatz):
+    pull(True)
+    with git_sperre:
+        s, p = job_pfad(stem, ['erledigt'])
+        if p:
+            dq.set_field(p, 'ergebnis', str(dq.parse(p)[0].get('ergebnis', '')) + zusatz)
+            commit('ergebnis %s' % stem)
+
+
+def bett_migrieren(z):
+    """Einmalig aus dem alten Zustand (bett_ok, fremd, Phase) bauen (15.7). Phase belegt erledigt schritt()."""
+    aus = []
+    if z.get('phase') == 'fehler' and z.get('job') and z.get('hoehe_rest') is not None:
+        aus.append(bett_eintrag('rest', 'Rest von %s' % titel_von(z['job']), job=z['job'], hoehe=z['hoehe_rest']))
+    if z.get('fremd'):
+        aus.append(bett_eintrag('fremd', 'Fremdes Teil: %s' % z['fremd'], quelle=z['fremd']))
+    if z.get('phase') == 'bereit' and not z.get('bett_ok') and not aus:
+        aus.append(bett_eintrag('unbekannt', 'Bett ungeprüft', grund='Druckwart neu', selbst=True))
+    return aus
 
 
 def eigener_name(name):
@@ -298,8 +380,13 @@ def referenz_pfad(z=None):
 
 
 def teil_hoehe():
-    """Höhe dessen, was auf dem Bett liegen kann. Nach Abschieben auf Ansage (raeumen_hoehe) unbekannt: Fremdes kann höher sein."""
-    return None if zustand.get('raeumen_hoehe') else zustand.get('hoehe')
+    """Höhe dessen, was auf dem Bett liegen kann (Fotohöhe). Liegt etwas außer eigenen Teilen: unbekannt (15.3)."""
+    liste = auf_bett()
+    if liste:
+        if any(e['art'] != 'eigen' or not e.get('hoehe') for e in liste):
+            return None
+        return max(e['hoehe'] for e in liste)
+    return zustand.get('hoehe')
 
 
 def foto_stufe(cfg):
@@ -906,8 +993,8 @@ def job_abschliessen(ergebnis, ziel='erledigt'):
                 dq.set_field(p, 'kuehlen', zustand['kuehl_text'])
             dq.move(p, ziel)
             commit('%s %s (%s)' % (ziel, stem, ergebnis))
-    setze(raeumen_nach=None, job=None, hoehe=None, hoehe_rest=None, gestartet=None, lief=False, fertig_100=None, sofort=False,
-          unter_100=False, kuehl=[], kuehl_text='', abgebrochen=False, abbruch_bis=None, raeumen_hoehe=None,
+    setze(job=None, hoehe=None, hoehe_rest=None, gestartet=None, lief=False, fertig_100=None, sofort=False,
+          unter_100=False, kuehl=[], kuehl_text='', abgebrochen=False, abbruch_bis=None,
           stopp_schicht=None, stopp_schichten=None, stopp_um=None, stopp_grund=None)
 
 
@@ -1155,23 +1242,22 @@ def sicher_schieben(hoehe, art, spur_abstand=None):
     return gcode, n, False
 
 
-def abraeumen_starten(nach, grund, ansage=False):
+def abraeumen_starten(nach, grund):
     """Phase raeumt: Lüfter voll, warten bis Bett kalt, dann abschieben (siehe schritt).
-    ansage: Alex hat „Abschieben“ gedrückt → Höhenregeln aus, Freifahrt mit hoehe_unbekannt (KONZEPT_ZUSTAND.md 13)."""
+    nach: verworfen | erledigt (Druckwart allein, Jobhöhe) oder bett (Alex' Knopf „Abschieben“, Höhe aus auf_bett)."""
     drucker.gcode('M104 S0\nM140 S0\nM106 P1 S255\nM106 P2 S255\nM106 P3 S255 ; alle Lüfter: Bett schneller kalt')
-    setze(raeumen_hoehe=lade_cfg().get('hoehe_unbekannt', 240) if ansage else None, abbruch_bis=None)
-    hoehe = zustand.get('hoehe_rest') or zustand.get('hoehe')
-    if hoehe and not ansage and drucker.zustand() not in ('RUNNING', 'PREPARE', 'PAUSE'):
+    hoehe = None if nach == 'bett' else (zustand.get('hoehe_rest') or zustand.get('hoehe'))
+    if hoehe and drucker.zustand() not in ('RUNNING', 'PREPARE', 'PAUSE'):
         # Bett zum Kühlen hoch (unten erreicht kein Lüfter die Platte); Düse hinten über dem Schacht, 10 mm über Teilhöhe
         cfg = lade_cfg()
         drucker.gcode('G90\nG1 X%.1f Y%.1f F12000\nG1 Z%.1f F900' % (cfg['park_x'], cfg['park_y'], min(hoehe + 10, 250)))
-    setze(phase='raeumt', raeumen_nach=nach, raeumen_seit=time.time(),
-          meldung='Abräumen: Lüfter laufen, warte auf kaltes Bett …')
+    setze(phase='raeumt', raeumen_nach=nach, raeumen_seit=time.time(), abbruch_bis=None,
+          meldung='Lüfter laufen, warte auf kaltes Bett …')
     log('Abräumen gestartet (%s)' % grund)
 
 
 def vor_start_pruefen():
-    """Kamera vor dem Start (bett_ok falsch, z. B. nach Automatik aus→an). True = Bett leer, Start frei."""
+    """Kamera vor dem Start, wenn nur „Bett ungeprüft“ auf dem Bett steht. True = Bett leer, Start frei."""
     try:
         belegt, jpeg, warum = bett_pruefen('vor_start')
     except Exception as e:
@@ -1179,14 +1265,15 @@ def vor_start_pruefen():
         time.sleep(30)
         return False
     if belegt is False:
-        bett_frei_setzen()
+        bett_leeren()
         log('Bett leer (%.2f %%): Start frei' % zustand['pruefung'])
         return True
-    text = warum or ('Bett ist nicht leer (%.1f %% verändert): kein Start. Teil abnehmen, Platte gerade einlegen, '
-                     'dann „Bett ist frei“.' % zustand['pruefung'])
-    setze(phase='belegt', bett_ok=False, meldung=text)
-    log('Vor dem Start: ' + text)
-    push('Druckwart: Bett nicht leer – kein Start', text, jpeg)
+    grund = warum or 'Kamera: %.1f %% verändert' % zustand['pruefung']
+    liste = [dict(e, selbst=False, name='Unbekanntes auf dem Bett', grund=grund) if e['art'] == 'unbekannt' else e
+             for e in auf_bett()] or [bett_eintrag('unbekannt', 'Unbekanntes auf dem Bett', grund=grund)]
+    setze(auf_bett=liste)
+    log('Vor dem Start: ' + grund)
+    push('Druckwart: Bett nicht leer – kein Start', grund + '. Auf der Seite: Abschieben oder „Ist weg“.', jpeg)
     return False
 
 
@@ -1205,20 +1292,22 @@ def naechsten_starten():
 
     if not kandidaten():             # nichts zu drucken: auch nicht prüfen
         return
-    if zustand.get('fremd'):         # nach einem fremden Job bewegt der Druckwart nichts von selbst
-        if not zustand.get('fremd_gemeldet'):
-            setze(fremd_gemeldet=True)
+    liste = auf_bett()
+    if bett_blockiert(liste):        # etwas liegt drauf: nichts bewegen, nicht starten (15.1)
+        neu = [e for e in liste if e['art'] == 'fremd' and not e.get('gemeldet')]
+        if neu:
+            setze(auf_bett=[dict(e, gemeldet=True) if e['art'] == 'fremd' else e for e in liste])
             push('Druckwart: fremder Job fertig – Bett prüfen',
-                 '„%s“ kam nicht vom Druckwart. Queue-Jobs starten erst nach „Bett ist frei“ oder „Bett jetzt prüfen“.'
-                 % zustand['fremd'], prio='default')
+                 '„%s“ kam nicht vom Druckwart. Queue-Jobs starten erst, wenn das Bett leer ist (Abschieben, „Ist weg“ '
+                 'oder Kamera).' % neu[0].get('quelle'), prio='default')
         return
-    if not zustand.get('bett_ok'):
+    if liste:                        # nur „Bett ungeprüft“: Kamera prüft selbst
         if not vor_start_pruefen() or not startbereit():
             return
     with start_sperre:   # der andere Drucker soll nicht gleichzeitig denselben Job greifen
         pull(True)
         k = kandidaten()
-        if not k or not startbereit() or not zustand.get('bett_ok'):
+        if not k or not startbereit() or zustand.get('auf_bett'):
             return
         j = k[0]
         s, p = job_pfad(j['job'], ['offen'])
@@ -1249,13 +1338,13 @@ def naechsten_starten():
         # Prüfen + Starten + Phase setzen unter der Platz-Sperre: „Start abbrechen“ (gleiche Sperre) sieht entweder
         # noch „startet“ und verhindert den Start, oder schon Phase druckt und bricht den Druck ab
         with p_ort.sperre:
-            if zustand.get('start_abbruch') or not startbereit() or not zustand.get('bett_ok'):
+            if zustand.get('start_abbruch') or not startbereit() or zustand.get('auf_bett'):
                 log('Start abgebrochen: %s bleibt in der Warteschlange' % j['job'])
                 setze(startet=None, startet_titel=None, start_abbruch=False)
                 return
             drucker.starten(name, cfg['use_ams'])
             setze(phase='druckt', job=j['job'], hoehe=hoehe, gestartet=time.time(), lief=False, fertig_100=None,
-                  meldung='', startet=None, startet_titel=None, bett_ok=False, abgebrochen=False, abbruch_bis=None)
+                  meldung='', startet=None, startet_titel=None, abgebrochen=False, abbruch_bis=None, bett_meldung='')
         with git_sperre:      # job_abschliessen findet den Job auch noch in offen/
             dq.set_field(p, 'drucker', '%s (Druckwart)' % p_ort.name)
             dq.move(p, 'druckt')
@@ -1332,17 +1421,26 @@ def schritt():
     gs = drucker.zustand()
     if gs == 'OFFLINE':
         return
+    if z == 'belegt':                 # alter Zustand (vor KONZEPT 15): in auf_bett überführen
+        if zustand.get('job'):
+            teil_blieb_liegen()
+        else:
+            bett_dazu(bett_eintrag('unbekannt', 'Unbekanntes auf dem Bett', grund=zustand.get('meldung') or ''))
+        setze(phase='bereit', meldung='', raeumen_nach=None)
+        return
     if z == 'bereit':
         name = drucker.status.get('subtask_name') or ''
+        fremde = [e.get('quelle') for e in auf_bett() if e['art'] == 'fremd']
         if gs in LAUFEND:
             if not eigener_name(name):
                 n = name or 'unbekannt'
-                if zustand.get('fremd') != n or zustand.get('bett_ok') or zustand.get('fremd_ok'):
-                    setze(fremd=n, bett_ok=False, fremd_ok=None, fremd_gemeldet=False)
-                    log('Fremder Job läuft: %s. Kein Queue-Start ohne Prüfung.' % n)
+                if n not in fremde:
+                    bett_dazu(bett_eintrag('fremd', 'Fremdes Teil: %s' % n, quelle=n))
+                    setze(fremd_ok=None)
+                    log('Fremder Job läuft: %s. Kein Queue-Start, bis das Bett leer ist.' % n)
             return                    # es läuft etwas: nicht starten
-        if gs in STEHT and name and not eigener_name(name) and name not in (zustand.get('fremd'), zustand.get('fremd_ok')):
-            setze(fremd=name, bett_ok=False, fremd_gemeldet=False)
+        if gs in STEHT and name and not eigener_name(name) and name != zustand.get('fremd_ok') and name not in fremde:
+            bett_dazu(bett_eintrag('fremd', 'Fremdes Teil: %s' % name, quelle=name))
             log('Fremder Job war da: %s. Bett ungeprüft.' % name)
         if zustand['modus'] == 'auto' and gs in STEHT:
             naechsten_starten()
@@ -1384,21 +1482,17 @@ def schritt():
                                                                  'hoehe_rest': zustand.get('hoehe_rest')})
             cfg = lade_cfg()
             rest = zustand.get('hoehe_rest')
-            if rest is None or rest < cfg.get('min_hoehe_abbruch', 10):
-                # zu früh abgebrochen: flache, großflächige Reste lassen sich nicht abschieben (02.12.: 3 Versuche)
-                text = ('Druck endete mit %s (Fehler %s) bei ca. %s mm: zu früh für Abschieben. '
-                        'Bitte von Hand abräumen, dann „Job verwerfen“ oder „Job nochmal drucken“.'
-                        % (gs, fehler, '?' if rest is None else '%.1f' % rest))
-                setze(phase='fehler', meldung=text)
-                push('Druckwart: Druck abgebrochen – bitte von Hand abräumen', text, kamerabild(0))
-            elif zustand['modus'] == 'auto':
+            if rest is not None and rest >= cfg.get('min_hoehe_abbruch', 10) and zustand['modus'] == 'auto':
+                # unbeaufsichtigt: selbst abräumen, Job bei leerem Bett verwerfen (unverändert, 15.2)
                 abraeumen_starten('verworfen', 'Druck endete mit %s, Fehler %s' % (gs, fehler))
                 push('Druckwart: Druck fehlgeschlagen, räume ab',
                      '%s: %s (Fehler %s). Bett kühlt, dann schiebe ich die Reste ab; der Job wird verworfen.'
                      % (zustand['job'], gs, fehler), prio='default')
             else:
-                setze(phase='fehler', meldung='Druck endete mit %s (Fehler %s). Bett prüfen.' % (gs, fehler))
-                push('Druckwart: Druck fehlgeschlagen', '%s: %s' % (zustand['job'], gs))
+                text = 'Druck endete mit %s (Fehler %s) bei ca. %s mm.' % (gs, fehler, '?' if rest is None else '%.1f' % rest)
+                setze(phase='fehler', meldung=text)
+                rest_aufs_bett()
+                push('Druckwart: Druck gestoppt', '%s: %s' % (titel_von(zustand['job']), text), kamerabild(0))
         elif not zustand['lief'] and time.time() - (zustand['gestartet'] or 0) > 600:
             setze(phase='fehler', meldung='Drucker hat den Job nach 10 min nicht angenommen (Zustand %s). '
                                           'SD-Karte drin? LAN-only + Entwicklermodus an?' % gs)
@@ -1409,61 +1503,73 @@ def schritt():
         bett = drucker.status.get('bed_temper')
         if not zustand.get('sofort') and (bett is None or (bett > ziel + 0.5 and time.time() - (zustand.get('raeumen_seit') or 0) < 3600)):
             if bett is not None:
-                setze(meldung='Abräumen: Lüfter laufen, warte bis das Bett %d °C hat (jetzt %.1f °C), dann schiebe ich ab.'
+                setze(meldung='Lüfter laufen, warte bis das Bett %d °C hat (jetzt %.1f °C), dann schiebe ich ab.'
                       % (ziel, bett))
             return
-        abbruch = zustand.get('raeumen_nach') == 'verworfen'
-        ansage = zustand.get('raeumen_hoehe')          # Alex' Knopf: Höhenregeln aus, von ganz oben
-        hoehe = ansage or (zustand.get('hoehe_rest') if abbruch else (zustand.get('hoehe_rest') or zustand.get('hoehe')))
-        grenze = cfg.get('min_hoehe_abbruch', 10) if abbruch else cfg.get('min_hoehe', 5)
-        if not ansage and (hoehe is None or hoehe < grenze):
-            text = ('Reste %s hoch (Grenze %d mm): zu flach zum Abschieben. Bitte von Hand abräumen, dann „Bett ist frei“.'
-                    % ('unbekannt' if hoehe is None else 'ca. %.1f mm' % hoehe, grenze))
-            ereignis('abraeumen_zu_flach', {'jetzt.jpg': kamerabild(0)}, {'hoehe': hoehe})
-            setze(phase='belegt', meldung=text)
-            push('Druckwart: bitte von Hand abräumen', text, kamerabild(0))
-            return
-        log('Abräumen startet bei Bett %.1f °C%s' % (bett or 0, ' (erzwungen)' if zustand.get('sofort') else ''))
-        setze(sofort=False)
+        nach = zustand.get('raeumen_nach')
+        zurueck = 'fehler' if zustand.get('raeumen_zurueck') == 'fehler' and zustand.get('job') else 'bereit'
+        if nach == 'bett':            # Alex' Knopf: Höhenregeln aus, Höhe aus auf_bett (15.3)
+            hoehe = bett_hoehe()
+        else:
+            abbruch = nach == 'verworfen'
+            hoehe = zustand.get('hoehe_rest') if abbruch else (zustand.get('hoehe_rest') or zustand.get('hoehe'))
+            grenze = cfg.get('min_hoehe_abbruch', 10) if abbruch else cfg.get('min_hoehe', 5)
+            if hoehe is None or hoehe < grenze:
+                text = ('Reste %s hoch (Grenze %d mm): zu flach, um selbst abzuschieben.'
+                        % ('unbekannt' if hoehe is None else 'ca. %.1f mm' % hoehe, grenze))
+                ereignis('abraeumen_zu_flach', {'jetzt.jpg': kamerabild(0)}, {'hoehe': hoehe})
+                if abbruch:
+                    rest_aufs_bett()
+                    setze(phase='fehler', meldung=text, raeumen_nach=None)
+                else:
+                    teil_blieb_liegen(versuche=0)
+                    setze(phase='bereit', meldung='', raeumen_nach=None, bett_meldung=text)
+                push('Druckwart: bitte selbst abräumen', text, kamerabild(0))
+                return
+        log('Abschieben startet bei Bett %.1f °C, Freifahrt %.0f mm%s'
+            % (bett or 0, hoehe, ' (erzwungen)' if zustand.get('sofort') else ''))
+        setze(sofort=False, meldung='Schiebt ab …')
         vor = kamerabild(0)
         gcode, n, ok = sicher_schieben(hoehe, 'Abräumen', spur_abstand=10)
         ereignis('abraeumen', {'vorher.jpg': vor}, {'gcode': gcode, 'spuren': n, 'hoehe': hoehe, 'ausgefuehrt': ok,
+                                                   'nach': nach, 'auf_bett': auf_bett(),
                                                    'kuehlverlauf': zustand.get('kuehl')})
         belegt, jpeg, warum = bett_pruefen('abraeumen')
+        nach = zustand.get('raeumen_nach')      # kann sich nicht ändern, aber Job-Knöpfe liefen evtl. mit
+        zurueck = 'fehler' if zustand.get('raeumen_zurueck') == 'fehler' and zustand.get('job') else 'bereit'
         if belegt is False:
-            log('Abgeräumt, Bett leer (%.2f %%)' % zustand['pruefung'])
-            bett_frei_setzen()
-            nach = zustand.get('raeumen_nach')
+            log('Abgeschoben, Bett leer (%.2f %%)' % zustand['pruefung'])
+            for e in auf_bett():
+                if e['art'] == 'eigen' and e.get('job'):
+                    ergebnis_ergaenzen(e['job'], ', nachgeschoben')
+            bett_leeren()
             if nach == 'verworfen':
                 job_abschliessen('verworfen: Druck abgebrochen, automatisch abgeräumt', ziel='verworfen')
-            elif nach == 'offen':
-                job_abschliessen('Druck fehlgeschlagen %s, abgeschoben, wieder eingereiht' % time.strftime('%d.%m.'),
-                                 ziel='offen')
-            elif nach != 'frei':
+            elif nach == 'erledigt':
                 job_abschliessen('gedruckt %s, automatisch abgeräumt' % time.strftime('%d.%m. %H:%M'))
-            setze(phase='bereit', meldung='', raeumen_nach=None, raeumen_hoehe=None)
-            push('Druckwart: abgeräumt' + (' – Job wieder in der Warteschlange' if nach == 'offen'
-                                           else ', Bett ist leer' if nach == 'frei' else ''),
-                 'Bett ist leer, es geht weiter.' if zustand['modus'] == 'auto' else 'Bett ist leer. Automatik ist aus.',
+            setze(phase=zurueck if nach == 'bett' else 'bereit', meldung='', raeumen_nach=None, raeumen_zurueck=None)
+            push('Druckwart: abgeschoben, Bett ist leer',
+                 'Es geht weiter.' if zustand['modus'] == 'auto' and zustand['phase'] == 'bereit' else 'Bett ist leer.',
                  jpeg, prio='default')
         else:
-            text = warum or (('Abschieben hat nicht gereicht (%.1f %% verändert). Platte prüfen und gerade einlegen, '
-                              'Rest von Hand abnehmen, dann „Bett ist frei“.') if ansage else
-                             'Abschieben hat nicht gereicht (%.1f %% verändert). Bitte von Hand abräumen.') \
+            text = warum or 'Abschieben hat nicht gereicht (%.1f %% verändert). Platte prüfen und gerade einlegen.' \
                 % zustand['pruefung']
-            setze(phase='belegt', meldung=text)
-            push('Druckwart: Bett belegt – bitte abräumen', text, jpeg)
+            if nach == 'bett':
+                liste = [dict(e, versuche=(e.get('versuche') or 0) + 1) for e in auf_bett()] or [
+                    bett_eintrag('unbekannt', 'Unbekanntes auf dem Bett', grund='Kamera: %.1f %% verändert'
+                                 % zustand['pruefung'], versuche=1)]
+                setze(auf_bett=liste, bett_meldung=text, phase=zurueck, meldung='', raeumen_nach=None,
+                      raeumen_zurueck=None)
+            elif nach == 'verworfen':
+                rest_aufs_bett(versuche=1)
+                setze(phase='fehler', meldung=text, bett_meldung=text, raeumen_nach=None)
+            else:
+                teil_blieb_liegen()
+                setze(phase='bereit', meldung='', bett_meldung=text, raeumen_nach=None)
+            push('Druckwart: Bett noch belegt', text, jpeg)
     elif z == 'pruefe':
         belegt, jpeg, warum = bett_pruefen('nach_druck')
-        if belegt and not lade_cfg().get('nachschieben_auto'):
-            text = ('Nach dem Abschieben liegt noch etwas auf dem Bett (%.1f %% verändert). Oft ist dabei die Platte '
-                    'mitgerutscht: Platte prüfen und gerade einlegen, Teil abnehmen, dann „Bett ist frei“. '
-                    'Bitte kurz kommentieren (💬), was passiert ist.' % zustand['pruefung'])
-            log('Bett belegt (%.2f %%) nach dem Abschieben: warte auf Alex (kein Nachschieben)' % zustand['pruefung'])
-            setze(phase='belegt', meldung=text)
-            push('Druckwart %s: Teil liegt noch – Platte verschoben?' % aktuell().name, text, jpeg)
-            return
-        if belegt:
+        if belegt and lade_cfg().get('nachschieben_auto'):
             log('Bett belegt (%.2f %%), schiebe nach' % zustand['pruefung'])
             vor = kamerabild(0)
             gcode, n, ok = sicher_schieben(zustand.get('hoehe'), 'Nachschieben')
@@ -1472,16 +1578,16 @@ def schritt():
             belegt, jpeg, warum = bett_pruefen('nach_nachschieben')
         if belegt is False:
             log('Bett leer (%.2f %%)' % zustand['pruefung'])
-            bett_frei_setzen()
             job_abschliessen('gedruckt %s, automatisch abgeschoben' % time.strftime('%d.%m. %H:%M'))
             setze(phase='bereit', meldung='')
-        elif belegt and zustand['modus'] == 'auto':
-            abraeumen_starten('erledigt', 'nach dem Nachschieben noch belegt (%.1f %%)' % zustand['pruefung'])
         else:
-            text = warum or 'Nach dem Nachschieben liegt noch etwas auf dem Bett (%.1f %% verändert).' \
-                % zustand['pruefung']
-            setze(phase='belegt', meldung=text)
-            push('Druckwart: Bett belegt – bitte abräumen', text, jpeg)
+            text = warum or ('Nach dem Abschieben liegt noch etwas auf dem Bett (%.1f %% verändert). Oft ist dabei die '
+                             'Platte mitgerutscht: Platte prüfen und gerade einlegen. Bitte kurz kommentieren (💬).'
+                             % zustand['pruefung'])
+            log('Bett belegt (%.2f %%) nach dem Abschieben: Teil bleibt als Eintrag auf dem Bett' % zustand['pruefung'])
+            teil_blieb_liegen()
+            setze(phase='bereit', meldung='', bett_meldung=text)
+            push('Druckwart %s: Teil liegt noch – Platte verschoben?' % aktuell().name, text, jpeg)
 
 
 class Ablauf(threading.Thread):
@@ -1504,63 +1610,83 @@ class Ablauf(threading.Thread):
 
 def aktion(a, job=None, d=None):
     d = d or {}
+    # alte Knöpfe (zwischengespeicherte Seite) auf die getrennten Bett-/Job-Aktionen abbilden (KONZEPT 15.3)
+    a = {'fehler_verwerfen': 'job_verwerfen', 'fehler_erledigt': 'job_fertig', 'abraeumen': 'bett_abschieben'}.get(a, a)
     phase = zustand['phase']
-    if a in ('frei', 'fehler_verwerfen', 'fehler_erledigt', 'abraeumen', 'verwerfen', 'dringend'):
+    if a in ('frei', 'bett_abschieben', 'bett_weg', 'job_nochmal', 'job_verwerfen', 'job_fertig', 'verwerfen', 'dringend'):
         try:
-            jetzt = kamerabild(0) if a in ('frei', 'fehler_erledigt', 'abraeumen') else None
+            jetzt = kamerabild(0) if a in ('frei', 'bett_abschieben', 'bett_weg', 'job_fertig') else None
         except Exception:
             jetzt = None
         ereignis('alex_' + a, {'jetzt.jpg': jetzt}, {'phase_vorher': phase, 'bezug': zustand.get('letztes_ereignis'),
-                                                    'job_aktion': job,
+                                                    'job_aktion': job, 'auf_bett': auf_bett(), 'eintrag': d.get('id'),
                                                     'bedeutung': {'frei': 'Alex: Bett ist frei',
-                                                                  'fehler_erledigt': 'Alex: Teil trotz Fehler ok',
-                                                                  'fehler_verwerfen': 'Alex: Job verwerfen',
-                                                                  'abraeumen': 'Alex: abräumen lassen'}.get(a, a)})
-    if a == 'frei':                       # Bett ist frei, weiter
-        if phase == 'belegt' and zustand.get('raeumen_nach') == 'verworfen':
-            job_abschliessen('verworfen: Druck abgebrochen, von Hand abgeräumt', ziel='verworfen')
-        elif phase == 'belegt' and zustand.get('raeumen_nach') == 'offen':
-            job_abschliessen('Druck fehlgeschlagen %s, von Hand abgeräumt, wieder eingereiht' % time.strftime('%d.%m.'),
-                             ziel='offen')
-        elif phase == 'belegt':
-            job_abschliessen('gedruckt %s, von Hand abgeräumt' % time.strftime('%d.%m. %H:%M'))
-        elif phase == 'fehler' and zustand.get('job'):
+                                                                  'bett_abschieben': 'Alex: Bett abschieben',
+                                                                  'bett_weg': 'Alex: Teil vom Bett genommen',
+                                                                  'job_nochmal': 'Alex: Job nochmal drucken',
+                                                                  'job_verwerfen': 'Alex: Job verwerfen',
+                                                                  'job_fertig': 'Alex: Job ist fertig'}.get(a, a)})
+    gestoppt = bool(zustand.get('job')) and (phase == 'fehler' or (phase == 'raeumt'
+                                                                    and zustand.get('raeumen_zurueck') == 'fehler'))
+    if a == 'frei':                       # „Bett ist frei“ (nach Neustart; alte Seite)
+        if phase in ('druckt', 'pruefe', 'raeumt'):
+            return 'Geht gerade nicht (%s)' % phase
+        if phase == 'fehler' and zustand.get('job'):
             job_abschliessen('Druck fehlgeschlagen %s, wieder eingereiht' % time.strftime('%d.%m.'), ziel='offen')
-        bett_frei_setzen()
-        setze(phase='bereit', meldung='', abgebrochen=False, abbruch_bis=None, raeumen_nach=None, raeumen_hoehe=None)
-        if phase == 'bereit':
-            return ('Bett frei gemeldet, es geht weiter' if zustand['modus'] == 'auto'
-                    else 'Bett frei gemeldet. Automatik ist aus.')
-    elif a == 'abraeumen':                # abkühlen lassen, abschieben, prüfen (Alex muss nicht hin)
-        wunsch = d.get('nach')            # offen: danach nochmal drucken; frei: ohne Job (KONZEPT 13)
+        bett_leeren()
+        setze(phase='bereit', meldung='', abgebrochen=False, abbruch_bis=None)
+        return 'Bett frei gemeldet' + (', es geht weiter' if zustand['modus'] == 'auto' else '. Automatik ist aus.')
+    elif a == 'bett_abschieben':          # ganzes Bett abschieben; Job bleibt, wie er ist (15.3)
         if drucker.zustand() in LAUFEND:
             return 'Drucker druckt gerade'
-        if wunsch == 'offen':
-            if not zustand.get('job') or not (phase == 'fehler' or (phase == 'belegt'
-                                                                    and zustand.get('raeumen_nach') == 'offen')):
-                return 'Nur bei gestopptem Druck mit Job'
-            abraeumen_starten('offen', 'Knopf „Bett abschieben, Job nochmal drucken“', ansage=True)
-        elif wunsch == 'frei':
-            if zustand.get('job') or not (phase == 'belegt' or (phase == 'bereit' and zustand.get('fremd'))):
-                return 'Nur bei belegtem Bett ohne Job'
-            abraeumen_starten('frei', 'Knopf „Abschieben lassen“, Phase %s' % phase, ansage=True)
+        if phase not in ('bereit', 'fehler') or zustand.get('startet'):
+            return 'Geht gerade nicht (%s)' % phase
+        if not auf_bett():
+            return 'Auf dem Bett liegt nichts Bekanntes. Erst „Bett prüfen (Kamera)“.'
+        setze(raeumen_zurueck='fehler' if phase == 'fehler' and zustand.get('job') else 'bereit', bett_meldung='')
+        abraeumen_starten('bett', 'Knopf „Abschieben“, Phase %s' % phase)
+        return 'Abschieben gestartet: erst abkühlen'
+    elif a == 'bett_weg':                 # Alex hat ein Ding vom Bett genommen
+        if phase == 'raeumt':
+            return 'Schiebt gerade ab – danach'
+        liste = auf_bett()
+        e = next((x for x in liste if x['id'] == d.get('id')), None)
+        if not e:
+            return 'Eintrag nicht gefunden'
+        rest = [x for x in liste if x['id'] != e['id']]
+        kw = {'auf_bett': rest}
+        if not rest:
+            kw['bett_meldung'] = ''
+        if e['art'] == 'fremd':
+            kw['fremd_ok'] = e.get('quelle')
+        setze(**kw)
+        if e['art'] == 'eigen' and e.get('job'):
+            ergebnis_ergaenzen(e['job'], ', von Hand abgenommen')
+        return 'Vom Bett genommen' + ('. Bett ist leer.' if not rest else '')
+    elif a in ('job_nochmal', 'job_verwerfen', 'job_fertig'):   # nur der gestoppte Job, nie das Bett
+        if not gestoppt:
+            return 'Kein gestoppter Job'
+        stem, h = zustand['job'], zustand.get('hoehe')
+        t = titel_von(stem)
+        if a == 'job_nochmal':
+            job_abschliessen('Druck gestoppt %s, wieder eingereiht' % time.strftime('%d.%m.'), ziel='offen')
+            msg = '%s: wieder in der Warteschlange. Startet, sobald das Bett leer ist.' % t
+        elif a == 'job_verwerfen':
+            job_abschliessen('verworfen: Druck gestoppt', ziel='verworfen')
+            msg = '%s: verworfen' % t
         else:
-            if phase not in ('fehler', 'belegt'):
-                return 'Nur bei Fehler oder belegtem Bett'
-            if not zustand.get('job'):
-                return 'Ohne Job ist die Teilhöhe unbekannt: bitte von Hand abräumen, dann „Bett frei“'
-            vorher = zustand.get('raeumen_nach')
-            if phase == 'belegt' and vorher == 'offen':      # „Nochmal abschieben“ nach Abschieben auf Ansage
-                abraeumen_starten('offen', 'Knopf auf der Seite, nochmal', ansage=True)
-            else:
-                nach = 'verworfen' if phase == 'fehler' or vorher == 'verworfen' else 'erledigt'
-                # „Verwerfen … → Reste ja“ ist Alex' Ansage: von oben schieben (KONZEPT 13.2)
-                abraeumen_starten(nach, 'Knopf auf der Seite, Phase %s' % phase,       # Knopf = Alex' Ansage (13.1)
-                                  ansage=phase == 'fehler' or nach == 'verworfen' or bool(zustand.get('raeumen_hoehe')))
-        return 'Abräumen gestartet: erst abkühlen, dann abschieben (ca. 30 min)'
+            job_abschliessen('gedruckt %s (trotz Stopp)' % time.strftime('%d.%m.'))
+            setze(auf_bett=[dict(e, art='eigen', name=t, hoehe=h or e.get('hoehe'))
+                            if e['art'] == 'rest' and e.get('job') == stem else e for e in auf_bett()])
+            msg = '%s: als fertig abgelegt' % t
+        if phase == 'fehler':
+            setze(phase='bereit', meldung='')
+        else:
+            setze(raeumen_zurueck='bereit')
+        return msg
     elif a == 'fertig_abgenommen':
         # Alex hat das Teil schon von Hand abgenommen: Druck (Kühlen/Schiebeblock) beenden, nicht mehr abschieben
-        if not zustand.get('job') or phase not in ('druckt', 'pruefe', 'belegt', 'fehler'):
+        if not zustand.get('job') or phase not in ('druckt', 'pruefe'):
             return 'Kein laufender Job (oder der Druckwart räumt gerade ab)'
         try:
             bild = {'jetzt.jpg': kamerabild(0)}
@@ -1575,7 +1701,7 @@ def aktion(a, job=None, d=None):
             time.sleep(3)
             job_abschliessen('gedruckt %s, von Alex abgenommen (ohne Abschieben)' % time.strftime('%d.%m. %H:%M'))
         finally:
-            bett_frei_setzen()
+            bett_leeren()
             setze(phase='bereit', meldung='')
         log('Fertig ohne Abschieben (Alex hat abgenommen): %s' % stem)
         return 'Als gedruckt abgelegt, Drucker frei'
@@ -1613,21 +1739,14 @@ def aktion(a, job=None, d=None):
         setze(sofort=True)
         drucker.stop()
         log('Jetzt abschieben: Kühlen abgebrochen bei Bett %.1f °C' % (st.get('bed_temper') or 0))
-    elif a == 'fehler_verwerfen':
-        job_abschliessen('verworfen: Druck fehlgeschlagen', ziel='verworfen')
-        bett_frei_setzen()
-        setze(phase='bereit', meldung='')
-    elif a == 'fehler_erledigt':
-        job_abschliessen('gedruckt %s (trotz Meldung)' % time.strftime('%d.%m.'))
-        bett_frei_setzen()
-        setze(phase='bereit', meldung='')
     elif a == 'auto':
         if zustand['modus'] == 'auto':
             return 'Automatik an.'
-        setze(modus='auto', bett_ok=False)   # nach „aus“ weiß niemand, was auf dem Bett liegt
-        if zustand.get('fremd'):
-            return 'Automatik an. Erst Bett frei melden oder prüfen.'
-        return 'Automatik an. Vor dem nächsten Start prüft die Kamera das Bett.'
+        setze(modus='auto')
+        if not auf_bett():           # nach „aus“ weiß niemand, was auf dem Bett liegt: Kamera prüft selbst
+            bett_dazu(bett_eintrag('unbekannt', 'Bett ungeprüft', grund='Automatik war aus', selbst=True))
+            return 'Automatik an. Vor dem nächsten Start prüft die Kamera das Bett.'
+        return 'Automatik an. Es startet erst etwas, wenn das Bett leer ist.'
     elif a == 'pause':
         setze(modus='pause')
         if zustand.get('startet'):
@@ -1647,12 +1766,12 @@ def aktion(a, job=None, d=None):
                 setze(hoehe_rest=round(min(zustand['hoehe'],
                                            zustand['hoehe'] * st['layer_num'] / st['total_layer_num'] + 2), 1))
             # erst Phase fehler (dort tut der Ablauf nichts, also kein automatisches Abräumen), dann sofort Stop
-            setze(phase='fehler', bett_ok=False, abgebrochen=True, abbruch_bis=time.time() + 60,
+            setze(phase='fehler', abgebrochen=True, abbruch_bis=time.time() + 60,
                   abbruch_name=('dw-' + zustand['job'])[:60], stopp_schicht=st.get('layer_num'),
                   stopp_schichten=st.get('total_layer_num'), stopp_um=time.strftime('%H:%M'), stopp_grund='alex',
-                  meldung='Von dir abgebrochen. Liegt etwas auf dem Bett? Abnehmen, dann „Job nochmal drucken“ '
-                          'oder „Job verwerfen“. Es wird nichts automatisch abgeschoben.')
+                  meldung='Von dir abgebrochen.')
             drucker.stop()
+            rest_aufs_bett()          # Rest ist ein eigener Bett-Eintrag (15.2)
         log('Druck abgebrochen (Alex): %s' % zustand['job'])
         try:                  # Foto erst nach dem Stop (Kamera kann bis 20 s brauchen)
             bild = kamerabild(0)
@@ -1710,21 +1829,23 @@ def aktion(a, job=None, d=None):
             return 'Job wird gerade gestartet – danach prüfen'
         if aktuell().pruef_sperre.locked():
             return 'Prüfung läuft schon'
-        if phase == 'bereit' or (phase == 'belegt' and not zustand.get('job')):
+        if phase in ('bereit', 'fehler'):
             if drucker.zustand() in LAUFEND:
                 return 'Drucker arbeitet gerade – erst danach prüfen'
             belegt, _, warum = bett_pruefen('von_hand')
             if warum:
-                setze(phase='belegt', bett_ok=False, meldung=warum)
                 return warum
+            p = zustand['pruefung']
             if belegt:
-                setze(phase='belegt', bett_ok=False,
-                      meldung='Bett ist nicht leer (%.1f %% verändert): kein Start. Teil abnehmen, Platte gerade '
-                              'einlegen, dann „Bett ist frei“.' % zustand['pruefung'])
-                return 'BELEGT (%.2f %%)' % zustand['pruefung']
-            bett_frei_setzen()
-            setze(phase='bereit', meldung='')
-            return ('Bett leer, es geht weiter' if phase == 'belegt' else 'Bett leer') + ' (%.2f %%)' % zustand['pruefung']
+                liste = auf_bett()
+                if liste:
+                    setze(auf_bett=[dict(e, selbst=False) for e in liste],
+                          bett_meldung='Kamera sieht noch etwas (%.1f %% verändert).' % p)
+                else:
+                    bett_dazu(bett_eintrag('unbekannt', 'Unbekanntes auf dem Bett', grund='Kamera: %.1f %% verändert' % p))
+                return 'Kamera sieht noch etwas (%.1f %%)' % p
+            bett_leeren()
+            return 'Bett leer (%.1f %%)' % p
         belegt, _, warum = bett_pruefen('von_hand')
         return warum or ('BELEGT' if belegt else 'leer') + ' (%.2f %%)' % zustand['pruefung']
     elif a == 'teil_vorbereiten':
@@ -1778,16 +1899,14 @@ def platz_status(p, jetzt):
             job_titel = dq.parse(pf)[0].get('titel', '') if pf else ''
         except Exception:
             job_titel = ''
-    frei_ab = ende if (zu['modus'] == 'auto' and p.drucker.verbunden and not zu.get('fremd')
+    frei_ab = ende if (zu['modus'] == 'auto' and p.drucker.verbunden and not bett_blockiert(zu.get('auf_bett'))
                        and zu['phase'] in ('bereit', 'druckt', 'pruefe')) else None
     gs = p.drucker.zustand()
     name = s.get('subtask_name') or ''
     fremd = None
     if gs in LAUFEND and not eigener_name(name) and not (zu['job'] and zu['phase'] in ('druckt', 'pruefe')):
-        fremd = {'name': name or zu.get('fremd') or 'unbekannt', 'laeuft': True}
-    elif zu.get('fremd') and not zu.get('bett_ok') and zu['phase'] == 'bereit':
-        fremd = {'name': zu['fremd'], 'laeuft': False}
-    start_gleich = bool(zu['modus'] == 'auto' and zu['phase'] == 'bereit' and zu.get('bett_ok') and not zu.get('fremd')
+        fremd = {'name': name or 'unbekannt', 'laeuft': True}    # nur noch für den Chip „läuft“ (15.8)
+    start_gleich = bool(zu['modus'] == 'auto' and zu['phase'] == 'bereit' and not zu.get('auf_bett')
                         and not zu.get('startet') and p.drucker.verbunden and gs in STEHT)
     return {'id': p.id, 'name': p.name, 'zustand': zu, 'drucker': {
         'verbunden': p.drucker.verbunden, 'fehler': p.drucker.fehler, 'gcode_state': p.drucker.zustand(),

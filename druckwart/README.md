@@ -34,16 +34,16 @@ Beim Abräumen über den Druckwart ebenso (Düse hinten geparkt). Gilt für neu 
 heißt: das Teil hält fester als die Magnetplatte, beim Schieben rutscht die Platte. Schon geslicte Dateien mit Brim → Warnung.
 
 **Kein automatisches Nachschieben (02.12.):** Liegt nach dem Abschieben noch etwas auf dem Bett, ist meist die Platte mitgerutscht. Nachschieben
-würde Z auf der verschobenen Platte homen und sie weiter schieben. Darum jetzt: Phase „belegt“, Push „Platte verschoben?“, Alex richtet
-die Platte, nimmt das Teil, „Bett ist frei“. Alte Logik: `"nachschieben_auto": true` in config.json.
+würde Z auf der verschobenen Platte homen und sie weiter schieben. Darum: das Teil bleibt als Eintrag „auf dem Bett“, Push
+„Platte verschoben?“, Alex richtet die Platte und drückt „Ist weg“ oder „Nochmal abschieben“. Alte Logik: `"nachschieben_auto": true` in config.json.
 
-**Kommentar je Druck (💬):** In der Druckerkarte („Wie lief …?“ zum zuletzt fertigen Job), nach „Bett ist frei, weiter“ im roten Belegt-Kasten
+**Kommentar je Druck (💬):** In der Druckerkarte („Wie lief …?“ zum zuletzt fertigen Job), nach „Ist weg“ bei einem fertigen Teil
 (öffnet sich von selbst) und in der Liste „Fertig“ (💬 ✓ = schon kommentiert, der letzte Text ist vorausgefüllt).
 Schnellwahl (sauber abgeschoben, Platte verschoben, Teil blieb liegen …) + Freitext; das Textfeld ist sofort aktiv, also einfach
 hineindiktieren. 🎤 erscheint nur über https/localhost (Browser-Spracherkennung). Speichert im Job (Feld `beobachtung`, Text unten)
 und in `data/kommentare.csv`, Ereignis `alex_kommentar`.
 
-**✓ Schon abgenommen – fertig:** In der Druckerkarte, solange ein Job läuft (im roten Belegt-Kasten tut „Bett ist frei, weiter“ dasselbe): Alex hat das Teil schon von Hand
+**✓ Schon abgenommen – fertig:** In der Druckerkarte, solange ein Job läuft : Alex hat das Teil schon von Hand
 abgenommen. Der Druckwart beendet den Druck (Stop, kein Abschieben/Kühlen mehr), legt den Job als gedruckt ab und öffnet den Kommentar.
 💬 geht auch während des Drucks.
 
@@ -64,23 +64,25 @@ Druckwart im Automatikmodus selbst ab: alle Lüfter an, warten bis Bett ≤ 28 �
 Z hinten an der Stahlkante referenzieren (nicht in der Bettmitte, dort liegen die Reste), Spuren über das ganze Bett,
 Kamera prüfen. Leer → weiter (fehlgeschlagener Job wird verworfen), sonst Push. Von Hand: Knopf im roten Kasten.
 
-**Startregel (03.12.2026, Konzept `KONZEPT_ZUSTAND.md`):** Ein Queue-Job startet nur bei Automatik an, Phase `bereit`,
-Drucker steht (IDLE/FINISH/FAILED) und `bett_ok` (Bett gilt als leer). `bett_ok` wird wahr durch eine Kameraprüfung „leer“
-oder Alex' „Bett ist frei“; falsch bei Automatik aus→an, einem fremden Job und „Druck abbrechen“.
-
-**Bettprüfung vor dem Start:** Ist `bett_ok` falsch und ein Job geplant, prüft die Kamera vor dem Hochladen (`bett_pruefen('vor_start')`).
-Leer → Start; belegt oder kein Referenzbild → Kasten „Bett nicht leer – es startet nichts“ + Push. Ohne Job wird nie geprüft.
-Im normalen Queue-Betrieb ist `bett_ok` nach der Prüfung des vorigen Drucks schon wahr: keine Zusatzprüfung.
-
-**Fremde Jobs:** Alles, was der Druckwart startet, heißt `dw-…`; jeder andere `subtask_name` (Bambu Studio, `ht-…` vom
-Haftungstest) ist fremd. Läuft er in Phase `bereit` oder war er da, während der Druckwart aus war, setzt der Druckwart `fremd`
-und `bett_ok` falsch, bewegt danach nichts von selbst (keine Prüffahrt, kein Start) und zeigt „Bett belegt? Erst prüfen“ mit
-„Bett ist frei“ und „Bett jetzt prüfen (Kamera)“; ein Push, falls Jobs warten. Chip „Fremder Job läuft/war da: <Name>“.
-
-**Druck abbrechen:** „✕ Druck abbrechen“ in der Druckerkarte (nur eigener Job, Phase `druckt`). Rückfrage, dann Phase `fehler`
-(„Druck abgebrochen“), erst danach Stop; der Stop wird 60 s lang wiederholt, falls der Drucker den Start erst später annimmt.
-Nichts wird automatisch abgeschoben; danach die Knöpfe „Bett frei, nochmal drucken“ / „Teil ist ok, weiter“ / „Verwerfen …“.
-Während des Hochladens („Startet – Lädt hoch“) heißt der Knopf „✕ Start abbrechen“: Job bleibt in der Warteschlange, Automatik geht aus.
+**Bett und Job getrennt (03.12.2026, `KONZEPT_ZUSTAND.md` 15):** Der Zustand führt eine Liste `auf_bett`: was gerade auf
+dem Bett liegt, je Eintrag `art` (`eigen` = fertiges Teil, `rest` = Rest eines gestoppten Drucks, `fremd` = nicht vom
+Druckwart, `unbekannt` = Kamera/Neustart), Name, Höhe, seit, Abschiebe-Versuche. Der Job (`job`) ist davon getrennt.
+- **Startregel:** Ein Queue-Job startet nur bei Automatik an, Phase `bereit`, Drucker steht und `auf_bett` leer. Einzige Ausnahme:
+  ein `unbekannt`-Eintrag mit `selbst=True` (Automatik war aus, Neustart): dann prüft die Kamera vor dem Hochladen; leer → Start,
+  belegt → bleibt als Eintrag stehen + Push. Ohne Job wird nie geprüft.
+- **Bett-Aktionen:** `bett_abschieben` (alles abschieben; Höhe = größte bekannte Teilhöhe, sonst `hoehe_unbekannt` 240 → Z 245),
+  `bett_weg` (ein Eintrag „Ist weg, von Hand abgenommen“), `pruefen` (Kamera). Abschieben klappt nicht → Einträge bleiben,
+  Versuche +1, rote Zeile `bett_meldung`. Klappt es → `auf_bett` leer.
+- **Job-Aktionen** (nur bei gestopptem Job, Phase `fehler`): `job_nochmal` (zurück in die Warteschlange), `job_verwerfen`,
+  `job_fertig` (als gedruckt ablegen). Sie fassen das Bett nicht an.
+- **Fremde Jobs:** Alles, was der Druckwart startet, heißt `dw-…`; jeder andere `subtask_name` (Bambu Studio, `ht-…` vom
+  Haftungstest) ist fremd und kommt als `fremd`-Eintrag aufs Bett (Push, falls Jobs warten). Chip „Fremder Job läuft“.
+- **Druck abbrechen:** „✕ Druck abbrechen“ (nur eigener Job, Phase `druckt`): Stop zuerst (60 s lang wiederholt), dann Phase
+  `fehler`, der Rest kommt als `rest`-Eintrag aufs Bett. Nichts wird automatisch abgeschoben. Während des Hochladens heißt der
+  Knopf „✕ Start abbrechen“: Job bleibt in der Warteschlange, Automatik geht aus.
+- **Druck vom Drucker gestoppt:** Rest ≥ 10 mm und Automatik an → automatisch abräumen und verwerfen; sonst wie Abbrechen.
+- Alte Zustände (`bett_ok`, `fremd`, Phase `belegt`) werden beim Start in Einträge umgewandelt; alte Aktionsnamen
+  (`fehler_verwerfen`, `fehler_erledigt`, `abraeumen`) gehen weiter.
 
 ## Mehrere Drucker
 
@@ -103,9 +105,12 @@ Warteschlange → Produkte → Fertig → Protokoll (eingeklappt, dort auch der 
   (Automatik = nur der Start neuer Queue-Jobs, ein laufender Druck läuft weiter). „Nächster Druck startet gleich“ nur, wenn das
   Backend `start_gleich` meldet. Läuft nichts, zeigt die Karte nur Status + Kamera (kein leerer Balken). Selten
   gebrauchte Knöpfe (Bett prüfen, Referenzbilder) liegen unter „Wartung“; fehlen Referenzbilder, klappt das von selbst auf.
-- **Alarmkasten** (ersetzt den normalen Karteninhalt, ein Kamerabild): „Bett belegt“ = „Bett ist frei, weiter“ (danach öffnet sich
-  der Kommentar), „Nochmal abschieben (erst abkühlen)“, „Nochmal prüfen“. „Druck gestoppt“ = „Bett frei, nochmal drucken“,
-  „Teil ist ok, weiter“, „Verwerfen …“ (Rückfrage: Reste automatisch abschieben = `abraeumen`, sonst `fehler_verwerfen`).
+- **Kopf der Druckerkarte, zwei Blöcke:** „AUF DEM BETT“: je Eintrag eine gelbe Zeile mit Name, Detail und „Abschieben“ /
+  „Nochmal abschieben“ + „Ist weg (von Hand abgenommen)“ (bei mehreren Einträgen ein „Alles abschieben“); darunter „Bett prüfen
+  (Kamera)“ und die rote Meldung; leer = grüner Punkt „Bett ist leer“; beim Abschieben „Schiebt ab: …“. „JOB“: der laufende
+  Druck wie bisher, ein gestoppter Job als rote Zeile „Gestoppt: <Titel>“ mit „Nochmal drucken“, „Job verwerfen“, „Job ist fertig“.
+  Kein Job und Bett nicht leer: „Wartet · Bett ist nicht leer – es startet nichts“.
+- **Alarmkasten** nur noch für „Bett frei?“ (neuer Drucker/Neustart) und „Start fehlgeschlagen“.
 - **Produkte:** sortiert nach Aktivität (laufende Jobs, dann Produkte mit Queue-Geschichte, fertige zuletzt und blass); Komponenten:
   in Arbeit → fehlt → unklar → fertig. Überall dieselben Wörter: „x/n gedruckt · y eingebaut · z in Arbeit (blau) · fehlen (rot) ·
   unklar (gelb)“. Aufklappbar bis zum Teil. Feste Spalten: Bild | Teil | Druckzeit | Status | Aktion (Handy: gestapelt).
