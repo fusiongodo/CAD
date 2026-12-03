@@ -354,8 +354,9 @@ class Drucker(threading.Thread):
                                        'led_mode': 'on' if an else 'off', 'led_on_time': 500, 'led_off_time': 500,
                                        'loop_times': 0, 'interval_time': 0}})
 
-    def starten(self, name, use_ams, leveln=True):
-        self.auftraege.put({'print': {'sequence_id': '0', 'command': 'project_file', 'param': 'Metadata/plate_1.gcode',
+    def starten(self, name, use_ams, leveln=True, platte='Metadata/plate_1.gcode'):
+        # platte: G-Code-Pfad in der .gcode.3mf; aus Mehrplatten-Projekten geslicte Dateien heißen plate_<n>.gcode
+        self.auftraege.put({'print': {'sequence_id': '0', 'command': 'project_file', 'param': platte,
                                       'url': 'file:///sdcard/' + name, 'subtask_name': name.replace('.gcode.3mf', ''),
                                       'bed_type': 'auto', 'timelapse': False, 'bed_leveling': leveln, 'flow_cali': False,
                                       'vibration_cali': False, 'layer_inspect': False, 'use_ams': bool(use_ams),
@@ -1466,9 +1467,11 @@ def naechsten_starten():
             return
         finally:
             shutil.rmtree(tmp.parent, ignore_errors=True)
-        hoehe = None
+        hoehe, platte = None, 'Metadata/plate_1.gcode'
         try:
-            g = zipfile.ZipFile(datei).read('Metadata/plate_1.gcode')[:4000].decode(errors='ignore')
+            zz = zipfile.ZipFile(datei)
+            platte = next(n for n in zz.namelist() if re.fullmatch(r'Metadata/plate_\d+\.gcode', n))
+            g = zz.read(platte)[:4000].decode(errors='ignore')
             hoehe = float(re.search(r'max_z_height: ([\d.]+)', g).group(1))
         except Exception:
             pass
@@ -1479,7 +1482,7 @@ def naechsten_starten():
                 log('Start abgebrochen: %s bleibt in der Warteschlange' % j['job'])
                 setze(startet=None, startet_titel=None, start_abbruch=False)
                 return
-            drucker.starten(name, cfg['use_ams'])
+            drucker.starten(name, cfg['use_ams'], platte=platte)
             setze(phase='druckt', job=j['job'], hoehe=hoehe, gestartet=time.time(), lief=False, fertig_100=None,
                   meldung='', startet=None, startet_titel=None, abgebrochen=False, abbruch_bis=None, bett_meldung='')
         with git_sperre:      # job_abschliessen findet den Job auch noch in offen/
