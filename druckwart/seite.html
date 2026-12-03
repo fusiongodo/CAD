@@ -342,6 +342,7 @@
 
 <script>
 let S = null;
+const tuerText = () => S && S.schieben_aus ? 'Schieben ist aus: Tür darf zu sein, Teil nach dem Druck von Hand abnehmen.' : 'Tür offen lassen.';
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uhr = t => new Date(t * 1000).toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'});
@@ -1159,7 +1160,7 @@ async function dlgZeigen(d, neu) {
       <button onclick="dlgZu()">${offen && d.halten ? 'Später (wartet in der Warteschlange)' : 'Schließen'}</button></div>
     ${offen ? `<div class="neben"><button class="text" onclick="dlgBambu()">✎ In Bambu Studio korrigieren</button>
       ${dlgSammel(d) ? `<button class="text" onclick="dlgTrennen()">Doch einzeln drucken</button>` : `<button class="text" onclick="dlgVerwerfen()">Job verwerfen</button>`}</div>
-      <div class="leise" style="font-size:12px;margin-top:10px">Liegt etwas falsch: in Bambu Studio drehen/hinlegen, mit Cmd+S speichern. Die Vorschau hier aktualisiert sich von selbst (neu slicen ca. 1 min). Tür offen lassen.</div>` : ''}
+      <div class="leise" style="font-size:12px;margin-top:10px">Liegt etwas falsch: in Bambu Studio drehen/hinlegen, mit Cmd+S speichern. Die Vorschau hier aktualisiert sich von selbst (neu slicen ca. 1 min). ${tuerText()}</div>` : ''}
     <div class="leise" id="dlg-legende" style="font-size:12px;margin-top:10px"></div>
     <div class="leise maus" style="font-size:12px;margin-top:6px">Ziehen = drehen · rechte Maustaste = verschieben · Rad = Zoom</div>`;
   dlgFertig();
@@ -1175,7 +1176,7 @@ async function dlgZeigen(d, neu) {
 async function dlgFreigeben() {
   const d = await post({aktion: 'job_freigeben', job: dlgJob, wunsch: $('dlg-wunsch').value});
   if (d.netzfehler) return;
-  zeige(d.ergebnis === 'ok' ? 'Freigegeben: startet, sobald der Drucker frei ist. Tür offen lassen.' : (d.ergebnis || 'Fehler'));
+  zeige(d.ergebnis === 'ok' ? 'Freigegeben: startet, sobald der Drucker frei ist. ' + tuerText() : (d.ergebnis || 'Fehler'));
   if (d.ergebnis === 'ok') dlgZu(true);
   laden();
 }
@@ -1267,7 +1268,9 @@ function laden() {
     const hw = halten.length ? `<section class="karte hinweis-balken"><b>${halten.length === 1 ? 'Ein Job wartet' : halten.length + ' Jobs warten'} auf deine Bestätigung:</b>
       <span>${esc(kurz(halten[0].titel, 60))}${halten.length > 1 ? ' …' : ''}</span><span class="spacer"></span>
       <button class="haupt" data-job="${esc(halten[0].job)}" onclick="vorschauDlg(this.dataset.job)">Vorschau &amp; drucken</button></section>` : '';
-    if ($('hinweis').innerHTML !== hw && $('hinweis')._stand !== hw) { $('hinweis')._stand = hw; $('hinweis').innerHTML = hw; }
+    const hw2 = (d.schieben_aus ? `<section class="karte hinweis-balken"><b>Schieben ist aus</b><span>bis die FarmLoop-Hardware sitzt: gedruckt wird ohne Abschieben, Tür darf zu sein. Fertige Teile abnehmen, dann „Ist weg“.</span></section>` : '') + hw;
+    if ($('hinweis').innerHTML !== hw2 && $('hinweis')._stand !== hw2) { $('hinweis')._stand = hw2; $('hinweis').innerHTML = hw2; }
+    if (false && $('hinweis').innerHTML !== hw && $('hinweis')._stand !== hw) { $('hinweis')._stand = hw; $('hinweis').innerHTML = hw; }
     produkteZeigen(d.produkte);
     zeitleiste(d);
     for (const [job, a] of [...jobWahl]) {

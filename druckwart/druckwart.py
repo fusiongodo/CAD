@@ -1797,7 +1797,11 @@ def naechsten_starten():
         log('Starte %s: hochladen' % j['job'])
         setze(startet=j['job'], startet_titel=j['titel'], start_abbruch=False)
         tmp = Path(tempfile.mkdtemp()) / name
-        shutil.copy(datei, tmp)
+        if schieben_aus():
+            ohne_schiebeblock(datei, tmp)
+            log('Schieben ist aus: lade %s ohne Kühl-/Schiebeblock hoch' % j['job'])
+        else:
+            shutil.copy(datei, tmp)
         try:
             dd.hochladen(str(tmp), cfg)
         except Exception as e:
@@ -1831,6 +1835,35 @@ def naechsten_starten():
     log('Gestartet: %s' % j['titel'])
 
 
+def schieben_aus():
+    """Schalter in data/config.json („schieben_aus“: true, Alex 03.12.: bis die FarmLoop-Hardware sitzt). Dann druckt
+    der Drucker ohne Kühl-/Schiebeblock, das Teil bleibt liegen, Alex nimmt es ab und meldet „Ist weg“."""
+    return bool(lade_cfg().get('schieben_aus'))
+
+
+def ohne_schiebeblock(quelle, ziel):
+    """Kopie der Druckdatei ohne den dauerdruck-Block (Kühlen + Abschieben), Prüfsumme neu. Heizungen/Lüfter aus."""
+    import hashlib
+    import zipfile
+    with zipfile.ZipFile(quelle) as zin, zipfile.ZipFile(ziel, 'w', zipfile.ZIP_DEFLATED) as zout:
+        neu = {}
+        for it in zin.infolist():
+            if re.fullmatch(r'Metadata/plate_\d+\.gcode', it.filename):
+                g = zin.read(it).decode(errors='surrogateescape')
+                g2 = re.sub(r'(?ms)^' + re.escape(dd.MARKE_START) + r'.*?^' + re.escape(dd.MARKE_ENDE) + r'[^\n]*\n',
+                            '; dauerdruck: Schieben aus (Druckwart), Teil bleibt liegen\n'
+                            'M104 S0\nM140 S0\nM106 P1 S0\nM106 P2 S0\nM106 P3 S0\n', g)
+                neu[it.filename] = g2.encode(errors='surrogateescape')
+        for it in zin.infolist():
+            if it.filename in neu:
+                zout.writestr(it, neu[it.filename])
+            elif it.filename.endswith('.gcode.md5') and it.filename[:-4] in neu:
+                zout.writestr(it, hashlib.md5(neu[it.filename[:-4]]).hexdigest().upper())
+            else:
+                zout.writestr(it, zin.read(it))
+    return all(not re.search(rb'(?m)^' + re.escape(dd.MARKE_START.encode()), v) for v in neu.values())
+
+
 def kuehl_verfolgen():
     """Ab der letzten Schicht alle 30 s die Betttemperatur mitschreiben (Kühlen + Abschieben laufen im End-G-Code)."""
     st = drucker.status
@@ -1856,7 +1889,7 @@ def kuehl_verfolgen():
     t = round(jetzt - zustand['fertig_100'])
     cfg = lade_cfg()
     a = aktuell().aufnahme
-    if not a.laeuft and not zustand.get('video_druck') and (
+    if not a.laeuft and not zustand.get('video_druck') and not schieben_aus() and (
             (bett is not None and bett <= (cfg.get('kuehl_temp') or 28) + 1)
             or t >= (cfg['kuehlen_min'] - 1) * 60 or zustand.get('sofort')):
         setze(video_druck=True)    # Druckdatei kühlt gleich fertig und schiebt: Video ab jetzt
@@ -1944,12 +1977,27 @@ def schritt():
             if not zustand['lief']:
                 setze(lief=True)
             kuehl_verfolgen()
+            st = drucker.status
+            if (gs == 'RUNNING' and schieben_aus() and not zustand.get('aus_gestoppt') and st.get('total_layer_num')
+                    and (st.get('layer_num') or 0) >= st['total_layer_num'] and st.get('nozzle_target_temper') == 0):
+                # Datei hat noch den Schiebeblock (vor dem Abschalten hochgeladen): Teil ist fertig, Düse aus → stoppen
+                setze(aus_gestoppt=True)
+                log('Schieben ist aus: Teil fertig, stoppe vor dem Kühl-/Schiebeblock')
+                drucker.stop()
             if gs == 'PAUSE' and not zustand.get('pause_gemeldet'):
                 setze(pause_gemeldet=True)
                 push('Druckwart: Drucker pausiert', 'Fehler %s bei %s' % (drucker.status.get('print_error'),
                                                                            zustand['job']))
             elif gs != 'PAUSE' and zustand.get('pause_gemeldet'):
                 setze(pause_gemeldet=False)
+        elif zustand['lief'] and (schieben_aus() and (gs == 'FINISH' or (gs in ('FAILED', 'IDLE') and zustand.get('aus_gestoppt')))):
+            kuehl_auswerten()
+            ereignis('druckende', None, {'schieben_aus': True})
+            text = 'Schieben ist aus: Teil abnehmen, dann „Ist weg“ drücken.'
+            teil_blieb_liegen(versuche=0)
+            setze(phase='bereit', meldung='', bett_meldung=text, aus_gestoppt=False)
+            push('Druckwart: fertig, bitte abnehmen', '%s ist fertig. %s' % (titel_von(zustand.get('zuletzt')), text),
+                 kamerabild(0), prio='default')
         elif zustand['lief'] and gs == 'FINISH':
             kuehl_auswerten()
             ereignis('druckende', None, {'kuehlverlauf_s_C': zustand.get('kuehl'), 'kuehl_text': zustand.get('kuehl_text')})
@@ -1972,7 +2020,8 @@ def schritt():
                                                                  'hoehe_rest': zustand.get('hoehe_rest')})
             cfg = lade_cfg()
             rest = zustand.get('hoehe_rest')
-            if rest is not None and rest >= cfg.get('min_hoehe_abbruch', 10) and zustand['modus'] == 'auto':
+            if rest is not None and rest >= cfg.get('min_hoehe_abbruch', 10) and zustand['modus'] == 'auto' \
+                    and not schieben_aus():
                 # unbeaufsichtigt: selbst abräumen, Job bei leerem Bett verwerfen (unverändert, 15.2)
                 abraeumen_starten('verworfen', 'Druck endete mit %s, Fehler %s' % (gs, fehler))
                 push('Druckwart: Druck fehlgeschlagen, räume ab',
@@ -2155,6 +2204,8 @@ def aktion(a, job=None, d=None):
         bett_leeren()
         setze(phase='bereit', meldung='', abgebrochen=False, abbruch_bis=None)
         return 'Bett frei gemeldet' + (', es geht weiter' if zustand['modus'] == 'auto' else '. Automatik ist aus.')
+    elif a == 'bett_abschieben' and schieben_aus():
+        return 'Schieben ist ausgeschaltet (bis die FarmLoop-Hardware sitzt). Bitte von Hand abnehmen, dann „Ist weg“.'
     elif a == 'bett_abschieben':          # ganzes Bett abschieben; Job bleibt, wie er ist (15.3)
         with aktuell().sperre:
             phase = zustand['phase']      # frisch: das Kamerabild oben dauert, Job-Knöpfe laufen evtl. parallel
@@ -2241,6 +2292,8 @@ def aktion(a, job=None, d=None):
                 time.strftime('%Y-%m-%d %H:%M'), aktuell().name, job, ', '.join(tags), text)) + '\n')
         ereignis('alex_kommentar', None, {'kommentar_job': job, 'beobachtung': tags, 'text': text})
         return 'Kommentar gespeichert'
+    elif a == 'jetzt_schieben' and schieben_aus():
+        return 'Schieben ist ausgeschaltet'
     elif a == 'jetzt_schieben' and phase == 'raeumt':   # Alex: nicht weiter auf 28 °C warten (warmer Raum)
         st = drucker.status
         if zustand.get('sofort') or not (zustand.get('meldung') or '').startswith('Lüfter laufen'):
@@ -2486,7 +2539,7 @@ def status_json():
     erledigt.sort(key=lambda e: e['_sort'], reverse=True)
     for e in erledigt:
         e.pop('_sort')
-    return {'jetzt': jetzt, 'plaetze': plaetze, 'jobs': jobs, 'erledigt': erledigt[:20], 'log': log_zeilen[-20:],
+    return {'jetzt': jetzt, 'schieben_aus': schieben_aus(), 'plaetze': plaetze, 'jobs': jobs, 'erledigt': erledigt[:20], 'log': log_zeilen[-20:],
             'produkte': produkte}
 
 
