@@ -1,7 +1,7 @@
 ---
 titel: FarmLoop Bieger + Stopper + Füße (Platte 3), 6 h, 187 g – von Hand abnehmen
 projekt: druckwart
-prio: 2
+prio: 1
 angelegt: 2026-12-03
 datei: druckqueue/dateien/2-2026-12-03-farmloop-bieger/farmloop_bieger_fuesse.gcode.3mf
 quelle: MakerWorld 1776315 FarmLoop Stage 1 X1C/P1S/P1P (3D Farmers), FarmLoop_Stage1_XP_V5.3mf, Platte 3
