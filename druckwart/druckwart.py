@@ -1757,6 +1757,14 @@ def aktion(a, job=None, d=None):
                 time.strftime('%Y-%m-%d %H:%M'), aktuell().name, job, ', '.join(tags), text)) + '\n')
         ereignis('alex_kommentar', None, {'kommentar_job': job, 'beobachtung': tags, 'text': text})
         return 'Kommentar gespeichert'
+    elif a == 'jetzt_schieben' and phase == 'raeumt':   # Alex: nicht weiter auf 28 °C warten (warmer Raum)
+        st = drucker.status
+        if zustand.get('sofort') or not (zustand.get('meldung') or '').startswith('Lüfter laufen'):
+            return 'Schiebt schon ab'
+        ereignis('alex_jetzt_schieben', {'jetzt.jpg': kamerabild(0)}, {'bett_C': st.get('bed_temper'), 'phase': phase})
+        setze(sofort=True)
+        log('Jetzt abschieben (Alex): Abkühlen beendet bei Bett %.1f °C' % (st.get('bed_temper') or 0))
+        return 'Schiebt jetzt ab (Bett %.1f °C)' % (st.get('bed_temper') or 0)
     elif a == 'jetzt_schieben':
         st = drucker.status
         fertig = bool(st.get('total_layer_num')) and (st.get('layer_num') or 0) >= st['total_layer_num']

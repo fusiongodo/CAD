@@ -479,7 +479,11 @@ function bettBlock(p) {
   const z = p.zustand, id = p.id, l = z.auf_bett || [];
   let h = '<div class="bk">Auf dem Bett</div>';
   const schiebt = z.phase === 'raeumt';
-  if (schiebt) h += `<div class="bettunter"><b>Schiebt ab:</b> <span class="leise">${esc(z.meldung || '')}</span></div>`;
+  if (schiebt) {
+    const kuehlt = !z.sofort && (z.meldung || '').startsWith('Lüfter laufen');
+    h += `<div class="bettunter"><b>Schiebt ab:</b> <span class="leise">${esc(z.meldung || '')}</span></div>`;
+    if (kuehlt) h += `<div class="bknoepfe"><button class="haupt" onclick="los('jetzt_schieben', null, 'Nicht weiter abkühlen und jetzt abschieben? Ein warmes Teil haftet fester, die Platte kann mitrutschen. Tür offen lassen.', '${id}')">⏩ Jetzt schieben (nicht weiter abkühlen)</button></div>`;
+  }
   else if (!l.length) h += '<div class="bettleer"><span class="punkt"></span>Bett ist leer</div>';
   const nochmal = l.some(e => e.versuche);
   h += l.map(e => `<div class="bettzeile">${(e.art === 'eigen' || e.art === 'rest') && e.job ? vorschau(e.job, 'mittel') : ''}
