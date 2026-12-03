@@ -47,6 +47,10 @@ Wofür das Teil ist, in 1–3 Sätzen.
 - `datei:` Pfad im Repo (bevorzugt 3MF, sonst STL). Kann ein Chat keine Binärdatei hochladen, zeigt `datei:` auf die Quelle im Projekt-Repo.
 - Unbekannte Werte leer lassen, nicht raten.
 - `ergebnis:` passt / Problem: … / Folgeversion: … . Bei verworfen: `ergebnis: verworfen: <Grund>`.
+- Optional, vom Druckwart genutzt: `projekt_3mf:` Projekt-3MF, aus der zusammengelegt wird (sonst `datei:`), `platte:` Plattennummer
+  darin. Beim Zusammenlegen im Druckwart (KONZEPT_ZUSTAND.md 16) bekommt der Sammeljob `aus:` (kommagetrennte Ausgangsjobs) und
+  jeder Ausgangsjob `zusammen_in:` (Sammeljob); die Ausgangsjobs liegen dann in `verworfen/` und folgen dem Sammeljob nach
+  `erledigt/` bzw. `verworfen/`. „Trennen“ holt sie zurück nach `offen/`.
 
 ## Abläufe
 

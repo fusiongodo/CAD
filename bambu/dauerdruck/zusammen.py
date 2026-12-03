@@ -345,6 +345,86 @@ def zusammenfuehren(ziel, quellen):
     return meldungen
 
 
+def herausloesen(quelle, ziel, platte_nr=None):
+    """Aus einer 3MF mit mehreren Platteneinträgen (Projekt oder geslicte .gcode.3mf mit Geometrie) eine Projekt-3MF
+    mit genau dieser einen Platte machen (KONZEPT_ZUSTAND 16.8): nur ihre Objekte, kein G-Code, keine Slice-Infos,
+    keine Vorschaubilder. platte_nr: bei geslicten Dateien die mit Metadata/plate_<n>.gcode, sonst die einzige belegte.
+    Gibt die Plattennummer zurück. SystemExit mit Grund, wenn es nicht geht."""
+    z = zipfile.ZipFile(quelle)
+    namen = z.namelist()
+    if '3D/3dmodel.model' not in namen or 'Metadata/model_settings.config' not in namen:
+        raise SystemExit('nur fertiger Druckcode, kein Projekt')
+    model = z.read('3D/3dmodel.model').decode()
+    ms = z.read('Metadata/model_settings.config').decode()
+    platten = {}
+    for m in re.finditer(r'  <plate>.*?</plate>\n', ms, re.S):
+        nr = int(re.search(r'key="plater_id" value="(\d+)"', m.group(0)).group(1))
+        platten[nr] = (m.group(0), re.findall(r'key="object_id" value="(\d+)"', m.group(0)))
+    if platte_nr is None:
+        g = [int(x) for x in re.findall(r'Metadata/plate_(\d+)\.gcode$', '\n'.join(namen), re.M)]
+        belegt = [n for n, (_, o) in platten.items() if o]
+        platte_nr = g[0] if len(g) == 1 else (belegt[0] if len(belegt) == 1 else None)
+        if platte_nr is None:
+            raise SystemExit('mehrere belegte Platten, keine angegeben')
+    if platte_nr not in platten or not platten[platte_nr][1]:
+        raise SystemExit('Platte %s ist leer' % platte_nr)
+    plate, objs = platten[platte_nr]
+    objs = set(objs)
+    for oid in objs:
+        block = re.search(r'  <object id="%s">.*?\n  </object>\n' % oid, ms, re.S)
+        if not block:
+            raise SystemExit('Objekt %s ohne Einstellungen' % oid)
+        if any(e not in ('0', '1') for e in re.findall(r'key="extruder" value="(\d+)"', block.group(0))):
+            raise SystemExit('mehrere Filamente')
+    # Modell: nur Objekte/Items dieser Platte, nur ihre Teil-Dateien
+    model = re.sub(r'  <item objectid="(\d+)"[^>]*/>\n?',
+                   lambda m: m.group(0) if m.group(1) in objs else '', model)
+    model = re.sub(r'  <object id="(\d+)"[^>]*>.*?</object>\n?',
+                   lambda m: m.group(0) if m.group(1) in objs else '', model, flags=re.S)
+    dateien = set(p.lstrip('/') for p in re.findall(r'p:path="(/3D/Objects/[^"]+)"', model))
+    if not dateien or any(d not in namen for d in dateien):
+        raise SystemExit('Netze der Teile fehlen in der Datei')
+    plate = re.sub(r'key="plater_id" value="\d+"', 'key="plater_id" value="1"', plate)
+    plate = re.sub(r'    <metadata key="(thumbnail_file|thumbnail_no_light_file|top_file|pick_file|pattern_bbox_file|'
+                   r'gcode_file)" value="[^"]*"/>\n', '', plate)
+    obj_bloecke = ''.join(m.group(0) for m in re.finditer(r'  <object id="(\d+)">.*?\n  </object>\n', ms, re.S)
+                          if m.group(1) in objs)
+    assemble = ''.join(m.group(0) for m in re.finditer(r'   <assemble_item object_id="(\d+)"[^>]*/>\n', ms)
+                       if m.group(1) in objs)
+    ms_neu = '<?xml version="1.0" encoding="UTF-8"?>\n<config>\n' + obj_bloecke + plate + \
+        '  <assemble>\n' + assemble + '  </assemble>\n</config>\n'
+    rels = '<?xml version="1.0" encoding="UTF-8"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">\n' + \
+        ''.join(' <Relationship Target="/%s" Id="rel-%d" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>\n'
+                % (d, i + 1) for i, d in enumerate(sorted(dateien))) + '</Relationships>\n'
+    with zipfile.ZipFile(ziel, 'w', zipfile.ZIP_DEFLATED) as zout:
+        for it in z.infolist():
+            n = it.filename
+            if (n in ('3D/3dmodel.model', '3D/_rels/3dmodel.model.rels', 'Metadata/model_settings.config',
+                      'Metadata/slice_info.config', 'Metadata/cut_information.xml', 'Metadata/filament_sequence.json')
+                    or (n.startswith('3D/Objects/') and n not in dateien)
+                    or re.match(r'Metadata/(plate_\d+\.(gcode|gcode\.md5|json)|.*\.png)$', n)
+                    or n.startswith('Auxiliaries/')):
+                continue
+            zout.writestr(it, z.read(n))
+        zout.writestr('3D/3dmodel.model', model)
+        zout.writestr('3D/_rels/3dmodel.model.rels', rels)
+        zout.writestr('Metadata/model_settings.config', ms_neu)
+    return platte_nr
+
+
+def pruefen(pfad):
+    """Für die Warteschlange (16.1): passt diese Ein-Platten-Projekt-3MF allein vor die Abschiebe-Grenze?
+    Gibt {material, bett, duese, grund} zurück (grund leer = zusammenlegbar)."""
+    p = Platte(pfad, 0)
+    info = {'material': str(_erst(p.ps.get('filament_type')) or ''), 'bett': str(p.ps.get('curr_bed_type') or ''),
+            'duese': str(_erst(p.ps.get('nozzle_diameter')) or ''), 'grund': ''}
+    try:
+        anordnen(p.objekte)
+    except SystemExit:
+        info['grund'] = 'zu groß für eine gemeinsame Platte'
+    return info
+
+
 if __name__ == '__main__':
     if len(sys.argv) < 4:
         sys.exit(__doc__)

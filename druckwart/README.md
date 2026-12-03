@@ -200,6 +200,17 @@ macht ffmpeg daraus `data/videos/<drucker>/<Datum>_<art>.mp4` + `.json` (Job, wa
 Die letzten 80 je Drucker bleiben. Seite: „▶ Schiebe-Videos“ im Block „Auf dem Bett“ (Liste, Player, Tempo 1×/4×/16×);
 während des Schiebens „● Video läuft“. API: `GET /api/videos?p=<id>`, `GET /api/video/<id>/<datei>.mp4` (mit Range).
 
+## Jobs zusammenlegen (03.12.2026, KONZEPT_ZUSTAND.md 16)
+
+In der Warteschlange hat jeder Job, der auf eine gemeinsame Platte passt, ein Häkchen (Projekt-3MF mit einer Platte, ein
+Filament, nicht zu groß; Prüfung `zus_quelle` → `bambu/dauerdruck/zusammen.py` `herausloesen`/`pruefen`, gecacht). Ab dem
+ersten Haken zeigen die anderen Zeilen, warum sie nicht dazu passen (Material, Bett, Düse) oder einzeln gedruckt werden.
+„Zusammenlegen“ (Leiste unten) → Aktion `jobs_zusammenlegen` {jobs}: legt die Teile mit `zusammenfuehren` auf eine Platte,
+slict, legt einen Sammeljob an (`halten`, Vorschau zum Bestätigen, `aus:` = Ausgangsjobs) und schiebt die Ausgangsjobs mit
+`zusammen_in:` nach `verworfen/`. Wird der Sammeljob gedruckt oder verworfen, ziehen die Ausgangsjobs nach
+(`ausgangsjobs_nachziehen`). „Trennen“ bzw. im Vorschau-Dialog „Doch einzeln drucken“ → `job_trennen`: Ausgangsjobs zurück
+nach `offen/`, Sammeljob verworfen. Platten-Auswahl (Produkte) und Job-Auswahl schließen sich gegenseitig aus.
+
 ## Ereignis-Log (Trainingsdaten)
 
 Jeder Schritt, der zu einer Entscheidung führt, landet als Ordner in `data/ereignisse/<Tag>/<Uhrzeit>_<drucker>_<art>/`:

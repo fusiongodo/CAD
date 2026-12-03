@@ -559,3 +559,191 @@ immer mit `hoehe_unbekannt` geschoben wird. Alex drückt dann „Alles abschiebe
 
 `zustand.auf_bett`, `zustand.bett_meldung`, die `stopp_*`-Felder aus 14.5 (bleiben), `start_gleich` (jetzt: Automatik an, Phase `bereit`,
 `auf_bett` leer, Drucker steht, nichts wird hochgeladen). `fremd {name, laeuft}` bleibt nur für den Chip „läuft“.
+
+## 16. Jobs in der Warteschlange zusammenlegen (03.12.2026, Konzept Fable, noch nicht gebaut)
+
+Alex' Wunsch: Viele kleine Drucke in der Warteschlange nerven (jeder heißt Aufheizen, Kühlen, Abschieben). Er will **in der Warteschlange**
+ankreuzen, welche Jobs auf eine Platte kommen, und das dort auslösen. Heute geht „Zusammen drucken“ nur für Druckplatten der Produktliste.
+
+Grundsatz: dasselbe Muster wie in der Produktliste (Häkchen, Leiste unten, Vorschau-Dialog, Job gehalten bis „Ja, drucken“). Kein neuer
+Bildschirm. Schlägt etwas fehl, ändert sich an der Warteschlange **nichts**.
+
+### 16.1 Welche Jobs sind zusammenlegbar
+
+Der Server liefert je offenem Job ein Feld `zus` (16.9). Die Quelle für das Zusammenlegen wird in dieser Reihenfolge gesucht:
+
+1. `datei` ist ein Projekt-3MF mit genau einer Platte → direkt (wie heute `zusammen.py`).
+2. `datei` (oder `projekt_3mf`, neues optionales Feld) ist ein Projekt oder eine geslicte `.gcode.3mf` **mit Geometrie** und mehreren
+   Platten → die eine belegte Platte wird **herausgelöst** (neuer Baustein 16.8). Welche Platte: bei geslicten Dateien die mit
+   `Metadata/plate_<n>.gcode`, sonst Feld `platte: <n>`, sonst die einzige belegte.
+3. Sonst (reiner G-Code, STL, Datei fehlt) → nicht zusammenlegbar.
+
+Befund 03.12.: Die FarmLoop-Jobs sind `.gcode.3mf` aus „Platte exportieren“. Sie enthalten noch `3D/3dmodel.model`, die Netze der Teile
+dieser einen Platte und die Projekteinstellungen (7 Platteneinträge, 6 davon leer). Der Satz „geslicte Dateien gehen nicht“ stimmt für
+sie also nur, weil `zusammen.py` heute „genau eine Platte“ verlangt. **Von Opus zu prüfen**, ob das Herauslösen daraus sauber slict; wenn
+nicht, gilt für solche Jobs Weg über `projekt_3mf` (Original ins Repo kopieren).
+
+Feste Ausschlussgründe (Job bekommt kein Häkchen):
+
+| Grund | Text in der Zeile |
+|---|---|
+| keine Geometrie in der Datei | „Einzeln drucken: nur fertiger Druckcode, kein Projekt“ |
+| Platte allein passt nicht vor Y 195 | „Einzeln drucken: zu groß für eine gemeinsame Platte“ |
+| Teile der Platte nutzen mehr als ein Filament | „Einzeln drucken: mehrere Filamente“ |
+| Datei fehlt | „Einzeln drucken: Druckdatei fehlt“ |
+
+Kein Ausschluss: Support-Sperre (`auto: nein – Slice baut Support`), „wartet auf Bestätigung“, schon zusammengelegter Job (16.4).
+Jobs in `druckt/` stehen nicht in der Warteschlange und sind damit nie wählbar.
+
+Abhängig von der Auswahl (Häkchen bleibt, wird aber gesperrt, sobald etwas anderes gewählt ist): Material, Bett-Typ, Düse müssen gleich
+sein. Das Material kommt aus der Projektdatei (Filament 1), nicht aus `auto_material`, damit es auch bei gesperrten Jobs bekannt ist.
+
+### 16.2 Warteschlange: Anzeige
+
+- **Häkchen** vor dem Titel jedes zusammenlegbaren Jobs (Klasse `.wahl` wie in der Produktliste, Titel ist das Label). Tooltip:
+  „Anhaken: diesen Job mit anderen auf eine Platte legen“. Gewählte Zeile blau hinterlegt (wie `.platte.gewaehlt`).
+- **Nicht zusammenlegbar:** kein Häkchen. Der Grund steht **nur, solange mindestens ein Job angehakt ist**, als graue Zeile unter dem
+  Titel (Texte oben). Ohne Auswahl sieht die Warteschlange aus wie heute, nur mit Häkchen. So liest Alex den Grund genau dann, wenn er
+  sich fragt, warum er etwas nicht ankreuzen kann.
+- **Passt nicht zur Auswahl:** Häkchen grau/gesperrt, Zeile blass, darunter „Passt nicht dazu: PLA, ausgewählt ist PETG“ (bzw.
+  „anderer Bett-Typ“, „andere Düse“).
+- Über der Tabelle, rechts neben der Überschrift „Warteschlange“, klein und grau, nur wenn mindestens zwei Jobs zusammenlegbar sind:
+  „Kleine Drucke anhaken und auf eine Platte legen“.
+- Die Auswahl lebt in einer `Map` (Job → Titel, Minuten, Material) und wird beim Neuzeichnen der Tabelle wieder gesetzt. Verschwindet ein
+  gewählter Job aus der Warteschlange (Drucker hat ihn gestartet), fliegt er aus der Auswahl: Meldung „<Titel> druckt inzwischen und ist
+  aus der Auswahl“.
+
+### 16.3 Leiste unten (dieselbe `#sammel`)
+
+Eine Leiste für beide Listen. Es gibt immer nur **eine** Auswahl: Wer in der Warteschlange anhakt, hebt eine Platten-Auswahl in der
+Produktliste auf und umgekehrt (kein Mischen in Version 1).
+
+| Zustand | Zeile 1 (fett) | Zeile 2 (klein) | Hauptknopf |
+|---|---|---|---|
+| 1 Job | „1 Job ausgewählt“ | „Noch mindestens einen weiteren Job anhaken“ | „Zusammenlegen“, gesperrt |
+| n ≥ 2 | „n Jobs ausgewählt“ | „ein Druck statt n, ca. 1 h 09 (Summe der Einzelzeiten)“, bei fehlender Zeit „ + k × Zeit noch unbekannt“ | **„Zusammenlegen“** |
+
+Daneben wie heute „Auswahl aufheben“. Der Knopf heißt bewusst nicht „drucken“: Er baut nur den gemeinsamen Job, gedruckt wird nach der
+Vorschau.
+
+### 16.4 Ablauf beim Drücken
+
+1. Wartedialog: „n Jobs werden auf eine Platte gelegt und geslict … (bis ca. 2 min)“.
+2. Server (`jobs_zusammenlegen`, unter `start_sperre` + `git_sperre`, damit kein Drucker einen der Jobs greift):
+   prüfen, dass alle Jobs noch in `offen/` liegen → Quellen bestimmen/herauslösen → `zusammenfuehren` → `dq.cmd_neu` (slicen,
+   Abschiebeblock) → neuer Job **gehalten** → erst jetzt die Ausgangsjobs ablegen (16.5) → ein Commit.
+3. Vorschau-Dialog des neuen Jobs öffnet sich (wie heute nach „Zusammen drucken“), mit den Hinweisen aus `zusammen.py`.
+   „Ja, drucken“ gibt frei wie immer. Der Textknopf „Job verwerfen“ heißt bei einem Sammeljob **„Doch einzeln drucken“** (= Trennen, 16.6).
+4. Dialog schon zu: Meldung „Gemeinsame Platte ist vorbereitet und wartet in der Warteschlange“.
+
+Ist ein gewählter Job selbst schon ein Sammeljob, wird seine Platte normal mit verwendet; in der Buchführung zählen seine Ausgangsjobs
+(flach, keine Verschachtelung); er selbst geht nach `verworfen/` mit `ergebnis: ersetzt durch <neuer Sammeljob>`.
+
+**Der neue Job**
+
+| Feld | Regel |
+|---|---|
+| `titel` | „Zusammen: A + B + C“. Je Ausgangstitel nur der Teil vor dem ersten „ (“ oder „,“ (Zeiten/Gramm/Plattennummern fallen weg). Über 90 Zeichen: „Zusammen: A + n weitere“. |
+| `projekt` | gleich, wenn alle gleich, sonst `mehrere` |
+| `prio` | die dringendste der Ausgangsjobs (kleinste Zahl). Nicht pauschal 1: Alex räumt hier auf, er startet nichts. |
+| `angelegt` / Jobname | Datum des **ältesten** Ausgangsjobs → der Sammeljob steht dort, wo der erste gewählte Job stand. Kurzname `zusammen-<n>-jobs-<HHMM>`. |
+| `aus` | neue Liste: Jobnamen der Ausgangsjobs |
+| Produkt-Teile | Vereinigung aller `--teil`-Verknüpfungen der Ausgangsjobs |
+| `drucker_wunsch` | übernommen, wenn alle denselben haben, sonst leer |
+| `einstellungen.stuetzen` | Will ein Ausgangsjob Stützen ausdrücklich → „wie Ausgangsjobs“ (keine Support-Sperre). Sonst leer: baut der Slice Support, greift die Support-Sperre und Alex bestätigt in der Vorschau wie heute. |
+| `halten` | „ja – wartet auf Bestätigung in der Vorschau“ |
+| Notiz | „Im Druckwart zusammengelegt aus: <Titel 1>; <Titel 2> …“ + Hinweise aus `zusammen.py` |
+
+### 16.5 Was mit den Ausgangsjobs passiert
+
+**Entscheidung: Sie verlassen `offen/` und liegen in `verworfen/` mit `ergebnis: zusammengelegt in <Sammeljob>` und Feld
+`zusammen_in: <Sammeljob>`.** Kein neuer Ordner. Grund: Status = Ordner ist die Regel der Queue; blieben sie in `offen/`, würde
+`queue.py naechster` oder ein Chat sie ein zweites Mal drucken. Ihre Dateien in `dateien/` bleiben liegen (wandern nie).
+
+- **Sammeljob gedruckt** (`erledigt/`): Ausgangsjobs wandern mit nach `erledigt/`, `gedruckt_am` gleich, `ergebnis: gedruckt zusammen mit
+  <Sammeltitel>`. So stimmt die Historie je Teil. In der Liste „Gedruckt“ erscheint nur der Sammeljob (Jobs mit `zusammen_in` werden dort
+  nicht als eigene Zeile gezeigt).
+- **Sammeljob verworfen** (Knopf oder automatisch nach Fehldruck): Ausgangsjobs bleiben in `verworfen/`, `ergebnis: verworfen mit <Sammeltitel>`.
+- **Sammeljob gestoppt / „Nochmal drucken“:** ändert nichts an den Ausgangsjobs.
+
+In der Warteschlange zeigt die Zeile des Sammeljobs unter dem Titel klein: „enthält: A · B · C“ (statt „gehört zu keinem Produkt“, eine
+Produktzugehörigkeit steht zusätzlich darunter).
+
+### 16.6 Rückweg: „Trennen“
+
+Knopf **„Trennen“** in der Zeile jedes Sammeljobs in der Warteschlange (zwischen „nach vorn“ und „verwerfen“) und als „Doch einzeln
+drucken“ im Vorschau-Dialog. Server `job_trennen`: Ausgangsjobs zurück nach `offen/` (Felder `zusammen_in` und `ergebnis` leer, `auto` und
+`halten` wie vorher, Produkt-Verknüpfungen zurück), Sammeljob nach `verworfen/` mit `ergebnis: getrennt`. Geht nur, solange der Sammeljob in
+`offen/` liegt.
+
+„✕ verwerfen“ am Sammeljob verwirft alles (siehe Rückfrage). Wer nur einen Job herausnehmen will: Trennen und neu anhaken.
+
+### 16.7 Texte
+
+| Stelle | Text |
+|---|---|
+| Hauptknopf Leiste | „Zusammenlegen“ |
+| Wartedialog | „n Jobs werden auf eine Platte gelegt und geslict … (bis ca. 2 min)“ |
+| Erfolg (Dialog zu) | „Gemeinsame Platte ist vorbereitet und wartet in der Warteschlange“ |
+| Knopf Zeile | „Trennen“ (Tooltip: „wieder einzelne Jobs daraus machen“) |
+| Rückfrage Trennen | „„<Titel>“ trennen? Die n Jobs stehen danach wieder einzeln in der Warteschlange.“ |
+| Meldung Trennen | „Getrennt: n Jobs stehen wieder einzeln in der Warteschlange“ |
+| Rückfrage verwerfen (Sammeljob) | „„<Titel>“ verwerfen? Alle n enthaltenen Jobs werden nicht gedruckt. Einzeln behalten: „Trennen“.“ |
+| Passt nicht auf eine Platte | „Passt nicht auf eine Platte: <k> Teile hätten keinen Platz vor der Abschiebe-Grenze. Einen Job abwählen und nochmal.“ |
+| Ein Teil zu breit | „Passt nicht: <Titel> ist zu breit für das Bett.“ |
+| Material/Bett/Düse (falls doch erst am Server bemerkt) | „Nicht zusammen druckbar: <Titel A> ist PETG, <Titel B> ist PLA.“ |
+| Job inzwischen gestartet/weg | „<Titel> druckt inzwischen. Auswahl prüfen und nochmal.“ |
+| Herauslösen scheitert | „<Titel>: Platte lässt sich nicht aus der Datei lösen. Einzeln drucken.“ |
+| Slicen scheitert | „Slicen fehlgeschlagen: <Grund>. Die Jobs stehen unverändert in der Warteschlange.“ |
+| Netz | „Druckwart nicht erreichbar“ |
+
+Alle Fehler erscheinen im Wartedialog (wie heute), die Auswahl bleibt bestehen, damit Alex nur einen Job abwählen muss. Bei jedem Fehler
+gilt: nichts wurde verschoben, die halb gebaute Datei in `daten/zusammen/` wird gelöscht.
+
+Support im gemeinsamen Slice ist kein Fehler: Der Job entsteht, die Vorschau zeigt die bestehende Support-Warnung, Alex entscheidet dort.
+
+### 16.8 Neuer Baustein: Platte herauslösen (`bambu/dauerdruck/zusammen.py`)
+
+`herausloesen(quelle, platte_nr, ziel)`: aus einer 3MF mit mehreren Platteneinträgen eine Projekt-3MF mit genau einer Platte machen
+(nur die Objekte dieser Platte, Platteneinträge der anderen und aller G-Code/Slice-Info raus, Vorschaubilder raus). Abbruch, wenn die Platte
+leer ist, Netze fehlen oder ihre Objekte nicht alle Filament 1 nutzen. Das Ergebnis geht unverändert in `zusammenfuehren`.
+`zusammen.py` behält seine Regel „genau eine Platte“. Ergebnis je Datei zwischenspeichern (Cache wie `platten_cache`), damit `zus` im
+Status nicht bei jedem Abruf rechnet.
+
+### 16.9 Statusfelder und Aktionen
+
+Je Job in `jobs`: `zus: {ok, grund, material, bett, duese}` (`grund` = Text aus 16.1, leer wenn ok) und `aus: [{job, titel}]` (nur
+Sammeljobs). Aktionen: `jobs_zusammenlegen {jobs: [...]}` → wie `zusammen_vorbereiten` Rückgabe `job_info` + `meldungen` oder `{fehler}`;
+`job_trennen {job}`. `queue.py`: Felder `aus`, `zusammen_in`, `projekt_3mf`, `platte` im README ergänzen.
+
+### 16.10 Handy
+
+- Häkchen 22 px vor dem Titel, der ganze Titel ist Tippfläche. Grund-Zeilen umbrechen unter dem Titel, nie abgeschnitten.
+- Leiste wie heute am unteren Rand in voller Breite: Text oben, darunter „Zusammenlegen“ (42 px hoch, volle Breite) und „Auswahl aufheben“.
+- „Trennen“ steht in der Knopfreihe der Zeile; „enthält: …“ bricht um.
+- Wartedialog und Vorschau sind die bestehenden Dialoge, nichts Neues.
+
+### 16.11 Der Stand heute (03.12.) nach diesem Konzept
+
+| Job | Datei | Anzeige |
+|---|---|---|
+| FarmLoop Bett-Clips (Platte 4), 15 min, PETG | geslicte `.dauer.gcode.3mf`, Geometrie der Platte drin | Häkchen (über Herauslösen) |
+| FarmLoop Schieber + Kopfabdeckung (Platte 5), 54 min, PETG | ebenso | Häkchen (über Herauslösen) |
+| FarmLoop Bieger + Stopper + Füße (Platte 3), 6 h | geslicte `.gcode.3mf`, liegt diagonal über das ganze Bett | kein Häkchen: „Einzeln drucken: zu groß für eine gemeinsame Platte“ |
+| Patientenblende V3 korrigiert, PLA, Support-Sperre | Projekt-3MF, eine Platte | Häkchen; sobald ein PETG-Job gewählt ist: „Passt nicht dazu: PLA, ausgewählt ist PETG“ |
+| QV Hohlräder ohne Griff-Kragen, PLA | Projekt-3MF, eine Platte, liegt in `druckt/` | nicht in der Warteschlange; käme er zurück, wäre er mit der Patientenblende zusammenlegbar (beide PLA) |
+
+Heute sinnvoll: **Bett-Clips + Schieber** → ein Druck von gut 1 h statt zwei, Titel „Zusammen: FarmLoop Bett-Clips + FarmLoop Schieber +
+Kopfabdeckung P1S“, Prio 2, Projekt druckwart. Der Bieger bleibt Handarbeit in Bambu Studio. Die Patientenblende hat gerade keinen
+PLA-Partner in der Warteschlange.
+
+Falls das Herauslösen aus den geslicten FarmLoop-Dateien nicht sauber slict: `~/Downloads/FarmLoop_Stage1_XP_V5.3mf` einmal nach
+`druckqueue/dateien/` kopieren und bei den beiden Jobs `projekt_3mf` + `platte: 4` bzw. `5` eintragen.
+
+### 16.12 Offene Punkte und Risiken
+
+- Herauslösen aus einer geslicten Datei ist ungetestet (nur Dateiinhalt geprüft). Erst Bett-Clips + Schieber als Probelauf slicen und in der Vorschau ansehen.
+- Sammeljob schlägt beim Druck fehl und wird automatisch verworfen: Die Ausgangsjobs sind dann auch weg (wie heute jeder verworfene Job).
+  „Trennen“ gibt es nur in der Warteschlange.
+- Mischen von Produkt-Druckplatten und Warteschlangen-Jobs in einer Auswahl: bewusst nicht in Version 1.
+- Die Zeit in der Leiste ist die Summe der Einzelzeiten; der echte Wert (meist kürzer) steht erst nach dem Slicen in der Vorschau.

@@ -132,6 +132,9 @@
   .wahl input { width: 18px; height: 18px; flex: none; margin: 0; accent-color: var(--blau); cursor: pointer; }
   .wahl .pn { min-width: 0; overflow-wrap: anywhere; }
   .platte.gewaehlt { background: var(--blau-h); border-radius: 10px; }
+  #jobs tr.gewaehlt td { background: var(--blau-h); }
+  #jobs tr.passtnicht td { opacity: .55; }
+  #jobs .wahl b { overflow-wrap: anywhere; }
   .sammel { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 8; display: none; align-items: center;
     gap: 14px; background: var(--karte); border: 1px solid var(--blau); border-radius: 14px; padding: 10px 12px 10px 16px;
     box-shadow: 0 8px 28px rgba(0,0,0,.18); width: max-content; max-width: calc(100vw - 24px); }
@@ -284,7 +287,7 @@
     </section>
   </div>
 
-  <h2>Warteschlange</h2>
+  <h2>Warteschlange <span class="leise" id="jobs-tipp" style="font-size:13px;font-weight:400"></span></h2>
   <section class="karte" style="padding:6px 10px">
     <table>
       <thead id="jobs-kopf"><tr><th></th><th></th><th>Teil</th><th class="opt">Dauer</th><th class="opt">Material</th><th>Start – Ende</th><th></th></tr></thead>
@@ -310,7 +313,7 @@
 <div class="meldung" id="meldung"></div>
 <div class="sammel" id="sammel" role="region" aria-label="Zusammen drucken">
   <div><b id="sammel-n"></b><div class="leise" style="font-size:12px" id="sammel-zeit"></div></div>
-  <button class="haupt" id="sammel-los" onclick="zusammenDrucken()">🖨 Zusammen drucken</button>
+  <button class="haupt" id="sammel-los" onclick="sammelLos()">🖨 Zusammen drucken</button>
   <button class="text" onclick="auswahlLeeren()">Auswahl aufheben</button>
 </div>
 <div class="lupe" id="lupe" onclick="this.classList.remove('da')"><img id="lupe-bild" alt=""></div>
@@ -913,7 +916,7 @@ function produkteZeigen(liste) {
         <div class="teile">${kompZeilen(pr, k)}</div></details>`;
     }).join('')}</section>`).join('') || '<section class="karte leise">Noch keine Stücklisten (CAD/produkte/*.json).</section>';
   if (auswahl.size) {       // Auswahl aufräumen: Platte inzwischen in der Queue oder verschwunden → nicht unsichtbar mitzählen
-    const da = new Set([...document.querySelectorAll('.wahl input')].map(x => x.dataset.rel));
+    const da = new Set([...document.querySelectorAll('.platte .wahl input')].map(x => x.dataset.rel));
     [...auswahl.keys()].forEach(rel => { if (!da.has(rel)) auswahl.delete(rel); });
     sammelZeigen();
   }
@@ -975,19 +978,22 @@ async function drucken(produkt, teil, name) {
 // ---------------- Zusammen drucken: mehrere Druckplatten auswählen → eine Platte (Server legt sie zusammen)
 const auswahl = new Map();     // rel → {key, min, name}
 function waehlen(cb) {
+  if (cb.checked && jobWahl.size) { jobWahl.clear(); jobsZeichnen(); }
   if (cb.checked) auswahl.set(cb.dataset.rel, {key: cb.dataset.key, min: +cb.dataset.min || 0, n: +cb.dataset.n || 1, name: cb.dataset.name});
   else auswahl.delete(cb.dataset.rel);
-  document.querySelectorAll('.wahl input').forEach(x => {     // dieselbe Platte kann in mehreren Komponenten stehen
+  document.querySelectorAll('.platte .wahl input').forEach(x => {     // dieselbe Platte kann in mehreren Komponenten stehen
     if (x.dataset.rel === cb.dataset.rel) { x.checked = cb.checked; x.closest('.platte').classList.toggle('gewaehlt', cb.checked); }
   });
   sammelZeigen();
 }
 function auswahlLeeren() {
   auswahl.clear();
-  document.querySelectorAll('.wahl input').forEach(x => { x.checked = false; x.closest('.platte').classList.remove('gewaehlt'); });
+  document.querySelectorAll('.platte .wahl input').forEach(x => { x.checked = false; x.closest('.platte').classList.remove('gewaehlt'); });
   sammelZeigen();
 }
 function sammelZeigen() {
+  if (jobWahl.size) return jobSammelZeigen();
+  $('sammel-los').textContent = '🖨 Zusammen drucken';
   const wahl = [...auswahl.values()], n = wahl.length, min = wahl.reduce((s, a) => s + a.min, 0);
   const teile = wahl.reduce((s, a) => s + a.n, 0), ohne = wahl.filter(a => !a.min).length;
   $('sammel').classList.toggle('da', n > 0);
@@ -998,6 +1004,71 @@ function sammelZeigen() {
     : `ein Druck, ca. ${dauer(min)}${ohne ? ` + ${ohne} × Zeit noch unbekannt` : ''} (Summe der Einzelzeiten)`;
   $('sammel-los').disabled = n < 2;
 }
+function sammelLos() { return jobWahl.size ? jobsZusammenlegen() : zusammenDrucken(); }
+
+// ---------------- Jobs in der Warteschlange zusammenlegen (KONZEPT_ZUSTAND.md 16)
+const jobWahl = new Map();     // job → {titel, min, material, bett, duese}
+function jobWaehlen(cb) {
+  const j = (S ? S.jobs : []).find(x => x.job === cb.dataset.job);
+  if (!j) return;
+  if (cb.checked) {
+    if (auswahl.size) auswahlLeeren();
+    jobWahl.set(j.job, {titel: kurz(j.titel, 50), min: j.dauer_min || 0, material: j.zus.material, bett: j.zus.bett, duese: j.zus.duese});
+  } else jobWahl.delete(j.job);
+  jobsZeichnen();
+  sammelZeigen();
+}
+function jobWahlLeeren() { jobWahl.clear(); jobsZeichnen(); sammelZeigen(); }
+function jobSammelZeigen() {
+  const wahl = [...jobWahl.values()], n = wahl.length, min = wahl.reduce((s, a) => s + a.min, 0), ohne = wahl.filter(a => !a.min).length;
+  $('sammel').classList.add('da');
+  document.body.classList.add('sammelt');
+  $('sammel-n').textContent = n === 1 ? '1 Job ausgewählt' : `${n} Jobs ausgewählt`;
+  $('sammel-zeit').textContent = n < 2 ? 'Noch mindestens einen weiteren Job anhaken'
+    : `ein Druck statt ${n}, ca. ${dauer(min)} (Summe der Einzelzeiten)${ohne ? ` + ${ohne} × Zeit noch unbekannt` : ''}`;
+  $('sammel-los').textContent = 'Zusammenlegen';
+  $('sammel-los').disabled = n < 2;
+}
+// Passt ein Job zur aktuellen Auswahl? Gibt den Grund zurück, warum nicht ('' = passt)
+function jobPasstNicht(j) {
+  const a = [...jobWahl.values()][0];
+  if (!a || jobWahl.has(j.job)) return '';
+  if (j.zus.material !== a.material) return `Passt nicht dazu: ${j.zus.material || '?'}, ausgewählt ist ${a.material || '?'}`;
+  if (j.zus.bett !== a.bett) return 'Passt nicht dazu: anderer Bett-Typ';
+  if (j.zus.duese !== a.duese) return 'Passt nicht dazu: andere Düse';
+  return '';
+}
+async function jobsZusammenlegen() {
+  const jobs = [...jobWahl.keys()];
+  if (jobs.length < 2) return;
+  dlgWarte(`${jobs.length} Jobs werden auf eine Platte gelegt und geslict … (bis ca. 2 min)`);
+  letzterKnopf = null;
+  const r = await post({aktion: 'jobs_zusammenlegen', jobs});
+  const d = r.ergebnis || {};
+  const offen = $('dlg').classList.contains('da') && !dlgJob;
+  if (r.netzfehler || d.fehler || !d.job) {
+    const text = r.netzfehler ? 'Druckwart nicht erreichbar' : (d.fehler || (typeof d === 'string' ? d : '') || 'Fehler beim Zusammenlegen');
+    if (offen) $('dlg-3d').innerHTML = `<div class="warte">${esc(text)}</div>`; else zeige(text);
+    return;
+  }
+  jobWahl.clear();
+  sammelZeigen(); $('sammel').classList.remove('da'); document.body.classList.remove('sammelt');
+  laden();
+  if (!offen) return zeige('Gemeinsame Platte ist vorbereitet und wartet in der Warteschlange');
+  dlgZeigen(d);
+}
+async function jobTrennen(job, titel, n) {
+  if (!confirm(`„${titel}“ trennen? Die ${n} Jobs stehen danach wieder einzeln in der Warteschlange.`)) return false;
+  const d = await post({aktion: 'job_trennen', job});
+  if (d.netzfehler) return false;
+  zeige(d.ergebnis || 'ok'); laden();
+  return true;
+}
+function jobVerwerfen(b) {
+  const n = +b.dataset.n || 0, t = b.dataset.titel;
+  los('verwerfen', b.dataset.job, n ? `„${t}“ verwerfen? Alle ${n} enthaltenen Jobs werden nicht gedruckt. Einzeln behalten: „Trennen“.` : `„${t}“ verwerfen?`);
+}
+
 async function zusammenDrucken() {
   const wahl = [...auswahl.values()];
   if (wahl.length < 2) return;
@@ -1080,7 +1151,7 @@ async function dlgZeigen(d, neu) {
       ${offen ? `<button class="haupt" ${d.startbar ? '' : 'disabled'} onclick="dlgFreigeben()">Ja, drucken</button>` : ''}
       <button onclick="dlgZu()">${offen && d.halten ? 'Später (wartet in der Warteschlange)' : 'Schließen'}</button></div>
     ${offen ? `<div class="neben"><button class="text" onclick="dlgBambu()">✎ In Bambu Studio korrigieren</button>
-      <button class="text" onclick="dlgVerwerfen()">Job verwerfen</button></div>
+      ${dlgSammel(d) ? `<button class="text" onclick="dlgTrennen()">Doch einzeln drucken</button>` : `<button class="text" onclick="dlgVerwerfen()">Job verwerfen</button>`}</div>
       <div class="leise" style="font-size:12px;margin-top:10px">Liegt etwas falsch: in Bambu Studio drehen/hinlegen, mit Cmd+S speichern. Die Vorschau hier aktualisiert sich von selbst (neu slicen ca. 1 min). Tür offen lassen.</div>` : ''}
     <div class="leise" id="dlg-legende" style="font-size:12px;margin-top:10px"></div>
     <div class="leise maus" style="font-size:12px;margin-top:6px">Ziehen = drehen · rechte Maustaste = verschieben · Rad = Zoom</div>`;
@@ -1101,6 +1172,11 @@ async function dlgFreigeben() {
   if (d.ergebnis === 'ok') dlgZu(true);
   laden();
 }
+function dlgSammel(d) { const j = (S ? S.jobs : []).find(x => x.job === d.job); return j && (j.aus || []).length ? j : null; }
+async function dlgTrennen() {
+  const j = (S ? S.jobs : []).find(x => x.job === dlgJob);
+  if (j && await jobTrennen(j.job, j.titel, j.aus.length)) dlgZu(true);
+}
 async function dlgVerwerfen() {
   if (!confirm('Job verwerfen?')) return;
   const d = await post({aktion: 'verwerfen', job: dlgJob});
@@ -1119,12 +1195,22 @@ document.addEventListener('keydown', e => {
 });
 
 function jobZeile(j, nr, d) {
-  return `<tr class="${j.auto ? '' : 'manuell'}">
+  const zus = j.zus || {}, gewaehlt = jobWahl.has(j.job), passt = zus.ok ? jobPasstNicht(j) : '';
+  const titel = `<b>${esc(j.titel)}</b> <span class="leise">· ${esc(j.projekt)}${j.prio == 1 ? ' · <b>dringend</b>' : ''}</span>`;
+  const kopf = zus.ok
+    ? `<label class="wahl" title="Anhaken: diesen Job mit anderen auf eine Platte legen"><input type="checkbox" data-job="${esc(j.job)}"
+        ${gewaehlt ? 'checked' : ''} ${passt ? 'disabled' : ''} onchange="jobWaehlen(this)"><span class="pn">${titel}</span></label>`
+    : titel;
+  const enthaelt = (j.aus || []).length ? `<div class="gehoert">enthält: ${j.aus.map(a => esc(a.titel)).join(' · ')}</div>` : '';
+  return `<tr class="${j.auto ? '' : 'manuell'}${gewaehlt ? ' gewaehlt' : ''}${passt ? ' passtnicht' : ''}">
     <td><span class="nr">${j.auto ? nr : '–'}</span></td>
     <td class="bildzelle"><div class="bilder">${vorschau(j.job)}${g3d(j.job)}</div></td>
-    <td><b>${esc(j.titel)}</b> <span class="leise">· ${esc(j.projekt)}${j.prio == 1 ? ' · <b>dringend</b>' : ''}</span>
+    <td>${kopf}
+      ${jobWahl.size && !zus.ok ? `<div class="gehoert">Einzeln drucken: ${esc(zus.grund || 'nicht zusammenlegbar')}</div>` : ''}
+      ${passt ? `<div class="gehoert">${esc(passt)}</div>` : ''}
       ${j.grund ? `<div class="grund">Nicht automatisch: ${esc(j.grund)}</div>` : ''}
-      ${j.gehoert && j.gehoert.length ? j.gehoert.map(g => `<div class="gehoert">gehört zu: ${esc(g)}</div>`).join('') : '<div class="gehoert">gehört zu keinem Produkt</div>'}</td>
+      ${enthaelt}
+      ${j.gehoert && j.gehoert.length ? j.gehoert.map(g => `<div class="gehoert">gehört zu: ${esc(g)}</div>`).join('') : (enthaelt ? '' : '<div class="gehoert">gehört zu keinem Produkt</div>')}</td>
     <td class="zahl opt">${j.dauer_min ? dauer(j.dauer_min) : '–'}</td>
     <td class="opt">${esc(j.material)}${j.gramm ? ' · ' + esc(j.gramm) + ' g' : ''}</td>
     <td class="zahl">${j.start ? tagUhr(j.start) + ' – ' + tagUhr(j.ende) + (d.plaetze.length > 1 ? `<div class="leise">${esc(name(j.platz))}${j.wunsch ? ' (fest)' : ''}</div>` : '') : '–'}</td>
@@ -1132,7 +1218,8 @@ function jobZeile(j, nr, d) {
       ${j.halten ? `<button class="klein haupt" data-job="${esc(j.job)}" onclick="vorschauDlg(this.dataset.job)">Vorschau &amp; drucken</button>`
                  : `<button class="klein" data-job="${esc(j.job)}" onclick="vorschauDlg(this.dataset.job)" title="3D-Vorschau">👁 Vorschau</button>`}
       ${j.prio != 1 ? `<button class="klein" data-job="${esc(j.job)}" onclick="los('dringend', this.dataset.job)" title="nach vorn (Prio 1)">⬆ nach vorn</button>` : ''}
-      <button class="klein blass" data-job="${esc(j.job)}" data-titel="${esc(j.titel)}" onclick="los('verwerfen', this.dataset.job, '„' + this.dataset.titel + '“ verwerfen?')" title="verwerfen">✕ verwerfen</button></div></td></tr>`;
+      ${(j.aus || []).length ? `<button class="klein" data-job="${esc(j.job)}" data-titel="${esc(j.titel)}" data-n="${j.aus.length}" onclick="jobTrennen(this.dataset.job, this.dataset.titel, this.dataset.n)" title="wieder einzelne Jobs daraus machen">Trennen</button>` : ''}
+      <button class="klein blass" data-job="${esc(j.job)}" data-titel="${esc(j.titel)}" data-n="${(j.aus || []).length}" onclick="jobVerwerfen(this)" title="verwerfen">✕ verwerfen</button></div></td></tr>`;
 }
 function fertigZeile(e, heute) {
   if (e.um === undefined) e.um = (String(e.ergebnis || '').match(/gedruckt \d\d\.\d\d\. (\d\d:\d\d)/) || [])[1] || '';
@@ -1153,6 +1240,16 @@ function fertigZeile(e, heute) {
       data-vor="${esc(e.kommentar || '')}" onclick="kommentar(this.dataset.job, this.dataset.titel, this.dataset.vor)">💬${e.kommentiert || e.beobachtung ? ' ✓' : ''}</button></td></tr>`;
 }
 let jobsStand = '', erledigtStand = '';
+function jobsZeichnen() {
+  const d = S;
+  if (!d) return;
+  let nr = 0;
+  const jh = d.jobs.map(j => jobZeile(j, j.auto ? ++nr : 0, d)).join('') || '<tr><td class="leise" style="border-top:0">Warteschlange leer.</td></tr>';
+  if (jh !== jobsStand) { jobsStand = jh; $('jobs').innerHTML = jh; einsetzen3d(); }
+  $('jobs-kopf').style.display = d.jobs.length ? '' : 'none';
+  const tipp = d.jobs.filter(j => (j.zus || {}).ok).length >= 2 ? 'Kleine Drucke anhaken und auf eine Platte legen' : '';
+  if ($('jobs-tipp').textContent !== tipp) $('jobs-tipp').textContent = tipp;
+}
 function laden() {
   fetch('api/status').then(r => r.json()).then(d => {
     S = d;
@@ -1165,10 +1262,12 @@ function laden() {
     if ($('hinweis').innerHTML !== hw && $('hinweis')._stand !== hw) { $('hinweis')._stand = hw; $('hinweis').innerHTML = hw; }
     produkteZeigen(d.produkte);
     zeitleiste(d);
-    let nr = 0;
-    const jh = d.jobs.map(j => jobZeile(j, j.auto ? ++nr : 0, d)).join('') || '<tr><td class="leise" style="border-top:0">Warteschlange leer.</td></tr>';
-    if (jh !== jobsStand) { jobsStand = jh; $('jobs').innerHTML = jh; }
-    $('jobs-kopf').style.display = d.jobs.length ? '' : 'none';
+    for (const [job, a] of [...jobWahl]) {
+      const j = d.jobs.find(x => x.job === job);
+      if (!j || !(j.zus || {}).ok) { jobWahl.delete(job); zeige(`${a.titel} druckt inzwischen und ist aus der Auswahl`); }
+    }
+    if (jobWahl.size || !auswahl.size) sammelZeigen();
+    jobsZeichnen();
     const heute = new Date(d.jetzt * 1000).toLocaleDateString('sv-SE');
     const eh = d.erledigt.map(e => fertigZeile(e, heute)).join('') || '<tr><td class="leise">–</td></tr>';
     if (eh !== erledigtStand) { erledigtStand = eh; $('erledigt').innerHTML = eh; }
