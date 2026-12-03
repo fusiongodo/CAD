@@ -13,7 +13,7 @@ einstellungen:
   material:
   dauer:
   gramm:
-drucker:
+drucker: unten (Druckwart)
 gedruckt_am:
 ergebnis:
 auto: druckqueue/dateien/2-2026-12-03-f20-schott-st2-stutzen-mit-innengewinde-/f20_schott_test.dauer.gcode.3mf
