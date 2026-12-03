@@ -24,4 +24,4 @@ fertig_um: 21:07
 kuehlen: NUR FESTE ZEIT: geschoben bei ca. 29.3 °C, M190 hat nicht gewartet; 100 %→Ende 16.9 min, Bett 55.0 → 30.8 (nach 13 min) → 29.3 °C
 ---
 
-
+**Alex 03.12. 21:09:** Platte wurde wieder vom Bett geschoben Objekte sind noch auf Platte
