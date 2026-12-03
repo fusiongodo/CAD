@@ -88,8 +88,8 @@ def lade_cfg(p=None):
     p = p or aktuell()
     cfg = dict(dd.STANDARD)
     cfg.update({'use_ams': False, 'ntfy_url': '', 'ntfy_topic': '',
-                'nachschieben_auto': False,
-                'hoehe_unbekannt': 240})       # Abschieben auf Ansage: Freifahrt bei unbekannter Höhe (KONZEPT 13)   # 02.12.: Platte rutscht oft mit, Nachschieben homt Z dann auf der verschobenen Platte
+                'nachschieben_auto': False,    # 02.12.: Platte rutscht oft mit, Nachschieben homt Z dann auf der verschobenen Platte
+                'hoehe_unbekannt': 240})       # Abschieben auf Ansage: Freifahrt bei unbekannter Höhe (KONZEPT 13)
     roh = config_roh()
     cfg.update({k: v for k, v in roh.items() if k != 'drucker'})
     for e in drucker_eintraege():
@@ -297,10 +297,15 @@ def referenz_pfad(z=None):
     return o / 'referenz.jpg'
 
 
+def teil_hoehe():
+    """Höhe dessen, was auf dem Bett liegen kann. Nach Abschieben auf Ansage (raeumen_hoehe) unbekannt: Fremdes kann höher sein."""
+    return None if zustand.get('raeumen_hoehe') else zustand.get('hoehe')
+
+
 def foto_stufe(cfg):
     """Bett so weit hoch wie sicher (Bett oben = ganze Platte im Bild): kleinste Stufe >= Teilhöhe + 10 mm,
     für die es ein Referenzbild gibt. Teilhöhe unbekannt → höchste Stufe (Bett am weitesten unten)."""
-    hoehe = zustand.get('hoehe')
+    hoehe = teil_hoehe()
     o = aktuell().ordner
     da = [int(z) for z in sorted(cfg.get('foto_stufen') or []) if (o / ('referenz_z%d.jpg' % z)).exists()
           or (int(z) == int(cfg['foto_z']) and (o / 'referenz.jpg').exists())] or [int(cfg['foto_z'])]
@@ -1089,7 +1094,7 @@ def _bett_pruefen(art):
         return None, None, 'Kein Referenzbild: Bett leer machen und „Referenzbild aufnehmen“ drücken.'
     if drucker.zustand() not in ('RUNNING', 'PREPARE', 'PAUSE', 'SLICING'):
         # Bett auf Fotohöhe hoch; Düse hinten links über dem Schacht, mind. 10 mm über der Teilhöhe
-        ziel = max(z, (zustand.get('hoehe') or 0) + 10)
+        ziel = max(z, (teil_hoehe() or 0) + 10)
         drucker.gcode('G90\nG1 X%.1f Y%.1f F12000\nG1 Z%.1f F900\nM400' % (cfg['park_x'], cfg['park_y'], ziel))
         time.sleep(15)
     drucker.licht(True)
@@ -1436,7 +1441,8 @@ def schritt():
             setze(phase='bereit', meldung='', raeumen_nach=None, raeumen_hoehe=None)
             push('Druckwart: abgeräumt' + (' – Job wieder in der Warteschlange' if nach == 'offen'
                                            else ', Bett ist leer' if nach == 'frei' else ''),
-                 'Bett ist leer, es geht weiter.', jpeg, prio='default')
+                 'Bett ist leer, es geht weiter.' if zustand['modus'] == 'auto' else 'Bett ist leer. Automatik ist aus.',
+                 jpeg, prio='default')
         else:
             text = warum or (('Abschieben hat nicht gereicht (%.1f %% verändert). Platte prüfen und gerade einlegen, '
                               'Rest von Hand abnehmen, dann „Bett ist frei“.') if ansage else
@@ -1527,7 +1533,8 @@ def aktion(a, job=None, d=None):
         if drucker.zustand() in LAUFEND:
             return 'Drucker druckt gerade'
         if wunsch == 'offen':
-            if phase != 'fehler' or not zustand.get('job'):
+            if not zustand.get('job') or not (phase == 'fehler' or (phase == 'belegt'
+                                                                    and zustand.get('raeumen_nach') == 'offen')):
                 return 'Nur bei gestopptem Druck mit Job'
             abraeumen_starten('offen', 'Knopf „Abschieben, dann nochmal drucken“', ansage=True)
         elif wunsch == 'frei':
@@ -1538,14 +1545,15 @@ def aktion(a, job=None, d=None):
             if phase not in ('fehler', 'belegt'):
                 return 'Nur bei Fehler oder belegtem Bett'
             if not zustand.get('job'):
-                return 'Ohne Job ist die Teilhöhe unbekannt: bitte „Abschieben lassen“'
+                return 'Ohne Job ist die Teilhöhe unbekannt: bitte von Hand abräumen, dann „Bett frei“'
             vorher = zustand.get('raeumen_nach')
             if phase == 'belegt' and vorher == 'offen':      # „Nochmal abschieben“ nach Abschieben auf Ansage
                 abraeumen_starten('offen', 'Knopf auf der Seite, nochmal', ansage=True)
             else:
                 nach = 'verworfen' if phase == 'fehler' or vorher == 'verworfen' else 'erledigt'
                 # „Verwerfen … → Reste ja“ ist Alex' Ansage: von oben schieben (KONZEPT 13.2)
-                abraeumen_starten(nach, 'Knopf auf der Seite, Phase %s' % phase, ansage=phase == 'fehler')
+                abraeumen_starten(nach, 'Knopf auf der Seite, Phase %s' % phase,
+                                  ansage=phase == 'fehler' or bool(zustand.get('raeumen_hoehe')))
         return 'Abräumen gestartet: erst abkühlen, dann abschieben (ca. 30 min)'
     elif a == 'fertig_abgenommen':
         # Alex hat das Teil schon von Hand abgenommen: Druck (Kühlen/Schiebeblock) beenden, nicht mehr abschieben
