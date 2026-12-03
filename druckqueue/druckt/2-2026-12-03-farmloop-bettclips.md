@@ -13,7 +13,7 @@ einstellungen:
   material: PETG
   dauer: 15 min
   gramm: 2
-drucker:
+drucker: unten (Druckwart)
 gedruckt_am:
 ergebnis:
 auto: druckqueue/dateien/2-2026-12-03-farmloop-bettclips/farmloop_bettclips.dauer.gcode.3mf
