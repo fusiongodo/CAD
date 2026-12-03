@@ -57,29 +57,31 @@ Widersprüche in den Quellen:
 
 ### 1.2 Kaufteile
 
-| Teil | je QV | gesamt | Wo | Quelle |
-|---|---|---|---|---|
-| NEMA 17, 42 Ncm, D-Welle, Schaft bis 24 ab Flansch | 1 | 2 | Getriebeplatte | ihht-pi `Materialliste/README.md`, `gen_getriebe.py` (`SHAFT_LANG`) |
-| Kugellager 6203-2RS (17 × 40 × 12) | 2 | 4 | Exzenterzapfen | ihht-pi `CAD/quetschventil/README.md` |
-| Kugellager 6200 (10 × 30 × 9) | 1 | 2 | Steg | `gen_gegenlager.py` |
-| M8 × 70 Sechskant DIN 933 | 1 | 2 | Stahlkern der Welle | `gen_getriebe.py` (`M8_*`) |
-| Madenschraube M5 × 8, Innensechskant | 1 | 2 | Ritzel | ihht-pi README |
-| M3 × 8 | 1 | 2 | Hohlrad-Hals radial | `gen_getriebe.py` |
-| M3 × 12 | 10 | 20 | 2 × Platte → Amboss Mitte, 4 × Steg, 4 × Rahmen → Getriebepfosten | `gen_rahmen.py`, ihht-pi README |
-| M3 × 20 | 4 | 8 | von hinten durch Riegel und Platte in die Amboss-Ecken (im Kasten) | `ihht/kasten.py` (`QV_SCHRAUBEN`, „gleiche M3 x 20“), `development_wand.md` |
-| M3 × 10 | 4 | 8 | Motor an Getriebeplatte | abgeleitet: M3 × 8 (ihht-pi README) + „Motorschrauben 2 länger“ (Drucklog 01.12.) |
-| M3 × 12 zusätzlich, nur für den Tischtest | 4 | 8 | Amboss-Ecken von hinten, solange kein Riegel dazwischen ist | ihht-pi README (6 × M3 × 12) |
-| Silikonschlauch 6/12 (QV hi), 8/14 (QV lo) | 2 Stränge | 4 Stränge | Durchgang oben und unten | `schlauchplan_fable.py` |
-| Kabelbinder bis 3,6 breit | bis 4 | bis 8 | Schlitze 4 × 1,8 in den Ambossen | ihht-pi README |
-| Fett | – | – | Gleitstellen der Welle | ihht-pi README („ein Tropfen Fett hilft“) |
+| Nr. im Bild | Teil | je QV | gesamt | Wo | Quelle |
+|---|---|---|---|---|---|
+| 13 | NEMA 17, 42 Ncm, D-Welle, Schaft bis 24 ab Flansch | 1 | 2 | Getriebeplatte | ihht-pi `Materialliste/README.md`, `gen_getriebe.py` (`SHAFT_LANG`) |
+| 6 | Kugellager 6203-2RS (17 × 40 × 12) | 2 | 4 | Exzenterzapfen | ihht-pi `CAD/quetschventil/README.md` |
+| 2 | Kugellager 6200 (10 × 30 × 9) | 1 | 2 | Steg | `gen_gegenlager.py` |
+| 1 | M8 × 70 Sechskant DIN 933 | 1 | 2 | Stahlkern der Welle | `gen_getriebe.py` (`M8_*`) |
+| – | Madenschraube M5 × 8, Innensechskant | 1 | 2 | Ritzel | ihht-pi README |
+| – | M3 × 8 | 1 | 2 | Hohlrad-Hals radial | `gen_getriebe.py` |
+| – | M3 × 12 | 10 | 20 | 2 × Platte → Amboss Mitte, 4 × Steg, 4 × Rahmen → Getriebepfosten | `gen_rahmen.py`, ihht-pi README |
+| – | M3 × 20 | 4 | 8 | von hinten durch Riegel und Platte in die Amboss-Ecken (im Kasten) | `ihht/kasten.py` (`QV_SCHRAUBEN`, „gleiche M3 x 20“), `development_wand.md` |
+| – | M3 × 20 DIN 933 Sechskant, SW 5,5 (nur für Probe A in 1.7, statt 2 der M3 × 20 oben) | 2 | 4 | untere Amboss-Ecken, von der Seite mit Maulschlüssel | nicht in der Doku, Vorschlag aus 1.7 |
+| – | M3 × 10 | 4 | 8 | Motor an Getriebeplatte | abgeleitet: M3 × 8 (ihht-pi README) + „Motorschrauben 2 länger“ (Drucklog 01.12.) |
+| – | M3 × 12 zusätzlich, nur für den Tischtest | 4 | 8 | Amboss-Ecken von hinten, solange kein Riegel dazwischen ist | ihht-pi README (6 × M3 × 12) |
+| – | Silikonschlauch 6/12 (QV hi), 8/14 (QV lo) | 2 Stränge | 4 Stränge | Durchgang oben und unten | `schlauchplan_fable.py` |
+| – | Kabelbinder bis 3,6 breit | bis 4 | bis 8 | Schlitze 4 × 1,8 in den Ambossen | ihht-pi README |
+| – | Fett | – | – | Gleitstellen der Welle | ihht-pi README („ein Tropfen Fett hilft“) |
 
 - Alle M3 schneiden ihr Gewinde selbst in Kernlöcher Ø 2,6. Kopfform: Zylinderkopf (Senkungen Ø 6,4 × 3,2 in der Bodenplatte).
-- ⚠ offen: Der Steg 6200 ist 7,2 dick, eine M3 × 12 greift nur 4,8 in den Amboss. Die Amboss-Eckbohrungen gehen durch (34 lang), M3 × 16 hätte Platz. Belegt ist nur M3 × 12.
+- ⚠ offen: Der Steg 6200 ist 7,2 dick, eine M3 × 12 greift nur 4,8 in den Amboss. Die Amboss-Eckbohrungen gehen durch (34 lang), M3 × 16 hätte Platz. Belegt ist nur M3 × 12. Die Steg-Schrauben sitzen in derselben durchgehenden Eckbohrung wie die M3 × 20 von hinten, von beiden Seiten: hinten 8 tief, vorn 4,8 tief, dazwischen bleiben rund 21 frei, keine Kollision (`gen_rahmen.py`).
 - ⚠ offen: Länge der Schlauchstücke je QV. Belegt ist nur: 55 freier Schlauch im QV, Gesamtlängen siehe Kapitel 6.
 - ⚠ offen: Motortyp und Kabel/Stecker am Motor (in der Materialliste nur „42 Ncm, wie Gerät 1“).
 
 ### 1.3 Werkzeug
 
+- Maulschlüssel SW 5,5 (nur für Probe A in 1.7).
 - Innensechskant 2,5 (M3 Zylinderkopf) und 2,5 für die Madenschraube M5, möglichst als kurzer Bit mit Ratsche.
 - Schlüssel SW 13 für die M8, oder der gedruckte Akkuschrauber-Aufsatz (`druck/m8_akkuschrauber_aufsatz.3mf`, gedruckt 26.11.).
 - Steckgriff v2, um das Hohlrad von Hand zu drehen.
@@ -119,7 +121,7 @@ Koordinaten des Ventils: Hauptachse = Welle. „Vorn“ ist die Steg-Seite, „h
    - Prüfen: Ritzel wackelt nicht, Zähne reichen bis etwa 20 vor die Platte.
 3. **Probe-Zusammenbau auf dem Tisch.** Getriebe-Einheit von hinten ansetzen: Die 4 Pfosten zeigen zur Bodenplatte, der Zapfen Ø 14 der Welle geht in die Bohrung der Getriebeplatte, das Ritzel fädelt axial ins Hohlrad (Hohlrad dabei leicht drehen). 4 × M3 × 12 von **vorn** durch die Löcher der Bodenplatte (außen neben den Ambossen, x ±40 / y ±15) in die Pfosten.
    - Prüfen: Von Hand am Hohlrad (Steckgriff) 360° drehen: kein Hakeln, Verdrehspiel am Ritzel etwa 0,3.
-   - Prüfen: Spalt Lager–Amboss in den Endlagen: zu 5,0, offen 12,0, Neutralstellung beide 8,5 (Sollwerte für e 3,5).
+   - Prüfen: Spalt **Hülse**–Amboss in den Endlagen, von der Hülse aus gemessen: zu ≈ 4,0, offen ≈ 11,0, Neutralstellung beide ≈ 7,5. Rechnung: Spalt = 8,5 ∓ e − Wand, mit e 3,5 und Hülse Wand 1,0 (außen 42,4, `qv_huelsen_3mf.py`). Die Werte 5,0 / 12,0 / 8,5 aus `gen_rahmen.py` gelten für das blanke 6203 ohne Hülse.
    - Prüfen mit Schlauch: In der Zu-Stellung ist der Schlauch dicht (durchblasen). Frühere Ventile ohne Zapfen-Welle dichteten nicht ganz (VERSUCHE V8), das ist der wichtigste Test.
 4. Motorkabel erst im Kasten anschließen. **Schalter AUS, bevor das Motorkabel gesteckt oder gezogen wird.**
 
@@ -130,7 +132,9 @@ Koordinaten des Ventils: Hauptachse = Welle. „Vorn“ ist die Steg-Seite, „h
 - Einlegen von vorn, vor dem Steg (1.4 Schritt 7): Schlauch an beiden Amboss-Enden zwischen die Führungsstege drücken (Innenabstand 15,6). Welle dabei in Neutralstellung (beide Spalte gleich).
 - Optional je Amboss-Ende ein Kabelbinder durch das Schlitzpaar.
 - Prüfen: Schlauch sitzt mittig unter der Lagerbahn (15 vor der Bodenplatte), ist nicht verdreht und steht an beiden Seiten über. Im Kasten liegen die Schlauchenden bei X ±21,5 (innen) und ±98,5 (außen), also je 3 über das Amboss-Ende hinaus.
-- ⚠ offen: Der Rahmen ist für 6/12 ausgelegt. 8/14 hat dieselbe Wand (zu-Spalt passt), ist aber offen 2 breiter als der Spalt 12 und liegt flach 17,3 breit. Ob QV lo mit 8/14 ganz öffnet und der Schlauch in den Führungsstegen sitzt, zeigt erst der Tischtest.
+- Spalte mit Hülse Wand 1,0: zu ≈ 4,0, offen ≈ 11,0, neutral ≈ 7,5 (siehe 1.5). Beide Schläuche haben 3 Wand, zu werden sie also um 2,0 überpresst (ohne Hülse wären es 1,0).
+- ⚠ offen: Auch 6/12 öffnet nicht ganz (Außen-Ø 12 > Spalt 11), der offene Schlauch bleibt 1 gedrückt. 8/14 bleibt offen 3 gedrückt (14 > 11) und liegt flach 17,3 breit, breiter als die Führungsstege (15,6). Der Rahmen ist für 6/12 ohne Hülse ausgelegt. Ob der Durchfluss offen reicht und der Schlauch in den Führungsstegen sitzt, zeigt erst der Tischtest.
+- ⚠ offen: In Neutralstellung (7,5) sind beide Stränge schon gedrückt, 6/12 um 4,5 und 8/14 um 6,5.
 - ⚠ offen: Schlauch nachträglich wechseln geht nur mit abgenommenem Steg (M8 heraus, 4 × M3 lösen).
 
 ### 1.7 Einsetzen in den Kasten
@@ -156,7 +160,7 @@ Ablauf nach Doku („Riegel unten zuerst auf den Boden schrauben, dann die QVs a
 
 Vorschlag, vor dem endgültigen Einbau einmal trocken zu proben (ohne Schläuche, in der rechten Wannenhälfte):
 
-- **Probe A:** Getriebe-Einheit zuerst lose hinter den Riegel stellen (bis an die Rückwand), dann die Fronthälfte von vorn aufschieben und das Ritzel dabei ins Hohlrad fädeln. Die 2 unteren M3 × 20 vorher von hinten in die Riegel-Löcher stecken (sie stehen 17 nach hinten, die Lücke bis zur Getriebeplatte ist 18) und mit einem flachen Schlüssel von der Seite anziehen. Dafür bräuchte es Sechskantkopf statt Zylinderkopf.
+- **Probe A:** Getriebe-Einheit zuerst lose hinter den Riegel stellen (bis an die Rückwand), dann die Fronthälfte von vorn aufschieben und das Ritzel dabei ins Hohlrad fädeln. Die 2 unteren M3 × 20 vorher von hinten in die Riegel-Löcher stecken (sie stehen 17 nach hinten, die Lücke bis zur Getriebeplatte ist 18) und mit einem Maulschlüssel SW 5,5 von der Seite anziehen. Ein Inbus passt axial nicht in die 18 Lücke, darum hier **M3 × 20 DIN 933 Sechskant** (Kaufteile 1.2) statt Zylinderkopf.
 - **Probe B:** QV komplett von oben absenken und nur oben verschrauben. Dann hängt es nur am losen Riegel oben und ist unten nicht gehalten. Reicht vermutlich nicht.
 - Geht beides nicht, ist das ein Konstruktionspunkt (z. B. Schraube von vorn durch Steg und Amboss, oder Zugangslöcher in der Getriebeplatte). Nichts davon ist konstruiert.
 
