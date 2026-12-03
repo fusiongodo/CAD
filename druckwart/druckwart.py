@@ -737,6 +737,8 @@ def job_info(stem):
             'geaendert': bool(dd_datei) and (REPO / meta.get('datei', 'x')).exists()
                          and (REPO / meta['datei']).stat().st_mtime > dd_datei.stat().st_mtime + 1,
             'datei': meta.get('datei', ''), 'vorlage': meta.get('vorlage', ''),
+            'aus': [{'job': x, 'titel': kurztitel(dq.parse(job_pfad(x)[1])[0].get('titel', x)) if job_pfad(x)[1] else x}
+                    for x in [x.strip() for x in (meta.get('aus') or '').split(',') if x.strip()]],
             'grund': auto[4:].strip(' –-') if auto.startswith('nein') and not sperre_support else ''}
 
 
@@ -843,6 +845,7 @@ def zusammen_vorbereiten(auswahl):
 # ---------------------------------------------------------------- Jobs in der Warteschlange zusammenlegen (KONZEPT 16)
 
 _zus_cache = {}
+_zus_sperre = threading.Lock()
 
 
 def zus_quelle(meta):
@@ -856,32 +859,42 @@ def zus_quelle(meta):
         return None, {'ok': False, 'grund': 'nur fertiger Druckcode, kein Projekt', 'material': '', 'bett': '', 'duese': ''}
     platte = meta.get('platte') or None
     schluessel = (str(datei), datei.stat().st_mtime, platte)
-    if schluessel in _zus_cache:
-        return _zus_cache[schluessel]
-    import hashlib
-    import zipfile
-    try:
-        ms = zipfile.ZipFile(datei).read('Metadata/model_settings.config').decode()
-        n_platten = ms.count('<plate>')
-        gcode = any(re.fullmatch(r'Metadata/plate_\d+\.gcode', n) for n in zipfile.ZipFile(datei).namelist())
-        if n_platten == 1 and not gcode:
-            quelle = datei
-        else:
+    with _zus_sperre:        # jobliste() läuft parallel in Status-Requests und beiden Drucker-Threads
+        if schluessel in _zus_cache:
+            return _zus_cache[schluessel]
+        import hashlib
+        import zipfile
+        try:
+            namen = zipfile.ZipFile(datei).namelist()
+            if 'Metadata/model_settings.config' not in namen:
+                raise SystemExit('nur fertiger Druckcode, kein Projekt')
+            ms = zipfile.ZipFile(datei).read('Metadata/model_settings.config').decode()
+            n_platten = ms.count('<plate>')
+            gcode = any(re.fullmatch(r'Metadata/plate_\d+\.gcode', n) for n in namen)
+            # immer herauslösen (auch Ein-Platten-Projekte): prüft dabei auch „mehrere Filamente“ (16.1)
             ordner = DATEN / 'zusammen' / 'quellen'
             ordner.mkdir(parents=True, exist_ok=True)
             quelle = ordner / (hashlib.md5(repr(schluessel).encode()).hexdigest()[:12] + '.3mf')
             if not quelle.exists():
-                dd_zusammen.herausloesen(str(datei), str(quelle), int(platte) if platte else None)
-        info = dd_zusammen.pruefen(str(quelle))
-        info['ok'] = not info['grund']
-        erg = (quelle, info)
-    except SystemExit as e:
-        erg = (None, {'ok': False, 'grund': str(e), 'material': '', 'bett': '', 'duese': ''})
-    except Exception as e:
-        erg = (None, {'ok': False, 'grund': 'Datei nicht lesbar (%s)' % e.__class__.__name__,
-                      'material': '', 'bett': '', 'duese': ''})
-    _zus_cache[schluessel] = erg
-    return erg
+                tmp = quelle.with_suffix('.tmp.3mf')
+                dd_zusammen.herausloesen(str(datei), str(tmp), int(platte) if platte else (1 if n_platten == 1 and not gcode else None))
+                os.replace(tmp, quelle)
+            info = dd_zusammen.pruefen(str(quelle))
+            info['ok'] = not info['grund']
+            erg = (quelle, info)
+        except SystemExit as e:
+            grund = str(e).replace(str(datei) + ': ', '').replace(str(datei), 'Datei')
+            erg = (None, {'ok': False, 'grund': grund, 'material': '', 'bett': '', 'duese': ''})
+        except Exception as e:       # nicht cachen: beim nächsten Aufruf nochmal versuchen
+            return None, {'ok': False, 'grund': 'Datei nicht lesbar (%s)' % e.__class__.__name__,
+                          'material': '', 'bett': '', 'duese': ''}
+        _zus_cache[schluessel] = erg
+        return erg
+
+
+def startet_gerade(stem):
+    """Lädt ein Drucker diesen Job gerade hoch? Dann nicht trennen/verwerfen (sonst Doppeldruck)."""
+    return any(pl.zustand.get('startet') == stem for pl in PLAETZE)
 
 
 def kurztitel(t):
@@ -903,6 +916,37 @@ def teile_von(stem):
     return aus
 
 
+def _zus_auswahl_lesen(auswahl):
+    """Ausgewählte Jobs prüfen (unter git_sperre). Gibt (jobs, quellen) oder {'fehler': …} zurück."""
+    jobs, quellen = [], []
+    for stem in auswahl:
+        s, p = job_pfad(stem, ['offen'])
+        if not p:
+            titel = stem
+            s2, p2 = job_pfad(stem)
+            if p2:
+                titel = kurztitel(dq.parse(p2)[0].get('titel', stem))
+            return {'fehler': '%s steht nicht mehr in der Warteschlange. Auswahl prüfen und nochmal.' % titel}
+        meta, _ = dq.parse(p)
+        q, info = zus_quelle(meta)
+        if not q:
+            if 'lösen' in info['grund'] or 'Platte' in info['grund']:
+                return {'fehler': '%s: Platte lässt sich nicht aus der Datei lösen. Einzeln drucken.'
+                                  % kurztitel(meta.get('titel', stem))}
+            return {'fehler': '%s: %s. Einzeln drucken.' % (kurztitel(meta.get('titel', stem)), info['grund'])}
+        if not info['ok']:
+            return {'fehler': 'Passt nicht: %s ist zu breit für das Bett.' % kurztitel(meta.get('titel', stem))}
+        jobs.append((stem, p, meta, info))
+        quellen.append(str(q))
+    a0 = jobs[0][3]
+    for stem, p, meta, info in jobs[1:]:
+        for k in ('material', 'bett', 'duese'):
+            if info[k] != a0[k]:
+                return {'fehler': 'Nicht zusammen druckbar: %s ist %s, %s ist %s.'
+                                  % (kurztitel(jobs[0][2].get('titel')), a0[k], kurztitel(meta.get('titel')), info[k])}
+    return jobs, quellen
+
+
 def jobs_zusammenlegen(auswahl):
     """Knopf „Zusammenlegen“ in der Warteschlange (16.4): offene Jobs auf eine Platte, neuer Job gehalten bis zur
     Vorschau, Ausgangsjobs danach nach verworfen/ mit zusammen_in. Bei jedem Fehler bleibt die Warteschlange unverändert."""
@@ -911,37 +955,15 @@ def jobs_zusammenlegen(auswahl):
     if len(auswahl) < 2:
         return {'fehler': 'Mindestens zwei Jobs anhaken'}
     pull(True)
-    with start_sperre, git_sperre:     # kein Drucker greift einen der Jobs, solange wir umbauen
-        jobs, quellen = [], []
-        for stem in auswahl:
-            s, p = job_pfad(stem, ['offen'])
-            if not p:
-                titel = stem
-                s2, p2 = job_pfad(stem)
-                if p2:
-                    titel = kurztitel(dq.parse(p2)[0].get('titel', stem))
-                return {'fehler': '%s druckt inzwischen. Auswahl prüfen und nochmal.' % titel}
-            meta, _ = dq.parse(p)
-            q, info = zus_quelle(meta)
-            if not q:
-                if 'lösen' in info['grund'] or 'Platte' in info['grund']:
-                    return {'fehler': '%s: Platte lässt sich nicht aus der Datei lösen. Einzeln drucken.'
-                                      % kurztitel(meta.get('titel', stem))}
-                return {'fehler': '%s: %s. Einzeln drucken.' % (kurztitel(meta.get('titel', stem)), info['grund'])}
-            if not info['ok']:
-                return {'fehler': 'Passt nicht: %s ist zu breit für das Bett.' % kurztitel(meta.get('titel', stem))}
-            jobs.append((stem, p, meta, info))
-            quellen.append(str(q))
-        a0 = jobs[0][3]
-        for stem, p, meta, info in jobs[1:]:
-            for k in ('material', 'bett', 'duese'):
-                if info[k] != a0[k]:
-                    return {'fehler': 'Nicht zusammen druckbar: %s ist %s, %s ist %s.'
-                                      % (kurztitel(jobs[0][2].get('titel')), a0[k], kurztitel(meta.get('titel')), info[k])}
-        # Ausgangsjobs flach: ein Sammeljob in der Auswahl bringt seine eigenen mit
+    with start_sperre:     # kein Drucker startet einen der Jobs, solange wir umbauen (Slicen ohne git_sperre, 16/Review 7)
+        with git_sperre:
+            erg = _zus_auswahl_lesen(auswahl)
+        if isinstance(erg, dict):
+            return erg
+        jobs, quellen = erg
         aus = []
         for stem, p, meta, info in jobs:
-            aus += [x for x in (meta.get('aus') or '').split(',') if x.strip()] or [stem]
+            aus += [x.strip() for x in (meta.get('aus') or '').split(',') if x.strip()] or [stem]
         titel_liste = [kurztitel(m.get('titel', st)) for st, _, m, _ in jobs]
         titel = 'Zusammen: ' + ' + '.join(titel_liste)
         if len(titel) > 90:
@@ -960,52 +982,92 @@ def jobs_zusammenlegen(auswahl):
         ordner = DATEN / 'zusammen'
         ordner.mkdir(parents=True, exist_ok=True)
         ziel = ordner / (dq.slug(kurz) + '.3mf')
+        jp = dq.Q / 'offen' / (name + '.md')
+        angelegt = [False]
+
+        def zuruecknehmen(grund):
+            """Halb angelegten Sammeljob wieder entfernen; Ausgangsjobs bleiben unverändert in offen/."""
+            if angelegt[0]:
+                with git_sperre:
+                    jp.unlink(missing_ok=True)
+                    shutil.rmtree(dq.Q / 'dateien' / name, ignore_errors=True)
+                    commit('zusammenlegen zurückgenommen: %s' % name)
+            log('Zusammenlegen abgebrochen: %s' % grund)
+            return {'fehler': grund + ' Die Jobs stehen unverändert in der Warteschlange.'}
+
         try:
             try:
                 meldungen = dd_zusammen.zusammenfuehren(str(ziel), quellen)
             except SystemExit as e:
                 t = str(e)
                 if t.startswith('Passt nicht auf eine Platte (vorn'):
-                    t = 'Passt nicht auf eine Platte: die Teile hätten keinen Platz vor der Abschiebe-Grenze. ' \
-                        'Einen Job abwählen und nochmal.'
+                    t = ('Passt nicht auf eine Platte: die %d Teile hätten keinen Platz vor der Abschiebe-Grenze. '
+                         'Einen Job abwählen und nochmal.' % len(jobs))
+                for st, _, m, _ in jobs:       # Cache-Dateinamen durch Titel ersetzen (Review 15)
+                    q = str(zus_quelle(m)[0] or '')
+                    if q:
+                        t = t.replace(q, kurztitel(m.get('titel', st))).replace(os.path.basename(q), kurztitel(m.get('titel', st)))
                 return {'fehler': t}
             notiz = ('Im Druckwart zusammengelegt aus: %s\n\n%s'
                      % ('; '.join(m.get('titel', st) for st, _, m, _ in jobs), '\n'.join('- ' + x for x in meldungen)))
             ns = argparse.Namespace(datei=str(ziel), titel=titel, projekt=projekte[0] if len(projekte) == 1 else 'mehrere',
                                     prio=prio, kurzname=kurz, quelle='zusammengelegt aus ' + ', '.join(aus),
-                                    drucker=None, notiz=notiz, datum=datum, abschieben=True, teil=teile, push=False,
+                                    drucker=None, notiz=notiz, datum=datum, abschieben=False, teil=[], push=False,
                                     **{k: None for k in dq.EINST})
             if stuetzen:
                 ns.stuetzen = 'wie Ausgangsjobs'
             log('Zusammenlegen: %s (%s)' % (titel, ', '.join(st for st, _, _, _ in jobs)))
+            with git_sperre:      # Job sofort gehalten anlegen: kein Drucker darf ihn vor der Vorschau nehmen
+                try:
+                    dq.cmd_neu(ns)
+                except SystemExit as e:
+                    return {'fehler': 'Job ließ sich nicht anlegen: %s. Die Jobs stehen unverändert in der Warteschlange.' % e}
+                except Exception as e:
+                    angelegt[0] = jp.exists() or (dq.Q / 'dateien' / name).exists()
+                    return zuruecknehmen('Job ließ sich nicht anlegen (%s).' % e.__class__.__name__)
+                angelegt[0] = True
+                if not jp.exists():
+                    return zuruecknehmen('Job wurde nicht angelegt.')
+                dq.set_field(jp, 'halten', 'ja – wartet auf Bestätigung in der Vorschau')
+            # Slicen + Abschiebeblock ohne git_sperre (dauert bis ~2 min, Abläufe laufen weiter)
             try:
-                dq.cmd_neu(ns)
-            except SystemExit as e:
-                return {'fehler': 'Slicen fehlgeschlagen: %s. Die Jobs stehen unverändert in der Warteschlange.' % e}
-            jp = dq.Q / 'offen' / (name + '.md')
-            if not jp.exists():
-                return {'fehler': 'Job wurde nicht angelegt. Die Jobs stehen unverändert in der Warteschlange.'}
+                dq.auto_vorbereiten(jp)
+            except BaseException as e:
+                return zuruecknehmen('Slicen fehlgeschlagen (%s).' % (str(e) or e.__class__.__name__))
+            auto = dq.parse(jp)[0].get('auto', '')
+            if auto.startswith('nein') and 'Support' not in auto:
+                return zuruecknehmen('Slicen fehlgeschlagen: %s.' % auto.split('–', 1)[-1].strip())
         finally:
             ziel.unlink(missing_ok=True)
-        dq.set_field(jp, 'halten', 'ja – wartet auf Bestätigung in der Vorschau')
-        dq.set_field(jp, 'aus', ','.join(aus))
-        if len(wunsch) == 1 and list(wunsch)[0]:
-            dq.set_field(jp, 'drucker_wunsch', list(wunsch)[0])
-        # erst jetzt die Ausgangsjobs ablegen (16.5); ein Sammeljob in der Auswahl wird ersetzt
-        for stem, p, meta, info in jobs:
-            if meta.get('aus'):
-                dq.set_field(p, 'ergebnis', 'ersetzt durch %s' % name)
-                dq.move(p, 'verworfen')
-                for x in meta['aus'].split(','):
-                    s2, p2 = job_pfad(x.strip(), ['verworfen'])
-                    if p2:
-                        dq.set_field(p2, 'zusammen_in', name)
-                        dq.set_field(p2, 'ergebnis', 'zusammengelegt in %s' % name)
-            else:
-                dq.set_field(p, 'zusammen_in', name)
-                dq.set_field(p, 'ergebnis', 'zusammengelegt in %s' % name)
-                dq.move(p, 'verworfen')
-        commit('zusammengelegt: %s' % name)
+        with git_sperre:
+            # Ausgangsjobs in der Zwischenzeit verworfen/umbenannt? Dann nichts ablegen
+            for stem, p, meta, info in jobs:
+                if not p.exists():
+                    return zuruecknehmen('%s wurde inzwischen geändert.' % kurztitel(meta.get('titel', stem)))
+            dq.set_field(jp, 'aus', ','.join(aus))
+            if len(wunsch) == 1 and list(wunsch)[0]:
+                dq.set_field(jp, 'drucker_wunsch', list(wunsch)[0])
+            try:
+                dq.teil_verknuepfen(name, teile)
+            except SystemExit as e:
+                log('Zusammenlegen: Stückliste nicht verknüpft: %s' % e)
+            # erst jetzt die Ausgangsjobs ablegen (16.5); ein Sammeljob in der Auswahl wird ersetzt
+            for stem, p, meta, info in jobs:
+                if meta.get('aus'):
+                    dq.set_field(p, 'ergebnis', 'ersetzt durch %s' % name)
+                    dq.move(p, 'verworfen')
+                    for x in meta['aus'].split(','):
+                        s2, p2 = job_pfad(x.strip(), ['verworfen'])
+                        if p2:
+                            dq.set_field(p2, 'zusammen_in', name)
+                else:
+                    dq.set_field(p, 'zusammen_in', name)
+                    if meta.get('ergebnis'):
+                        dq.set_field(p, 'ergebnis_vorher', meta['ergebnis'])
+                    dq.set_field(p, 'ergebnis', 'zusammengelegt in %s' % name)
+                    dq.move(p, 'verworfen')
+            commit('zusammengelegt: %s' % name)
+            commit('Stückliste zu %s' % name, 'produkte')
     info = job_info(name)
     info['meldungen'] = meldungen
     return info
@@ -1015,6 +1077,8 @@ def job_trennen(stem):
     """„Trennen“ (16.6): Ausgangsjobs zurück in die Warteschlange, Sammeljob nach verworfen/."""
     pull(True)
     with git_sperre:
+        if startet_gerade(stem):
+            return 'Startet gerade auf einem Drucker, Trennen geht nicht mehr'
         s, p = job_pfad(stem, ['offen'])
         if not p:
             return 'Geht nur, solange der Job in der Warteschlange steht'
@@ -1022,14 +1086,20 @@ def job_trennen(stem):
         aus = [x.strip() for x in (meta.get('aus') or '').split(',') if x.strip()]
         if not aus:
             return 'Kein zusammengelegter Job'
+        gefunden = [(x, job_pfad(x, ['verworfen'])[1]) for x in aus]
+        fehlt = [x for x, p2 in gefunden if not p2]
+        if fehlt:
+            return 'Trennen geht nicht: %d von %d Ausgangsjobs fehlen in verworfen/ (%s). Nichts geändert.' \
+                   % (len(fehlt), len(aus), ', '.join(fehlt))
         n = 0
-        for x in aus:
-            s2, p2 = job_pfad(x, ['verworfen'])
-            if p2:
-                dq.set_field(p2, 'zusammen_in', '')
-                dq.set_field(p2, 'ergebnis', '')
-                dq.move(p2, 'offen')
-                n += 1
+        for x, p2 in gefunden:
+            m2 = dq.parse(p2)[0]
+            dq.set_field(p2, 'zusammen_in', '')
+            dq.set_field(p2, 'ergebnis', m2.get('ergebnis_vorher', ''))
+            if 'ergebnis_vorher' in m2:
+                dq.set_field(p2, 'ergebnis_vorher', '')
+            dq.move(p2, 'offen')
+            n += 1
         dq.set_field(p, 'ergebnis', 'getrennt')
         dq.move(p, 'verworfen')
         commit('getrennt: %s' % stem)
@@ -1045,6 +1115,8 @@ def ausgangsjobs_nachziehen(meta, ziel):
             continue
         if ziel == 'erledigt':
             dq.set_field(p2, 'gedruckt_am', datetime.date.today().isoformat())
+            if meta.get('fertig_um'):
+                dq.set_field(p2, 'fertig_um', meta['fertig_um'])
             dq.set_field(p2, 'ergebnis', 'gedruckt zusammen mit %s' % titel)
             dq.move(p2, 'erledigt')
         elif ziel == 'verworfen':
@@ -2196,6 +2268,8 @@ def aktion(a, job=None, d=None):
     elif a == 'verwerfen' and job:
         pull(True)
         with git_sperre:
+            if startet_gerade(job):
+                return 'Startet gerade auf einem Drucker. Dort „Start abbrechen“ nutzen.'
             s, p = job_pfad(job, ['offen'])
             if p:
                 dq.set_field(p, 'ergebnis', 'verworfen: auf der Druckwart-Seite')
