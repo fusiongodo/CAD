@@ -251,12 +251,10 @@ def eigener_name(name):
 def auftrag_art(name):
     """Lesbarer Name eines Auftrags am Drucker (für die Seite)."""
     n = name or ''
-    if n.startswith('dw-abschieben') or n.startswith('dw-abraeumen'):
+    if n.startswith('dw-abschieben'):
         return 'Abschieben (Druckwart)'
     if n.startswith('dw-nachschieben'):
         return 'Nachschieben (Druckwart)'
-    if n.startswith('dw-pruef') or n.startswith('dw-foto') or n.startswith('dw-referenz'):
-        return 'Prüffahrt (Druckwart)'
     if n.startswith('dw-'):
         return 'Auftrag vom Druckwart'
     return 'Druck von Hand (Bambu Studio)'
@@ -1464,7 +1462,7 @@ def job_abschliessen(ergebnis, ziel='erledigt'):
             commit('%s %s (%s)' % (ziel, stem, ergebnis))
     setze(job=None, hoehe=None, hoehe_rest=None, gestartet=None, lief=False, fertig_100=None, sofort=False,
           unter_100=False, kuehl=[], kuehl_text='', abgebrochen=False, abbruch_bis=None,
-          stopp_schicht=None, stopp_schichten=None, stopp_um=None, stopp_grund=None)
+          stopp_schicht=None, stopp_schichten=None, stopp_um=None, stopp_grund=None, aus_gestoppt=False, aus_seit=None)
 
 
 _vorschau_cache = {}
@@ -1698,7 +1696,7 @@ def sicher_schieben(hoehe, art, spur_abstand=None):
     dauer = 90 + n * (2 * (hoehe + 5) / 15 + 35)   # je Spur: Z hoch/runter, 12 s schieben, ~15 s X/Y homen
     # als eigene kleine Druckdatei starten (wie der erfolgreiche Test 01.12.), nicht per gcode_line
     tmp = Path(tempfile.mkdtemp())
-    name = 'dw-abschieben.gcode.3mf'
+    name = 'dw-nachschieben.gcode.3mf' if art == 'Nachschieben' else 'dw-abschieben.gcode.3mf'
     try:
         dd.nur_schieben_datei(str(tmp / name), gcode)
         dd.hochladen(str(tmp / name), cfg)
@@ -1811,12 +1809,13 @@ def naechsten_starten():
         log('Starte %s: hochladen' % j['job'])
         setze(startet=j['job'], startet_titel=j['titel'], start_abbruch=False)
         tmp = Path(tempfile.mkdtemp()) / name
-        if schieben_aus():
-            ohne_schiebeblock(datei, tmp)
-            log('Schieben ist aus: lade %s ohne Kühl-/Schiebeblock hoch' % j['job'])
-        else:
-            shutil.copy(datei, tmp)
         try:
+            if schieben_aus():
+                if not ohne_schiebeblock(datei, tmp):
+                    raise RuntimeError('Schiebeblock ließ sich nicht entfernen (Schieben ist aus)')
+                log('Schieben ist aus: lade %s ohne Kühl-/Schiebeblock hoch' % j['job'])
+            else:
+                shutil.copy(datei, tmp)
             dd.hochladen(str(tmp), cfg)
         except Exception as e:
             setze(phase='fehler', meldung='Hochladen fehlgeschlagen: %s' % e, startet=None, startet_titel=None)
@@ -1841,7 +1840,8 @@ def naechsten_starten():
                 return
             drucker.starten(name, cfg['use_ams'], platte=platte)
             setze(phase='druckt', job=j['job'], hoehe=hoehe, gestartet=time.time(), lief=False, fertig_100=None,
-                  meldung='', startet=None, startet_titel=None, abgebrochen=False, abbruch_bis=None, bett_meldung='')
+                  meldung='', startet=None, startet_titel=None, abgebrochen=False, abbruch_bis=None, bett_meldung='',
+                  aus_gestoppt=False, aus_seit=None)
         with git_sperre:      # job_abschliessen findet den Job auch noch in offen/
             dq.set_field(p, 'drucker', '%s (Druckwart)' % p_ort.name)
             dq.move(p, 'druckt')
@@ -1992,12 +1992,23 @@ def schritt():
                 setze(lief=True)
             kuehl_verfolgen()
             st = drucker.status
-            if (gs == 'RUNNING' and schieben_aus() and not zustand.get('aus_gestoppt') and st.get('total_layer_num')
-                    and (st.get('layer_num') or 0) >= st['total_layer_num'] and st.get('nozzle_target_temper') == 0):
-                # Datei hat noch den Schiebeblock (vor dem Abschalten hochgeladen): Teil ist fertig, Düse aus → stoppen
-                setze(aus_gestoppt=True)
-                log('Schieben ist aus: Teil fertig, stoppe vor dem Kühl-/Schiebeblock')
-                drucker.stop()
+            fertig_aus = (gs == 'RUNNING' and schieben_aus() and zustand.get('fertig_100') and st.get('total_layer_num')
+                          and (st.get('layer_num') or 0) >= st['total_layer_num'] and st.get('nozzle_target_temper') == 0)
+            if zustand.get('aus_gestoppt'):
+                if gs == 'RUNNING' and time.time() - (zustand.get('aus_seit') or 0) > 15:
+                    setze(aus_seit=time.time())       # Stop kam nicht an: wiederholen
+                    drucker.stop()
+            elif fertig_aus:
+                # Datei hat noch den Schiebeblock (vor dem Abschalten hochgeladen): Teil ist fertig, Düse aus → stoppen.
+                # Erst wenn das zwei Schritte (≥ 8 s) lang so ist (Delta-Berichte nach einer Pause)
+                if not zustand.get('aus_seit'):
+                    setze(aus_seit=time.time())
+                elif time.time() - zustand['aus_seit'] >= 8:
+                    setze(aus_gestoppt=True, aus_seit=time.time())
+                    log('Schieben ist aus: Teil fertig, stoppe vor dem Kühl-/Schiebeblock')
+                    drucker.stop()
+            elif zustand.get('aus_seit'):
+                setze(aus_seit=None)
             if gs == 'PAUSE' and not zustand.get('pause_gemeldet'):
                 setze(pause_gemeldet=True)
                 push('Druckwart: Drucker pausiert', 'Fehler %s bei %s' % (drucker.status.get('print_error'),
@@ -2005,7 +2016,6 @@ def schritt():
             elif gs != 'PAUSE' and zustand.get('pause_gemeldet'):
                 setze(pause_gemeldet=False)
         elif zustand['lief'] and (schieben_aus() and (gs == 'FINISH' or (gs in ('FAILED', 'IDLE') and zustand.get('aus_gestoppt')))):
-            kuehl_auswerten()
             ereignis('druckende', None, {'schieben_aus': True})
             text = 'Schieben ist aus: Teil abnehmen, dann „Ist weg“ drücken.'
             teil_blieb_liegen(versuche=0)
@@ -2079,9 +2089,21 @@ def schritt():
                     setze(phase='bereit', meldung='', raeumen_nach=None, bett_meldung=text)
                 push('Druckwart: bitte selbst abräumen', text, kamerabild(0))
                 return
+        if schieben_aus():
+            text = 'Schieben ist aus: bitte von Hand abräumen, dann „Ist weg“.'
+            if nach == 'verworfen':
+                rest_aufs_bett()
+                setze(phase='fehler', meldung=text, raeumen_nach=None)
+            elif nach == 'erledigt':
+                teil_blieb_liegen(versuche=0)
+                setze(phase='bereit', meldung='', raeumen_nach=None, bett_meldung=text)
+            else:
+                with aktuell().sperre:
+                    setze(phase=zurueck_phase(), meldung='', raeumen_nach=None, raeumen_zurueck=None, bett_meldung=text)
+            return
         log('Abschieben startet bei Bett %.1f °C, Freifahrt %.0f mm%s'
             % (bett or 0, hoehe, ' (erzwungen)' if zustand.get('sofort') else ''))
-        setze(sofort=False, meldung='Schiebt ab …')
+        setze(sofort=False, meldung='Schiebt ab …', schieben_gestoppt=False)
         vor = kamerabild(0)
         gcode, n, ok = sicher_schieben(hoehe, 'Abräumen', spur_abstand=10)
         ereignis('abraeumen', {'vorher.jpg': vor}, {'gcode': gcode, 'spuren': n, 'hoehe': hoehe, 'ausgefuehrt': ok,
@@ -2106,7 +2128,8 @@ def schritt():
                  'Es geht weiter.' if zustand['modus'] == 'auto' and zustand['phase'] == 'bereit' else 'Bett ist leer.',
                  jpeg, prio='default')
         else:
-            text = warum or 'Abschieben hat nicht gereicht (%.1f %% verändert). Platte prüfen und gerade einlegen.' \
+            text = 'Abschieben von dir abgebrochen. Bett bitte selbst prüfen.' if zustand.get('schieben_gestoppt') else \
+                warum or 'Abschieben hat nicht gereicht (%.1f %% verändert). Platte prüfen und gerade einlegen.' \
                 % zustand['pruefung']
             if nach == 'bett':
                 liste = [dict(e, versuche=(e.get('versuche') or 0) + 1) for e in auf_bett()] or [
@@ -2124,8 +2147,9 @@ def schritt():
             push('Druckwart: Bett noch belegt', text, jpeg)
     elif z == 'pruefe':
         belegt, jpeg, warum = bett_pruefen('nach_druck')
-        if belegt and lade_cfg().get('nachschieben_auto'):
+        if belegt and lade_cfg().get('nachschieben_auto') and not schieben_aus():
             log('Bett belegt (%.2f %%), schiebe nach' % zustand['pruefung'])
+            setze(schieben_gestoppt=False)
             vor = kamerabild(0)
             gcode, n, ok = sicher_schieben(zustand.get('hoehe'), 'Nachschieben')
             ereignis('nachschieben', {'vorher.jpg': vor}, {'gcode': gcode, 'spuren': n, 'hoehe': zustand.get('hoehe'),
@@ -2137,7 +2161,8 @@ def schritt():
             bett_leeren()
             setze(phase='bereit', meldung='')
         else:
-            text = warum or ('Nach dem Abschieben liegt noch etwas auf dem Bett (%.1f %% verändert). Oft ist dabei die '
+            text = 'Nachschieben von dir abgebrochen. Bett bitte selbst prüfen.' if zustand.get('schieben_gestoppt') else \
+                warum or ('Nach dem Abschieben liegt noch etwas auf dem Bett (%.1f %% verändert). Oft ist dabei die '
                              'Platte mitgerutscht: Platte prüfen und gerade einlegen. Bitte kurz kommentieren (💬).'
                              % zustand['pruefung'])
             log('Bett belegt (%.2f %%) nach dem Abschieben: Teil bleibt als Eintrag auf dem Bett' % zustand['pruefung'])
@@ -2352,13 +2377,19 @@ def aktion(a, job=None, d=None):
                 return 'Am Drucker läuft nichts'
             if zustand['phase'] == 'druckt' and zustand.get('job'):
                 return 'Das ist ein Queue-Druck: bitte „Druck abbrechen“ nehmen'
+            if zustand.get('startet'):
+                return 'Ein Queue-Job startet gerade: bitte „Start abbrechen“ nehmen'
             name = drucker.status.get('subtask_name') or 'unbekannt'
             phase = zustand['phase']
             drucker.stop()
-            if phase in ('bereit', 'fehler') and eigener_name(name):
-                # ein Schiebe-/Prüfauftrag hing ohne Ablauf dahinter: was auf dem Bett liegt, ist unklar
+            if phase in ('raeumt', 'pruefe'):
+                setze(schieben_gestoppt=True)     # Meldung danach: „von dir abgebrochen“, nicht „hat nicht gereicht“
+            if phase in ('bereit', 'fehler') and eigener_name(name) and not any(e['art'] == 'unbekannt' for e in auf_bett()):
+                # ein Schiebeauftrag hing ohne Ablauf dahinter: was auf dem Bett liegt, ist unklar
                 bett_dazu(bett_eintrag('unbekannt', 'Bett ungeprüft', grund='%s abgebrochen' % auftrag_art(name),
                                        selbst=True))
+            elif phase == 'bereit' and not eigener_name(name):
+                bett_dazu(bett_eintrag('fremd', 'Fremdes Teil: %s' % name, quelle=name))
         log('Auftrag am Drucker gestoppt (Alex): %s (%s, Phase %s)' % (name, gs, phase))
         ereignis('alex_auftrag_stoppen', None, {'name': name, 'gcode_state': gs, 'phase': phase})
         return '%s gestoppt' % auftrag_art(name)

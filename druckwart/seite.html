@@ -529,21 +529,22 @@ function bettBlock(p) {
   const z = p.zustand, id = p.id, l = z.auf_bett || [];
   let h = '<div class="bk">Auf dem Bett</div>';
   const schiebt = z.phase === 'raeumt';
+  if (p.auftrag && (schiebt || z.phase === 'pruefe' || (z.job && z.phase === 'fehler')))
+    h += `<div class="bknoepfe">${auftragStopKnopf(p)}</div>`;
   if (schiebt) {
     const kuehlt = !z.sofort && (z.meldung || '').startsWith('Lüfter laufen');
-    h += `<div class="bettunter"><b>Schiebt ab:</b> <span class="leise">${esc(z.meldung || '')}</span></div>`;
-    if (p.auftrag) h += `<div class="bknoepfe">${auftragStopKnopf(p)}</div>`;
+    h += `<div class="bettunter"><b>Schiebt ab${p.auftrag && p.auftrag.pausiert ? ' – Drucker pausiert, hängt' : ''}:</b> <span class="leise">${esc(z.meldung || '')}</span></div>`;
     if (kuehlt) h += `<div class="bknoepfe"><button class="haupt" onclick="los('jetzt_schieben', null, 'Nicht weiter abkühlen und jetzt abschieben? Ein warmes Teil haftet fester, die Platte kann mitrutschen. Tür offen lassen.', '${id}')">⏩ Jetzt schieben (nicht weiter abkühlen)</button></div>`;
   }
   else if (!l.length) h += '<div class="bettleer"><span class="punkt"></span>Bett ist leer</div>';
   const nochmal = l.some(e => e.versuche);
   h += l.map(e => `<div class="bettzeile">${(e.art === 'eigen' || e.art === 'rest') && e.job ? vorschau(e.job, 'mittel') : ''}
       <div class="bt"><b>${esc(e.name)}</b><div class="leise">${esc(bettDetail(e))}</div></div>
-      ${schiebt ? '' : `<div class="bknoepfe">${l.length === 1 ? `<button class="haupt" onclick="bettAbschieben('${id}')">${nochmal ? 'Nochmal abschieben' : 'Abschieben'}</button>` : ''}
+      ${schiebt ? '' : `<div class="bknoepfe">${l.length === 1 && !(S && S.schieben_aus) ? `<button class="haupt" onclick="bettAbschieben('${id}')">${nochmal ? 'Nochmal abschieben' : 'Abschieben'}</button>` : ''}
       <button data-platz="${id}" data-id="${esc(e.id)}" data-name="${esc(e.name)}" data-art="${e.art}" data-job="${esc(e.job || '')}" onclick="bettWeg(this)">Ist weg (von Hand abgenommen)</button></div>`}</div>`).join('');
   const vk = `<button class="text" onclick="videosZeigen('${id}', '${esc(p.name || id)}')">▶ Schiebe-Videos</button>`;
   if (schiebt) return h + `<div class="bettunter">${p.aufnahme ? '<span class="rot">● Video läuft</span>' : ''}${vk}</div>`;
-  if (l.length > 1) h += `<div class="bknoepfe"><button class="haupt" onclick="bettAbschieben('${id}')">${nochmal ? 'Alles nochmal abschieben' : 'Alles abschieben'}</button></div>`;
+  if (l.length > 1 && !(S && S.schieben_aus)) h += `<div class="bknoepfe"><button class="haupt" onclick="bettAbschieben('${id}')">${nochmal ? 'Alles nochmal abschieben' : 'Alles abschieben'}</button></div>`;
   return h + `<div class="bettunter"><button class="text" onclick="los('pruefen', null, 'Kamera prüft das Bett. Dafür fährt das Bett auf Fotohöhe. Hände raus?', '${id}')">Bett prüfen (Kamera)</button>${vk}${z.bett_meldung ? `<span class="rot">${esc(z.bett_meldung)}</span>` : ''}</div>`;
 }
 function gestopptBlock(p) {
@@ -566,8 +567,9 @@ function auftragStopKnopf(p) {
     onclick="auftragStoppen(this)">⏹ ${esc(au.art)} ${au.pausiert ? 'beenden' : 'abbrechen'}</button>`;
 }
 function auftragStoppen(b) {
+  const fremd = b.dataset.art.startsWith('Druck von Hand');
   los('auftrag_stoppen', null, `${b.dataset.art} auf ${b.dataset.name} ${b.dataset.pause ? 'beenden' : 'abbrechen'}? Der Drucker stoppt sofort.`
-    + ' Danach prüft die Kamera das Bett, bevor der nächste Job startet.', b.dataset.platz);
+    + (fremd ? ' Was davon auf dem Bett liegt, bitte abnehmen und „Ist weg“ drücken.' : ' Danach prüft die Kamera das Bett, bevor der nächste Job startet.'), b.dataset.platz);
 }
 function druckAbbrechen(platz, titel, name) {
   los('druck_abbrechen', null, 'Druck „' + titel + '“ auf ' + name + ' abbrechen? Der Drucker stoppt sofort. Der Job geht nicht verloren, du entscheidest danach.', platz);
@@ -676,12 +678,14 @@ function platzZeigen(p, d) {
   const gb = stop ? gestopptBlock(p) : '';
   if (k._gest !== gb) { k._gest = gb; f('gestoppt').innerHTML = gb; }
   f('jobinhalt').style.display = stop ? 'none' : '';
-  f('aktuell').style.display = al ? 'none' : '';
+  f('aktuell').style.display = al && !p.auftrag ? 'none' : '';
   f('lauf').style.display = a ? '' : 'none';
   const v = f('vorschau');
   f('endetext').textContent = a && !a.job ? 'Fertig ca.' : 'Bett frei ca.';
   if (a) {
-    f('status').textContent = z.phase === 'pruefe' ? 'Prüft das Bett' : a.kuehlt ? 'Kühlt ab, danach abschieben'
+    f('status').textContent = z.phase === 'pruefe' ? (p.auftrag ? p.auftrag.art + (p.auftrag.pausiert ? ' – pausiert, hängt' : ' läuft') : 'Prüft das Bett')
+      : a.kuehlt && S && S.schieben_aus ? 'Letzte Schicht – Teil bleibt liegen'
+      : a.kuehlt ? 'Kühlt ab, danach abschieben'
       : a.job ? (dr.gcode_state === 'PREPARE' ? 'Bereitet vor (Queue)' : 'Druckt (Queue)')
       : p.auftrag ? p.auftrag.art + (p.auftrag.pausiert ? ' – pausiert, hängt' : ' läuft')
       : fr ? 'Fremder Job läuft (nicht vom Druckwart)' : 'Druck läuft aus';
@@ -696,7 +700,7 @@ function platzZeigen(p, d) {
     f('prozent').textContent = (a.prozent ?? '–') + ' %';
     f('rest').textContent = (a.kuehlt ? 'kühlt, ' : '') + dauer(a.rest_min || 0);
     f('ende').textContent = tagUhr(a.ende);
-    const sf = (a.kuehlt ? `<button class="haupt" onclick="los('jetzt_schieben', null, 'Kühlen abbrechen und jetzt abschieben? Das Teil ist noch warm, eine große Fläche kann die Platte mitreißen.', '${p.id}')">⏩ Jetzt abschieben (Kühlen abbrechen)</button> ` : '')
+    const sf = (a.kuehlt && !(S && S.schieben_aus) ? `<button class="haupt" onclick="los('jetzt_schieben', null, 'Kühlen abbrechen und jetzt abschieben? Das Teil ist noch warm, eine große Fläche kann die Platte mitreißen.', '${p.id}')">⏩ Jetzt abschieben (Kühlen abbrechen)</button> ` : '')
       + (a.job ? `<button data-job="${esc(a.job)}" data-titel="${esc(a.titel)}" onclick="fertigAbgenommen('${p.id}', this.dataset.job, this.dataset.titel)">✓ Schon abgenommen – fertig</button>
       <button data-job="${esc(a.job)}" data-titel="${esc(a.titel)}" onclick="kommentar(this.dataset.job, this.dataset.titel)">💬 Kommentar</button>` : '')
       + (a.job && z.phase === 'druckt' ? `<button class="gefahr" data-titel="${esc(a.titel)}" data-name="${esc(p.name)}" onclick="druckAbbrechen('${p.id}', this.dataset.titel, this.dataset.name)">✕ Druck abbrechen</button>` : '')
@@ -1285,7 +1289,6 @@ function laden() {
       <button class="haupt" data-job="${esc(halten[0].job)}" onclick="vorschauDlg(this.dataset.job)">Vorschau &amp; drucken</button></section>` : '';
     const hw2 = (d.schieben_aus ? `<section class="karte hinweis-balken"><b>Schieben ist aus</b><span>bis die FarmLoop-Hardware sitzt: gedruckt wird ohne Abschieben, Tür darf zu sein. Fertige Teile abnehmen, dann „Ist weg“.</span></section>` : '') + hw;
     if ($('hinweis').innerHTML !== hw2 && $('hinweis')._stand !== hw2) { $('hinweis')._stand = hw2; $('hinweis').innerHTML = hw2; }
-    if (false && $('hinweis').innerHTML !== hw && $('hinweis')._stand !== hw) { $('hinweis')._stand = hw; $('hinweis').innerHTML = hw; }
     produkteZeigen(d.produkte);
     zeitleiste(d);
     for (const [job, a] of [...jobWahl]) {
