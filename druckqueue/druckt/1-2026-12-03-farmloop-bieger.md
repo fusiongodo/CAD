@@ -13,7 +13,7 @@ einstellungen:
   material: PETG
   dauer: 6 h
   gramm: 187
-drucker:
+drucker: oben (Druckwart)
 gedruckt_am:
 ergebnis:
 auto: druckqueue/dateien/2-2026-12-03-farmloop-bieger/farmloop_bieger_fuesse.gcode.3mf
