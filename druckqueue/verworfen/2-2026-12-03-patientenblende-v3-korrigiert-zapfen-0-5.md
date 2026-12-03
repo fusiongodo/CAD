@@ -15,8 +15,9 @@ einstellungen:
   gramm:
 drucker:
 gedruckt_am:
-ergebnis:
+ergebnis: zusammengelegt in 1-2026-12-03-zusammen-4-jobs-0028
 auto: nein – Slice baut Support (Teile falsch orientiert?). Teile drehen oder stuetzen: Baum eintragen
+zusammen_in: 1-2026-12-03-zusammen-4-jobs-0028
 ---
 
 
