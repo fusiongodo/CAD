@@ -13,7 +13,7 @@ einstellungen:
   material:
   dauer:
   gramm:
-drucker:
+drucker: unten (Druckwart)
 gedruckt_am:
 ergebnis:
 auto: druckqueue/dateien/2-2026-12-03-qv-satz-bett-a/qv_satz_bett_a.dauer.gcode.3mf
