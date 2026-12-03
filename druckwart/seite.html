@@ -1244,7 +1244,7 @@ function jobZeile(j, nr, d) {
     <td class="zahl">${j.start ? tagUhr(j.start) + ' – ' + tagUhr(j.ende) + (d.plaetze.length > 1 ? `<div class="leise">${esc(name(j.platz))}${j.wunsch ? ' (fest)' : ''}</div>` : '') : '–'}</td>
     <td><div class="jobknoepfe">
       ${j.halten ? `<button class="klein haupt" data-job="${esc(j.job)}" onclick="vorschauDlg(this.dataset.job)">Vorschau &amp; drucken</button>`
-                 : `<button class="klein" data-job="${esc(j.job)}" onclick="vorschauDlg(this.dataset.job)" title="3D-Vorschau">👁 Vorschau</button>`}
+                 : `<button class="klein haupt" data-job="${esc(j.job)}" onclick="vorschauDlg(this.dataset.job)" title="Vorschau, Drucker wählen, drucken">🖨 Drucken</button>`}
       ${j.prio != 1 ? `<button class="klein" data-job="${esc(j.job)}" onclick="los('dringend', this.dataset.job)" title="nach vorn (Prio 1)">⬆ nach vorn</button>` : ''}
       ${(j.aus || []).length ? `<button class="klein" data-job="${esc(j.job)}" data-titel="${esc(j.titel)}" data-n="${j.aus.length}" onclick="jobTrennen(this.dataset.job, this.dataset.titel, this.dataset.n)" title="wieder einzelne Jobs daraus machen">Trennen</button>` : ''}
       <button class="klein blass" data-job="${esc(j.job)}" data-titel="${esc(j.titel)}" data-n="${(j.aus || []).length}" onclick="jobVerwerfen(this)" title="verwerfen">✕ verwerfen</button></div></td></tr>`;

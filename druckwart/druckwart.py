@@ -1228,6 +1228,33 @@ def job_neu_vorbereiten(stem):
     return job_info(stem)
 
 
+def automatik_fuer_freigabe(wunsch):
+    """Alex drückt „Ja, drucken“ (04.12.: „ich will einfach drucken“): steht die Automatik am Zieldrucker aus, schalten
+    wir sie ein, sonst bliebe der Job liegen. Ohne Wunsch: der erste freie Drucker, falls keiner mit Automatik frei ist.
+    Wie der Knopf „Automatik einschalten“: bei leerem Bett prüft die Kamera vor dem Start."""
+    frei = lambda p: p.drucker.verbunden and p.zustand['phase'] == 'bereit' and p.drucker.zustand() in STEHT \
+        and not p.zustand.get('startet')
+    if wunsch:
+        ziel = [p for p in PLAETZE if p.id == wunsch]
+    elif any(frei(p) and p.zustand['modus'] == 'auto' for p in PLAETZE):
+        return
+    else:
+        ziel = [p for p in PLAETZE if frei(p)][:1]
+    for p in ziel:
+        if p.zustand['modus'] == 'auto':
+            continue
+        alt = getattr(_ort, 'p', None)
+        _ort.p = p
+        try:
+            with p.sperre:
+                neu = not auf_bett() and zustand['phase'] in ('bereit', 'fehler')
+                setze(modus='auto', **({'auf_bett': [bett_eintrag('unbekannt', 'Bett ungeprüft',
+                                                                   grund='Automatik war aus', selbst=True)]} if neu else {}))
+            log('Automatik an (Freigabe „Ja, drucken“)')
+        finally:
+            _ort.p = alt
+
+
 def job_freigeben(stem, wunsch=''):
     import re
     with start_sperre, git_sperre:
@@ -2507,7 +2534,10 @@ def aktion(a, job=None, d=None):
     elif a == 'job_neu_vorbereiten':
         return job_neu_vorbereiten(job)
     elif a == 'job_freigeben':
-        return job_freigeben(job, d.get('wunsch') or '')
+        erg = job_freigeben(job, d.get('wunsch') or '')
+        if erg == 'ok':
+            automatik_fuer_freigabe(d.get('wunsch') or '')
+        return erg
     elif a == 'teil_status':
         return teil_status_setzen(d.get('produkt'), d.get('teil'), d.get('status'), d.get('teile'))
     elif a == 'testpush':
