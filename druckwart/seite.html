@@ -532,6 +532,7 @@ function bettBlock(p) {
   if (schiebt) {
     const kuehlt = !z.sofort && (z.meldung || '').startsWith('Lüfter laufen');
     h += `<div class="bettunter"><b>Schiebt ab:</b> <span class="leise">${esc(z.meldung || '')}</span></div>`;
+    if (p.auftrag) h += `<div class="bknoepfe">${auftragStopKnopf(p)}</div>`;
     if (kuehlt) h += `<div class="bknoepfe"><button class="haupt" onclick="los('jetzt_schieben', null, 'Nicht weiter abkühlen und jetzt abschieben? Ein warmes Teil haftet fester, die Platte kann mitrutschen. Tür offen lassen.', '${id}')">⏩ Jetzt schieben (nicht weiter abkühlen)</button></div>`;
   }
   else if (!l.length) h += '<div class="bettleer"><span class="punkt"></span>Bett ist leer</div>';
@@ -558,6 +559,16 @@ function gestopptBlock(p) {
 }
 
 // „✕ Druck abbrechen“ / „✕ Start abbrechen“ (KONZEPT_ZUSTAND.md Abschnitt 7)
+// Jeder Auftrag am Drucker, der kein Queue-Druck ist (Schieben, Prüffahrt, Fremddruck, hängende Pause), lässt sich stoppen
+function auftragStopKnopf(p) {
+  const au = p.auftrag;
+  return `<button class="gefahr" data-platz="${p.id}" data-art="${esc(au.art)}" data-name="${esc(p.name)}" data-pause="${au.pausiert ? 1 : ''}"
+    onclick="auftragStoppen(this)">⏹ ${esc(au.art)} ${au.pausiert ? 'beenden' : 'abbrechen'}</button>`;
+}
+function auftragStoppen(b) {
+  los('auftrag_stoppen', null, `${b.dataset.art} auf ${b.dataset.name} ${b.dataset.pause ? 'beenden' : 'abbrechen'}? Der Drucker stoppt sofort.`
+    + ' Danach prüft die Kamera das Bett, bevor der nächste Job startet.', b.dataset.platz);
+}
 function druckAbbrechen(platz, titel, name) {
   los('druck_abbrechen', null, 'Druck „' + titel + '“ auf ' + name + ' abbrechen? Der Drucker stoppt sofort. Der Job geht nicht verloren, du entscheidest danach.', platz);
 }
@@ -672,6 +683,7 @@ function platzZeigen(p, d) {
   if (a) {
     f('status').textContent = z.phase === 'pruefe' ? 'Prüft das Bett' : a.kuehlt ? 'Kühlt ab, danach abschieben'
       : a.job ? (dr.gcode_state === 'PREPARE' ? 'Bereitet vor (Queue)' : 'Druckt (Queue)')
+      : p.auftrag ? p.auftrag.art + (p.auftrag.pausiert ? ' – pausiert, hängt' : ' läuft')
       : fr ? 'Fremder Job läuft (nicht vom Druckwart)' : 'Druck läuft aus';
     f('titel').textContent = !a.job && fr ? fr.name : a.titel;
     const vsrc = a.job ? 'api/vorschau/' + encodeURIComponent(a.job) + '.png' : '';
@@ -687,7 +699,8 @@ function platzZeigen(p, d) {
     const sf = (a.kuehlt ? `<button class="haupt" onclick="los('jetzt_schieben', null, 'Kühlen abbrechen und jetzt abschieben? Das Teil ist noch warm, eine große Fläche kann die Platte mitreißen.', '${p.id}')">⏩ Jetzt abschieben (Kühlen abbrechen)</button> ` : '')
       + (a.job ? `<button data-job="${esc(a.job)}" data-titel="${esc(a.titel)}" onclick="fertigAbgenommen('${p.id}', this.dataset.job, this.dataset.titel)">✓ Schon abgenommen – fertig</button>
       <button data-job="${esc(a.job)}" data-titel="${esc(a.titel)}" onclick="kommentar(this.dataset.job, this.dataset.titel)">💬 Kommentar</button>` : '')
-      + (a.job && z.phase === 'druckt' ? `<button class="gefahr" data-titel="${esc(a.titel)}" data-name="${esc(p.name)}" onclick="druckAbbrechen('${p.id}', this.dataset.titel, this.dataset.name)">✕ Druck abbrechen</button>` : '');
+      + (a.job && z.phase === 'druckt' ? `<button class="gefahr" data-titel="${esc(a.titel)}" data-name="${esc(p.name)}" onclick="druckAbbrechen('${p.id}', this.dataset.titel, this.dataset.name)">✕ Druck abbrechen</button>` : '')
+      + (!a.job && p.auftrag ? auftragStopKnopf(p) : '');
     if (k._sofort !== sf) { k._sofort = sf; f('sofort').innerHTML = sf; }
   } else if (z.phase === 'bereit' && z.startet) {
     const sf = `<button class="gefahr" data-titel="${esc(p.startet_titel)}" onclick="startAbbrechen('${p.id}', this.dataset.titel)">✕ Start abbrechen</button>`;

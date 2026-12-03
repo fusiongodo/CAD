@@ -248,6 +248,20 @@ def eigener_name(name):
     return (name or '').startswith('dw-')
 
 
+def auftrag_art(name):
+    """Lesbarer Name eines Auftrags am Drucker (für die Seite)."""
+    n = name or ''
+    if n.startswith('dw-abschieben') or n.startswith('dw-abraeumen'):
+        return 'Abschieben (Druckwart)'
+    if n.startswith('dw-nachschieben'):
+        return 'Nachschieben (Druckwart)'
+    if n.startswith('dw-pruef') or n.startswith('dw-foto') or n.startswith('dw-referenz'):
+        return 'Prüffahrt (Druckwart)'
+    if n.startswith('dw-'):
+        return 'Auftrag vom Druckwart'
+    return 'Druck von Hand (Bambu Studio)'
+
+
 class _ZustandVertreter:
     """`zustand[...]` meint immer den Drucker, der gerade dran ist."""
 
@@ -2329,6 +2343,25 @@ def aktion(a, job=None, d=None):
         if zustand.get('startet'):
             setze(start_abbruch=True)
         return 'Automatik aus. Ein laufender Druck läuft weiter.'
+    elif a == 'auftrag_stoppen':
+        # Alex 04.12.: hängendes Abschieben (PAUSE) ließ sich auf der Seite nicht abbrechen. Stoppt jeden Auftrag am
+        # Drucker; ein laufender Queue-Druck geht weiter über „Druck abbrechen“ (Job-Entscheidung danach).
+        with aktuell().sperre:
+            gs = drucker.zustand()
+            if gs not in LAUFEND:
+                return 'Am Drucker läuft nichts'
+            if zustand['phase'] == 'druckt' and zustand.get('job'):
+                return 'Das ist ein Queue-Druck: bitte „Druck abbrechen“ nehmen'
+            name = drucker.status.get('subtask_name') or 'unbekannt'
+            phase = zustand['phase']
+            drucker.stop()
+            if phase in ('bereit', 'fehler') and eigener_name(name):
+                # ein Schiebe-/Prüfauftrag hing ohne Ablauf dahinter: was auf dem Bett liegt, ist unklar
+                bett_dazu(bett_eintrag('unbekannt', 'Bett ungeprüft', grund='%s abgebrochen' % auftrag_art(name),
+                                       selbst=True))
+        log('Auftrag am Drucker gestoppt (Alex): %s (%s, Phase %s)' % (name, gs, phase))
+        ereignis('alex_auftrag_stoppen', None, {'name': name, 'gcode_state': gs, 'phase': phase})
+        return '%s gestoppt' % auftrag_art(name)
     elif a == 'druck_abbrechen':
         with aktuell().sperre:
             if zustand['phase'] == 'bereit' and zustand.get('startet'):
@@ -2490,6 +2523,11 @@ def platz_status(p, jetzt):
     fremd = None
     if gs in LAUFEND and not eigener_name(name) and not (zu['job'] and zu['phase'] in ('druckt', 'pruefe')):
         fremd = {'name': name or 'unbekannt', 'laeuft': True}    # nur noch für den Chip „läuft“ (15.8)
+    auftrag = None
+    if gs in LAUFEND and not (zu['job'] and zu['phase'] == 'druckt'):
+        # Auftrag am Drucker, der kein laufender Queue-Druck ist: Schieben, Prüffahrt, Fremddruck, hängende Pause
+        auftrag = {'name': name or 'unbekannt', 'art': auftrag_art(name), 'pausiert': gs == 'PAUSE',
+                   'prozent': s.get('mc_percent')}
     start_gleich = bool(zu['modus'] == 'auto' and zu['phase'] == 'bereit' and not zu.get('auf_bett')
                         and not zu.get('startet') and p.drucker.verbunden and gs in STEHT)
     return {'id': p.id, 'name': p.name, 'zustand': zu, 'drucker': {
@@ -2498,7 +2536,7 @@ def platz_status(p, jetzt):
         'fehlercode': s.get('print_error')},
         'aktuell': akt, 'job_titel': job_titel or zu['job'] or '', 'referenz': referenz_pfad().exists(),
         'referenz_alt': not any(aktuell().ordner.glob('referenz_z*.jpg')), 'frei_ab': frei_ab,
-        'fremd': fremd, 'start_gleich': start_gleich, 'startet_titel': zu.get('startet_titel') or zu.get('startet') or '',
+        'fremd': fremd, 'auftrag': auftrag, 'start_gleich': start_gleich, 'startet_titel': zu.get('startet_titel') or zu.get('startet') or '',
         'aufnahme': p.aufnahme.art if p.aufnahme.laeuft else None}
 
 
