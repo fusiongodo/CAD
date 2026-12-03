@@ -1539,7 +1539,7 @@ def aktion(a, job=None, d=None):
             if not zustand.get('job') or not (phase == 'fehler' or (phase == 'belegt'
                                                                     and zustand.get('raeumen_nach') == 'offen')):
                 return 'Nur bei gestopptem Druck mit Job'
-            abraeumen_starten('offen', 'Knopf „Abschieben, dann nochmal drucken“', ansage=True)
+            abraeumen_starten('offen', 'Knopf „Bett abschieben, Job nochmal drucken“', ansage=True)
         elif wunsch == 'frei':
             if zustand.get('job') or not (phase == 'belegt' or (phase == 'bereit' and zustand.get('fremd'))):
                 return 'Nur bei belegtem Bett ohne Job'
@@ -1555,8 +1555,8 @@ def aktion(a, job=None, d=None):
             else:
                 nach = 'verworfen' if phase == 'fehler' or vorher == 'verworfen' else 'erledigt'
                 # „Verwerfen … → Reste ja“ ist Alex' Ansage: von oben schieben (KONZEPT 13.2)
-                abraeumen_starten(nach, 'Knopf auf der Seite, Phase %s' % phase,
-                                  ansage=phase == 'fehler' or bool(zustand.get('raeumen_hoehe')))
+                abraeumen_starten(nach, 'Knopf auf der Seite, Phase %s' % phase,       # Knopf = Alex' Ansage (13.1)
+                                  ansage=phase == 'fehler' or nach == 'verworfen' or bool(zustand.get('raeumen_hoehe')))
         return 'Abräumen gestartet: erst abkühlen, dann abschieben (ca. 30 min)'
     elif a == 'fertig_abgenommen':
         # Alex hat das Teil schon von Hand abgenommen: Druck (Kühlen/Schiebeblock) beenden, nicht mehr abschieben
@@ -1650,7 +1650,7 @@ def aktion(a, job=None, d=None):
             setze(phase='fehler', bett_ok=False, abgebrochen=True, abbruch_bis=time.time() + 60,
                   abbruch_name=('dw-' + zustand['job'])[:60], stopp_schicht=st.get('layer_num'),
                   stopp_schichten=st.get('total_layer_num'), stopp_um=time.strftime('%H:%M'), stopp_grund='alex',
-                  meldung='Von dir abgebrochen. Liegt etwas auf dem Bett? Abnehmen, dann „Bett frei, nochmal drucken“ '
+                  meldung='Von dir abgebrochen. Liegt etwas auf dem Bett? Abnehmen, dann „Job nochmal drucken“ '
                           'oder „Job verwerfen“. Es wird nichts automatisch abgeschoben.')
             drucker.stop()
         log('Druck abgebrochen (Alex): %s' % zustand['job'])

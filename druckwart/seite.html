@@ -546,7 +546,7 @@ function alarm(p) {
   const jk = (aktion, nach, text, haupt) => `<button ${haupt ? 'class="haupt"' : ''} data-platz="${id}" data-aktion="${aktion}" data-nach="${nach}" data-titel="${esc(titel)}" onclick="jobEntscheid(this)">${text}</button>`;
   if (ph === 'belegt' && (z.raeumen_nach === 'offen' || z.raeumen_nach === 'verworfen')) {
     const n = z.raeumen_nach, was = n === 'offen' ? 'Job nochmal drucken' : 'Job verwerfen';
-    return `<div class="karte alarm"><div><h3>Abschieben hat nicht gereicht: ${esc(titel)}</h3><div>${esc(z.meldung)}</div>
+    return `<div class="karte alarm"><div><h3>Bett noch belegt: ${esc(titel)}</h3><div>${esc(z.meldung)}</div>
       <div class="knoepfe">${jk('frei', n, 'Bett ist jetzt frei – ' + was, 1)}
       ${jk('abraeumen', n, 'Bett nochmal abschieben')}
       ${k('pruefen', 'Nochmal prüfen')}</div>${job}</div>${bild}</div>`;
