@@ -1123,22 +1123,33 @@ def vorschau_png(stem):
     if not p:
         return None
     meta, _ = dq.parse(p)
-    for feld in ('auto', 'datei'):
-        rel = meta.get(feld, '')
-        datei = REPO / rel
-        if not rel.endswith('.3mf') or not datei.exists():
+    kandidaten = [REPO / meta.get(f, '') for f in ('auto', 'datei') if meta.get(f, '').endswith('.3mf')]
+    if kandidaten and kandidaten[-1].exists():   # geslicte Fassung daneben (.dauer.gcode.3mf): echtes Plattenbild
+        kandidaten += sorted(kandidaten[-1].parent.glob(kandidaten[-1].name.removesuffix('.3mf') + '*.gcode.3mf'))
+    for datei in kandidaten:
+        if not datei.exists():
             continue
         schluessel = (str(datei), datei.stat().st_mtime)
         if schluessel in _vorschau_cache:
-            return _vorschau_cache[schluessel]
+            if _vorschau_cache[schluessel]:
+                return _vorschau_cache[schluessel]
+            continue
+        _vorschau_cache[schluessel] = None
         try:
             z = zipfile.ZipFile(datei)
-            namen = z.namelist()
+            info = {i.filename: i for i in z.infolist()}
+            modell = info.get('3D/3dmodel.model')
             for n in ('Metadata/plate_1.png', 'Metadata/thumbnail.png') + tuple(
-                    x for x in namen if x.startswith('Metadata/plate_') and x.endswith('.png')):
-                if n in namen:
-                    _vorschau_cache[schluessel] = z.read(n)
-                    return _vorschau_cache[schluessel]
+                    x for x in info if x.startswith('Metadata/plate_') and x.endswith('.png')):
+                if n not in info:
+                    continue
+                # write_3mf (ihht.bambu) kopiert die Bilder der Vorlage passungsraster.3mf mit: älter als das Modell
+                # = fremdes Bild (Alex 03.12.: „Bild hat überhaupt nichts mit dem Druck zu tun“)
+                if modell and info[n].date_time < modell.date_time and \
+                        info[n].date_time[:3] != modell.date_time[:3]:
+                    break
+                _vorschau_cache[schluessel] = z.read(n)
+                return _vorschau_cache[schluessel]
         except zipfile.BadZipFile:
             pass
     return None
