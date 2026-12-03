@@ -9,17 +9,19 @@ einstellungen:
   schicht: 0.2
   waende: 2
   infill: 15 %
-  stuetzen: laut Designer
+  stuetzen: Baum (in der Vorschau bestätigt)
   material: PETG
   dauer: 6 h
   gramm: 187
 drucker:
 gedruckt_am:
 ergebnis:
-auto: nein – Slice baut Support (laut Designer, ohne Abschieben). In der Vorschau bestätigen, Teile von Hand abnehmen
+auto: druckqueue/dateien/2-2026-12-03-farmloop-bieger/farmloop_bieger_fuesse.gcode.3mf
 auto_dauer_min: 359
 auto_gramm: 187
 auto_material: PETG
+halten: 
+drucker_wunsch: 
 ---
 
 Nicht abschiebbar: Bieger liegt diagonal über das ganze Bett (225 × 234 mm, 84 mm hoch). In Bambu Studio drucken (~/Downloads/farmloop_bieger_fuesse.gcode), Teile von Hand abnehmen.
