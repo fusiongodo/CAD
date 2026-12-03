@@ -15,7 +15,7 @@ einstellungen:
   gramm: 2
 drucker: unten (Druckwart)
 gedruckt_am:
-ergebnis:
+ergebnis: verworfen: Druck gestoppt
 auto: druckqueue/dateien/2-2026-12-03-farmloop-bettclips/farmloop_bettclips.dauer.gcode.3mf
 auto_dauer_min: 15
 auto_gramm: 2
