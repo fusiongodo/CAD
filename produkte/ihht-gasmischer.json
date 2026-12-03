@@ -385,7 +385,9 @@
           "anzahl": 1,
           "version": "",
           "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2OCSHalterMix",
-          "jobs": [],
+          "jobs": [
+            "2026-12-03-zusammen-4-jobs-0028"
+          ],
           "status": "?",
           "druckdatei": "produkte/dateien/ihht-gasmischer/ocs_steckhalter_hi_mix_v3_2.3mf",
           "notiz": "drucklog: v3.0 (25.11.) und v3.1 gedruckt, „montiert: ?“; Modell ist v3.5 (development_wand.md), ob die gedruckte Fassung reicht: nicht notiert"
@@ -396,7 +398,9 @@
           "anzahl": 1,
           "version": "",
           "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v3_fable.py p3OCSHalterLo",
-          "jobs": [],
+          "jobs": [
+            "2026-12-03-zusammen-4-jobs-0028"
+          ],
           "status": "?",
           "druckdatei": "produkte/dateien/ihht-gasmischer/ocs_steckhalter_hi_lo_v3_2.3mf",
           "notiz": "drucklog „eingebaut“ 25.11.: Steckhalter Lo an der Dev-Wand, Version ?; in V3 nur neue Lage (40 nach rechts, am Träger)"

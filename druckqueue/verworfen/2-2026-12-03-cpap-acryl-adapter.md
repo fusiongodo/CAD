@@ -15,11 +15,12 @@ einstellungen:
   gramm:
 drucker:
 gedruckt_am:
-ergebnis:
+ergebnis: zusammengelegt in 1-2026-12-03-zusammen-4-jobs-0028
 auto: druckqueue/dateien/2-2026-12-03-cpap-acryl-adapter/cpap_acryl_adapter.dauer.gcode.3mf
 auto_dauer_min: 45
 auto_gramm: 13
 auto_material: PLA
+zusammen_in: 1-2026-12-03-zusammen-4-jobs-0028
 ---
 
 
