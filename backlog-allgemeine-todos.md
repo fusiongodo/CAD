@@ -58,7 +58,10 @@ Ziel: unterwegs per echtem Anruf erreichbar sein. Ein Agent überwacht alle Clau
 - Im Call: Überblick „was ist offen“, Entscheidung diktieren, Agent schickt sie an die Session
 - Offen: Kosten pro Minute, Sicherheit (nur Alex' Nummer, PIN), Mac muss wach bleiben (Deckel offen)
 
-## Druckwart: Platte rutscht beim Abschieben mit (angelegt 02.12.2026)
+## Druckwart: Haftung und Abschieben – Platte rutscht mit (angelegt 02.12.2026, erweitert 03.12.2026)
+
+Stichworte: Abschieben, Haftung, Druckplatte, PEI, Motorstrom, Schubkraft, Abkühlen, Entkopplungsschicht, dauerdruck, druckwart.
+Grundsatz (Alex 03.12.): **Die Magnetplatte darf sich beim Abschieben nie verschieben.** Volle Kraft/Gegenknallen nur als letztes Mittel.
 
 Problem: Laut Alex rutscht in ca. 3/4 der Fälle die ganze Magnetplatte nach vorn, das Teil bleibt drauf (auch bei Bett ≈ 31 °C).
 Daten: `~/druckwart-lauf/data/haftung.csv` (je Druck Fläche, Brim, Stützen, Temperatur, Ergebnis) + `kommentare.csv` (💬 auf der Seite).
@@ -72,3 +75,31 @@ gedruckt auf schon verschobener Platte). Schon umgesetzt: Brim aus, Bett beim K�
   seitlich unter Schiebehöhe 1,5 mm). Bei MakerWorld nur Einlege-Hilfen gefunden, keine fertige Sicherung → selbst konstruieren.
 - Prüfen, ob die Platte unten richtig auf den hinteren Stiften sitzt (Referenzbild 16:14 zeigte sie schon verdreht).
 - Länger/kälter kühlen: Community-Werte 20 bis 60+ min bis PLA von texturiertem PEI loslässt; Raum ist warm.
+
+**Erweiterung 03.12. (Alex), Reihenfolge so gedacht:**
+
+1. **Grenze messen: ab welchem Schub rutscht die Platte? (Voraussetzung für alles Weitere, kleiner Test)**
+   - Gesucht: Motorstrom (oder ersatzweise Tempo/Beschleunigung), ab dem die Magnetplatte mitgeht. Diesen Wert nie erreichen.
+   - Test: ein gut haftendes Teil auf die Platte, mit steigender Stufe anschieben, Kamera prüft je Stoß, ob Teil oder Platte sich bewegt
+     (`dauerdruck.vergleich`). Ergebnis als Grenzwert in die Druckwart-Konfiguration.
+   - Offen: Ob die P1S-Firmware Stromgrenzen per G-Code annimmt (M906/M913 o. Ä.). Sonst die Kraft über Beschleunigung (M204), Tempo
+     und kurze Probestöße begrenzen. Ein festsitzendes Teil kann Schritte verlieren lassen.
+2. **Gestuftes Abkühlen mit begrenztem Schub** (braucht 1)
+   - z. B. auf 35 °C kühlen, mit begrenztem Schub kurz anschieben, Kamera prüfen. Bewegt sich nichts: weiter auf 30 °C, dann 25 °C,
+     jeweils neu versuchen. PLA löst sich auf PEI unter ca. 35 °C deutlich leichter.
+   - Erst wenn alle Stufen scheitern: letzter Versuch mit voller Kraft (Alex' „Last Resort“), sonst Pause und Meldung an Alex.
+3. **Druckplatten mit verschiedener Haftung, Druckwart weist den Drucker zu**
+   - Kennzahl je 3MF: Höhe zu Haftfläche, etwa Höhe / Wurzel(Haftfläche); beides steht im G-Code (`dauerdruck.haftflaeche`).
+   - Hoch mit wenig Fuß: kippt beim Drucken, schiebt sich leicht ab → Platte mit hoher Haftung (z. B. glattes PEI).
+   - Flach mit viel Fläche: kippt nicht, klebt beim Abschieben → Platte mit wenig Haftung (z. B. texturiertes PEI, „frictionless“).
+   - Ist nur der „falsche“ Drucker frei: zu viel Haftung → länger und kälter kühlen (Stufen aus 2, bis 25 bis 30 °C).
+   - Vorher Daten sammeln: Kennzahl + Ergebnis (gelöst / abgeschoben / klemmt / Platte gerutscht) je Druck in `haftung.csv`,
+     Grenzwerte aus echten Daten statt geschätzt.
+4. **Hardware-Lösungen recherchieren** (parallel möglich)
+   - Plattensicherung gegen Schub nach vorn (siehe oben), fertige Lösungen für Druckfarmen (z. B. 3DQue), andere Plattentypen.
+5. **Entkopplungsschicht im G-Code/Slicer** (andere Strategie, für flache Teile mit viel Fläche)
+   - Unter das Teil einen Unterbau aus Stützmaterial mit wenig Haftung setzen, der unten klein beginnt und nach oben/außen
+     auf die volle Grundfläche wächst. Das Teil hängt dann über eine schwache Zwischenschicht (Support-Abstand) am Unterbau
+     und lässt sich leichter abschieben oder lösen.
+   - Kandidat: Bambu „Raft“ bzw. Stützen mit `support_top_z_distance`, automatisch nur bei hoher Fläche und geringer Höhe.
+     Abwägen: Mehr Material, Unterseite rauer, Unterbau bleibt ggf. auf der Platte liegen.
