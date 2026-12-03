@@ -916,6 +916,38 @@ def teile_von(stem):
     return aus
 
 
+def _zus_platten_lesen(keys):
+    """Angehakte Druckplatten aus „Produkte“ (['produkt/teil', …]) für das gemeinsame Zusammenlegen mit Jobs.
+    Gibt [(titel, quelle, info, ['produkt/teil' aller Teile der Platte], produkt)] oder {'fehler': …} zurück."""
+    if not keys:
+        return []
+    alle, _ = produkte_status()
+    teile = {}
+    for pr in alle:
+        for k in pr['komponenten']:
+            for t in k['teile']:
+                teile['%s/%s' % (pr['id'], t['id'])] = (pr['id'], t)
+    platten, gesehen = [], set()
+    for key in keys:
+        if key not in teile:
+            return {'fehler': 'Teil nicht gefunden: %s' % key}
+        pid, t = teile[key]
+        rel = t['druckdatei']
+        if not rel:
+            return {'fehler': '%s hat keine Druckdatei' % t['name']}
+        if rel in gesehen:
+            continue
+        gesehen.add(rel)
+        q, info = zus_quelle({'datei': rel})
+        if not q:
+            return {'fehler': '%s: %s. Einzeln drucken.' % (t['name'], info['grund'])}
+        if not info['ok']:
+            return {'fehler': 'Passt nicht: Druckplatte von %s ist zu groß für eine gemeinsame Platte.' % t['name']}
+        mit = ['%s/%s' % (p2, t2['id']) for k2, (p2, t2) in teile.items() if t2['druckdatei'] == rel]
+        platten.append((t['name'], q, info, mit, pid))
+    return platten
+
+
 def _zus_auswahl_lesen(auswahl):
     """Ausgewählte Jobs prüfen (unter git_sperre). Gibt (jobs, quellen) oder {'fehler': …} zurück."""
     jobs, quellen = [], []
@@ -938,6 +970,8 @@ def _zus_auswahl_lesen(auswahl):
             return {'fehler': 'Passt nicht: %s ist zu breit für das Bett.' % kurztitel(meta.get('titel', stem))}
         jobs.append((stem, p, meta, info))
         quellen.append(str(q))
+    if not jobs:
+        return jobs, quellen
     a0 = jobs[0][3]
     for stem, p, meta, info in jobs[1:]:
         for k in ('material', 'bett', 'duese'):
@@ -947,13 +981,14 @@ def _zus_auswahl_lesen(auswahl):
     return jobs, quellen
 
 
-def jobs_zusammenlegen(auswahl):
+def jobs_zusammenlegen(auswahl, platten_keys=()):
     """Knopf „Zusammenlegen“ in der Warteschlange (16.4): offene Jobs auf eine Platte, neuer Job gehalten bis zur
     Vorschau, Ausgangsjobs danach nach verworfen/ mit zusammen_in. Bei jedem Fehler bleibt die Warteschlange unverändert."""
     import argparse
     auswahl = list(dict.fromkeys(auswahl or []))
-    if len(auswahl) < 2:
-        return {'fehler': 'Mindestens zwei Jobs anhaken'}
+    platten_keys = list(dict.fromkeys(platten_keys or []))
+    if len(auswahl) + len(platten_keys) < 2 or not auswahl:
+        return {'fehler': 'Mindestens zwei Jobs oder Druckplatten anhaken'}
     pull(True)
     with start_sperre:     # kein Drucker startet einen der Jobs, solange wir umbauen (Slicen ohne git_sperre, 16/Review 7)
         with git_sperre:
@@ -961,23 +996,35 @@ def jobs_zusammenlegen(auswahl):
         if isinstance(erg, dict):
             return erg
         jobs, quellen = erg
+        platten = _zus_platten_lesen(platten_keys)       # Druckplatten aus „Produkte“, gemeinsam mit den Jobs
+        if isinstance(platten, dict):
+            return platten
+        a0 = jobs[0][3]
+        for pname, q, info, mit, pid in platten:
+            for k in ('material', 'bett', 'duese'):
+                if info[k] != a0[k]:
+                    return {'fehler': 'Nicht zusammen druckbar: %s ist %s, Druckplatte %s ist %s.'
+                                      % (kurztitel(jobs[0][2].get('titel')), a0[k], pname, info[k])}
+            quellen.append(str(q))
         aus = []
         for stem, p, meta, info in jobs:
             aus += [x.strip() for x in (meta.get('aus') or '').split(',') if x.strip()] or [stem]
-        titel_liste = [kurztitel(m.get('titel', st)) for st, _, m, _ in jobs]
+        titel_liste = [kurztitel(m.get('titel', st)) for st, _, m, _ in jobs] + [x[0] for x in platten]
         titel = 'Zusammen: ' + ' + '.join(titel_liste)
         if len(titel) > 90:
             titel = 'Zusammen: %s + %d weitere' % (titel_liste[0], len(titel_liste) - 1)
-        prio = min(int(m.get('prio') or 2) for _, _, m, _ in jobs)
+        prio = min([int(m.get('prio') or 2) for _, _, m, _ in jobs] + ([1] if platten else []))
         datum = min((m.get('angelegt') or datetime.date.today().isoformat()) for _, _, m, _ in jobs)
-        projekte = sorted({m.get('projekt', '') for _, _, m, _ in jobs})
+        projekte = sorted({m.get('projekt', '') for _, _, m, _ in jobs} | {x[4] for x in platten})
         wunsch = {m.get('drucker_wunsch', '') or '' for _, _, m, _ in jobs}
         stuetzen = any((m.get('einstellungen') or {}).get('stuetzen', '').strip().lower()
                        not in ('', 'keine', 'nein', 'aus') for _, _, m, _ in jobs)
         teile = []
         for st in [st for st, _, _, _ in jobs] + aus:
             teile += [t for t in teile_von(st) if t not in teile]
-        kurz = 'zusammen-%d-jobs-%s' % (len(jobs), time.strftime('%H%M'))
+        for x in platten:
+            teile += [t for t in x[3] if t not in teile]
+        kurz = 'zusammen-%d-jobs-%s' % (len(jobs) + len(platten), time.strftime('%H%M'))
         name = '%d-%s-%s' % (prio, datum, dq.slug(kurz))
         ordner = DATEN / 'zusammen'
         ordner.mkdir(parents=True, exist_ok=True)
@@ -1002,14 +1049,15 @@ def jobs_zusammenlegen(auswahl):
                 t = str(e)
                 if t.startswith('Passt nicht auf eine Platte (vorn'):
                     t = ('Passt nicht auf eine Platte: die %d Teile hätten keinen Platz vor der Abschiebe-Grenze. '
-                         'Einen Job abwählen und nochmal.' % len(jobs))
+                         'Einen Job abwählen und nochmal.' % len(quellen))
                 for st, _, m, _ in jobs:       # Cache-Dateinamen durch Titel ersetzen (Review 15)
                     q = str(zus_quelle(m)[0] or '')
                     if q:
                         t = t.replace(q, kurztitel(m.get('titel', st))).replace(os.path.basename(q), kurztitel(m.get('titel', st)))
                 return {'fehler': t}
             notiz = ('Im Druckwart zusammengelegt aus: %s\n\n%s'
-                     % ('; '.join(m.get('titel', st) for st, _, m, _ in jobs), '\n'.join('- ' + x for x in meldungen)))
+                     % ('; '.join([m.get('titel', st) for st, _, m, _ in jobs] + ['Druckplatte ' + x[0] for x in platten]),
+                        '\n'.join('- ' + x for x in meldungen)))
             ns = argparse.Namespace(datei=str(ziel), titel=titel, projekt=projekte[0] if len(projekte) == 1 else 'mehrere',
                                     prio=prio, kurzname=kurz, quelle='zusammengelegt aus ' + ', '.join(aus),
                                     drucker=None, notiz=notiz, datum=datum, abschieben=False, teil=[], push=False,
@@ -2332,7 +2380,7 @@ def aktion(a, job=None, d=None):
     elif a == 'zusammen_vorbereiten':
         return zusammen_vorbereiten(d.get('teile') or [])
     elif a == 'jobs_zusammenlegen':
-        return jobs_zusammenlegen(d.get('jobs') or [])
+        return jobs_zusammenlegen(d.get('jobs') or [], d.get('teile') or [])
     elif a == 'job_trennen':
         return job_trennen(job or d.get('job'))
     elif a == 'platte_bambu':
