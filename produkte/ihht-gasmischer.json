@@ -1,7 +1,7 @@
 {
   "id": "ihht-gasmischer",
   "name": "IHHT-Gasmischer",
-  "stand": "2026-12-02",
+  "stand": "2026-12-03",
   "notiz": "Gasmischer-Kasten Produktkasten V3 (fable) = gedruckte V2-Wannen + Bürkle-PP-Verbinder, mit 2 Quetschventilen, 3 OCS, Pi/Pico und Display. CPAP-Adapter (Tagplatte 01.12.), O2-Mundstück und Development-Wand gehören nicht zum V3-Kasten.",
   "komponenten": [
     {
@@ -401,7 +401,7 @@
     {
       "id": "qv-hi",
       "name": "Quetschventil hi (links)",
-      "notiz": "Druckteile aus ihht-pi CAD/quetschventil bzw. ihht-gasmischer/quelle/qv2; Lager, M8, NEMA sind Kaufteile.",
+      "notiz": "Druckteile aus ihht-pi CAD/quetschventil bzw. ihht-gasmischer/quelle/qv2; Lager, M8, NEMA sind Kaufteile. Nur aktuelle Teile (03.12.): Lagerscheiben, alter Steg, Hülsen 2,5/2,0/1,5, Klemmscheiben, Ritzel v1, Hohlrad ohne Kragen entfallen.",
       "teile": [
         {
           "id": "qv-hi-bodenplatte",
@@ -444,7 +444,7 @@
           "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVLSteg",
           "jobs": [],
           "status": "eingebaut",
-          "druckdatei": "produkte/dateien/ihht-gasmischer/qv_gegenlager_6200.3mf",
+          "druckdatei": "produkte/dateien/ihht-gasmischer/qv_steg_6200.3mf",
           "notiz": "Dev-Wand, ihht-pi CAD/quetschventil/VERSUCHE.md V8 (25.11.); drucklog „Was gerade eingebaut ist“"
         },
         {
@@ -471,25 +471,25 @@
         },
         {
           "id": "qv-hi-lagerhuelse",
-          "name": "QV hi Lagerhülse",
+          "name": "QV hi Lagerhülse (über 6203)",
           "anzahl": 1,
-          "version": "weit, Wand 2,5",
-          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVLHuelse",
+          "version": "Wand 1,0",
+          "quelle": "ihht-gasmischer/quelle/qv_huelsen_3mf.py",
           "jobs": [],
-          "status": "?",
-          "druckdatei": "produkte/dateien/ihht-gasmischer/qv_huelse_v1.3mf",
-          "notiz": "Hülsen 23.11. gedruckt (eng/weit), dünne 26.11.; ob eingebaut: V8 „nicht notiert“"
+          "status": "gedruckt",
+          "druckdatei": "produkte/dateien/ihht-gasmischer/qv_huelse_wand1_0.3mf",
+          "notiz": "Wand 1,0 gilt (Alex 03.12.); gedruckt 26.11., Platte hat 2 Stück für beide QVs"
         },
         {
           "id": "qv-hi-hohlrad",
-          "name": "QV hi Hohlrad",
+          "name": "QV hi Hohlrad mit Kragen",
           "anzahl": 1,
-          "version": "ohne Kragen",
-          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVLHohlrad",
+          "version": "Kragen v2",
+          "quelle": "ihht-gasmischer/quelle/qv2/gen_getriebe.py (KR_*), quelle/qv_hohlrad_griff_3mf.py",
           "jobs": [],
-          "status": "eingebaut",
-          "druckdatei": "produkte/dateien/ihht-gasmischer/qv_getriebe_v1_ohne_welle.3mf",
-          "notiz": "Dev-Wand, ihht-pi CAD/quetschventil/VERSUCHE.md V8 (25.11.) (Getriebe 24.11./Nachtdruck); Hohlrad mit Kragen 26./27.11. gedruckt, Einbau ?"
+          "status": "gedruckt",
+          "druckdatei": "produkte/dateien/ihht-gasmischer/qv_hohlrad_griff_v2.3mf",
+          "notiz": "gedruckt 26./27.11. (drucklog), Einbau ?; Platte hat 2 Hohlräder + Steckgriff"
         },
         {
           "id": "qv-hi-ritzel",
@@ -514,13 +514,24 @@
           "status": "gedruckt",
           "druckdatei": "produkte/dateien/ihht-gasmischer/pk_v2_klappe_getriebeplatten.3mf",
           "notiz": "auf der Klappen-Platte gedruckt 01.12. (drucklog, Queue)"
+        },
+        {
+          "id": "qv-steckgriff",
+          "name": "QV Steckgriff (einer für beide)",
+          "anzahl": 1,
+          "version": "v2",
+          "quelle": "ihht-gasmischer/quelle/qv2/gen_getriebe.py (GR_*, griff())",
+          "jobs": [],
+          "status": "gedruckt",
+          "druckdatei": "produkte/dateien/ihht-gasmischer/qv_hohlrad_griff_v2.3mf",
+          "notiz": "gedruckt 26./27.11. mit den Hohlrädern"
         }
       ]
     },
     {
       "id": "qv-lo",
       "name": "Quetschventil lo (rechts)",
-      "notiz": "Druckteile aus ihht-pi CAD/quetschventil bzw. ihht-gasmischer/quelle/qv2; Lager, M8, NEMA sind Kaufteile.",
+      "notiz": "Druckteile aus ihht-pi CAD/quetschventil bzw. ihht-gasmischer/quelle/qv2; Lager, M8, NEMA sind Kaufteile. Nur aktuelle Teile (03.12.): Lagerscheiben, alter Steg, Hülsen 2,5/2,0/1,5, Klemmscheiben, Ritzel v1, Hohlrad ohne Kragen entfallen.",
       "teile": [
         {
           "id": "qv-lo-bodenplatte",
@@ -563,7 +574,7 @@
           "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVRSteg",
           "jobs": [],
           "status": "eingebaut",
-          "druckdatei": "produkte/dateien/ihht-gasmischer/qv_gegenlager_6200.3mf",
+          "druckdatei": "produkte/dateien/ihht-gasmischer/qv_steg_6200.3mf",
           "notiz": "Dev-Wand, ihht-pi CAD/quetschventil/VERSUCHE.md V8 (25.11.); drucklog „Was gerade eingebaut ist“"
         },
         {
@@ -590,25 +601,25 @@
         },
         {
           "id": "qv-lo-lagerhuelse",
-          "name": "QV lo Lagerhülse",
+          "name": "QV lo Lagerhülse (über 6203)",
           "anzahl": 1,
-          "version": "weit, Wand 2,5",
-          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVRHuelse",
+          "version": "Wand 1,0",
+          "quelle": "ihht-gasmischer/quelle/qv_huelsen_3mf.py",
           "jobs": [],
-          "status": "?",
-          "druckdatei": "produkte/dateien/ihht-gasmischer/qv_huelse_v1.3mf",
-          "notiz": "Hülsen 23.11. gedruckt (eng/weit), dünne 26.11.; ob eingebaut: V8 „nicht notiert“"
+          "status": "gedruckt",
+          "druckdatei": "produkte/dateien/ihht-gasmischer/qv_huelse_wand1_0.3mf",
+          "notiz": "Wand 1,0 gilt (Alex 03.12.); gedruckt 26.11., Platte hat 2 Stück für beide QVs"
         },
         {
           "id": "qv-lo-hohlrad",
-          "name": "QV lo Hohlrad",
+          "name": "QV lo Hohlrad mit Kragen",
           "anzahl": 1,
-          "version": "ohne Kragen",
-          "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVRHohlrad",
+          "version": "Kragen v2",
+          "quelle": "ihht-gasmischer/quelle/qv2/gen_getriebe.py (KR_*), quelle/qv_hohlrad_griff_3mf.py",
           "jobs": [],
-          "status": "eingebaut",
-          "druckdatei": "produkte/dateien/ihht-gasmischer/qv_getriebe_v1_ohne_welle.3mf",
-          "notiz": "Dev-Wand, ihht-pi CAD/quetschventil/VERSUCHE.md V8 (25.11.) (Getriebe 24.11./Nachtdruck); Hohlrad mit Kragen 26./27.11. gedruckt, Einbau ?"
+          "status": "gedruckt",
+          "druckdatei": "produkte/dateien/ihht-gasmischer/qv_hohlrad_griff_v2.3mf",
+          "notiz": "gedruckt 26./27.11. (drucklog), Einbau ?; Platte hat 2 Hohlräder + Steckgriff"
         },
         {
           "id": "qv-lo-ritzel",
