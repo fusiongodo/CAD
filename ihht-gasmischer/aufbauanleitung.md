@@ -7,17 +7,32 @@ Stand 03.12.2026. Alle Kapitel 1–9 sind ausgearbeitet, am Ende stehen die Gesa
 - Richtungen im Kasten: Du stehst vor der langen Seite. −Y ist vorn, +X rechts, Z oben. QV hi sitzt links (X −60), QV lo rechts (X +60) (`produktkasten_v2.md`, `ihht/schlauch.py`).
 - Ansicht des ganzen Kastens: `ansicht/produktkasten_v3_fable.html`.
 
+## Begriffe
+
+| Begriff | Bedeutung |
+|---|---|
+| Amboss | Die 2 Balken oben und unten im Ventil. Das Lager drückt den Schlauch gegen ihre Innenfläche |
+| Steg | Die vordere Platte des Ventils mit dem Lager 6200. Sie verbindet beide Ambosse |
+| Hülse | Dünner Ring (Wand 1,0) über den beiden Lagern 6203. Sie berührt den Schlauch |
+| Nehmer | Name im Schlauchplan für die Fronthälfte des Ventils (Ambosse + Steg), durch die der Schlauch läuft |
+| Gasse | Freier Streifen zwischen einem Ventil und der Seitenwand: links bei X −112, rechts bei X 136,5 |
+| Dom | Runder Sockel Ø 8,6 × 3 auf dem Wannenboden mit Einschmelzmutter M3 |
+| Tasche | Vertiefung im Fuß eines Teils, die sich über einen Dom setzt und das Teil ausrichtet |
+| Zunge | Die 2 hohen, schmalen Laschen des OCS-Trägers (bis Z 97), an denen 2 Halter sitzen |
+| Riegel | Platte, an der ein Ventil hängt: unten mit Fuß am Boden, oben lose am Ventil |
+| hi / lo | hi = Sauerstoff-Seite (links, Schlauch 6/12), lo = CPAP-Seite (rechts, Schlauch 8/14) |
+
 ## Gesamtreihenfolge
 
 Gegenüber deinem Vorschlag ist eine Stelle umgestellt: Die Riegel unten und der Einbau der QVs sind ein eigenes Kapitel direkt nach den Blenden, und das QV wird dafür in zwei Baugruppen vormontiert (Fronthälfte, Getriebe-Einheit). Grund: Die Schrauben der Riegelfüße liegen unter dem QV, und die unteren QV-Schrauben liegen hinter der Getriebeplatte (siehe 1.7).
 
 1. **Quetschventil vormontieren** (2 Stück, ausgearbeitet): je eine Fronthälfte und eine Getriebe-Einheit, auf dem Tisch testen.
-2. **Wanne L + R zusammensetzen:** Einschmelzmuttern M3 × 4 setzen (Bodendome, Naht-Rippen), Lasche der linken Hälfte über die Naht, M3 an Boden, Wänden und quer durch die Naht-Rippen. Die 2 Naht-Bodenschrauben für den Bock unten noch weglassen (längere M3, Kapitel 6).
-3. **Blenden außen** (Eingang hi/lo, Ablass, Patient): Eingang und Ablass von außen im V2-Lochbild (je 4 × M3), Patient von innen (2 × M3). Vor den QVs, weil die Rückwand danach hinter den Motoren liegt. Die DC-Buchse kommt gleich mit. ⚠ offen: Druckstand der Blenden widersprüchlich (Kapitel 3).
-4. **Riegel unten und Quetschventile einsetzen:** Riegel unten auf die 8 Bodendome, QV an die Riegel, Riegel oben. Ablauf und offene Punkte in 1.7.
+2. **Wanne L + R zusammensetzen:** Einschmelzmuttern M3 × 4 setzen (Bodendome, Naht-Rippen), Lasche der linken Hälfte über die Naht, M3 an Boden, Wänden und quer durch die Naht-Rippen. Die 2 Naht-Bodenschrauben für den Bock unten noch weglassen (längere M3, Kapitel 5).
+3. **Blenden außen** (Eingang hi/lo, Ablass, Patient): Eingang und Ablass von außen im V2-Lochbild (je 4 × M3), Patient von innen (2 × M3). Vor den QVs, weil die Rückwand danach hinter den Motoren liegt. DC-Buchse und Pico kommen gleich mit: Beide liegen später hinter bzw. neben QV hi und sind dann nicht mehr erreichbar. ⚠ offen: Druckstand der Blenden widersprüchlich (Kapitel 3).
+4. **Riegel unten und Quetschventile einsetzen:** Riegel unten auf die 16 Bodendome (8 je Riegel), QV an die Riegel, Riegel oben. Ablauf und offene Punkte in 1.7.
 5. **OCS-Träger, OCS, Halter** (deine „restlichen Wandteile“): Träger auf 4 Bodendome, OCS mix an die Frontwand, OCS hi/lo auf den Träger, Böcke und Klemmhalter für die Bürkle-Teile.
 6. **Schläuche und Bürkle-Teile:** Y-Stücke, Winkel, T, Reduzierer und Schläuche nach Schlauchplan (6/12 851 mm, 8/14 773 mm), Engstellen aus `produktkasten_v3_fable.md` prüfen.
-7. **Elektrik:** Pi-Träger über QV lo, Pico links, Step-down, WAGO, DC-Buchse, Motorkabel. Vor dem Deckel, solange man von oben überall hinkommt. **Schalter AUS, bevor das Motorkabel gesteckt oder gezogen wird.**
+7. **Elektrik:** Pi-Träger über QV lo, Step-down, WAGO, Verdrahtung, Motorkabel (Pico und DC-Buchse sitzen schon seit Kapitel 3). Vor dem Deckel, solange man von oben überall hinkommt. **Schalter AUS bzw. Netzteil aus der DC-Buchse ziehen, bevor das Motorkabel gesteckt oder gezogen wird.**
 8. **Deckel-Rahmen, Mulde, Display, Klappe:** Rahmen links + rechts (3 × M3), Mulde mit 6 × M3 × 8 von unten, Klötzchen 2 × M3 × 10, Rahmen mit 6 Schrauben auf die Wanne.
 9. **Erste Inbetriebnahme:** Dichtheit der QVs, Drehrichtung, Neutralstellung.
 
@@ -74,7 +89,7 @@ Widersprüche in den Quellen:
 | – | M3 × 12 zusätzlich, nur für den Tischtest | 4 | 8 | Amboss-Ecken von hinten, solange kein Riegel dazwischen ist | ihht-pi README (6 × M3 × 12) |
 | – | Silikonschlauch 6/12 (QV hi), 8/14 (QV lo) | 2 Stränge | 4 Stränge | Durchgang oben und unten | `schlauchplan_fable.py` |
 | – | Kabelbinder bis 3,6 breit | bis 4 | bis 8 | Schlitze 4 × 1,8 in den Ambossen | ihht-pi README |
-| – | Fett | – | – | Gleitstellen der Welle | ihht-pi README („ein Tropfen Fett hilft“) |
+| – | Fett (Lagerfett, wenig) | – | – | Gleitstellen der Welle: Lagersitz Ø 21,8 und Zapfen Ø 14 | ihht-pi README („ein Tropfen Fett hilft“) |
 
 - Alle M3 schneiden ihr Gewinde selbst in Kernlöcher Ø 2,6. Kopfform: Zylinderkopf (Senkungen Ø 6,4 × 3,2 in der Bodenplatte).
 - ⚠ offen: Der Steg 6200 ist 7,2 dick, eine M3 × 12 greift nur 4,8 in den Amboss. Die Amboss-Eckbohrungen gehen durch (34 lang), M3 × 16 hätte Platz. Belegt ist nur M3 × 12. Die Steg-Schrauben sitzen in derselben durchgehenden Eckbohrung wie die M3 × 20 von hinten, von beiden Seiten: hinten 8 tief, vorn 4,8 tief, dazwischen bleiben rund 21 frei, keine Kollision (`gen_rahmen.py`).
@@ -125,7 +140,7 @@ Koordinaten des Ventils: Hauptachse = Welle. „Vorn“ ist die Steg-Seite, „h
    - Prüfen: Von Hand am Hohlrad (Steckgriff) 360° drehen: kein Hakeln, Verdrehspiel am Ritzel etwa 0,3.
    - Prüfen: Spalt **Hülse**–Amboss in den Endlagen, von der Hülse aus gemessen: zu ≈ 4,0, offen ≈ 11,0, Neutralstellung beide ≈ 7,5. Rechnung: Spalt = 8,5 ∓ e − Wand, mit e 3,5 und Hülse Wand 1,0 (außen 42,4, `qv_huelsen_3mf.py`). Die Werte 5,0 / 12,0 / 8,5 aus `gen_rahmen.py` gelten für das blanke 6203 ohne Hülse.
    - Prüfen mit Schlauch: In der Zu-Stellung ist der Schlauch dicht (durchblasen). Frühere Ventile ohne Zapfen-Welle dichteten nicht ganz (VERSUCHE V8), das ist der wichtigste Test.
-4. Motorkabel erst im Kasten anschließen. **Schalter AUS, bevor das Motorkabel gesteckt oder gezogen wird.**
+4. Motorkabel erst im Kasten anschließen. **Schalter AUS bzw. Netzteil aus der DC-Buchse ziehen, bevor das Motorkabel gesteckt oder gezogen wird.**
 
 ### 1.6 Schlauch einlegen
 
@@ -156,7 +171,7 @@ Ablauf nach Doku („Riegel unten zuerst auf den Boden schrauben, dann die QVs a
 3. Fronthälfte von vorn an den Riegel legen, Hohlrad in den Ausschnitt. 2 × M3 × 20 von hinten in die **unteren** Amboss-Ecken (Z 28,5).
 4. Getriebe-Einheit von hinten ansetzen, 4 × M3 × 12 von vorn in die Pfosten.
 5. Riegel oben von oben aufstecken, 2 × M3 × 20 von hinten in die **oberen** Amboss-Ecken (Z 95,5, über der Getriebeplatte erreichbar).
-6. Schläuche anschließen (Kapitel 6), Motorkabel in Kapitel 7. **Schalter AUS, bevor das Motorkabel gesteckt oder gezogen wird.**
+6. Schläuche anschließen (Kapitel 6), Motorkabel in Kapitel 7. **Schalter AUS bzw. Netzteil aus der DC-Buchse ziehen, bevor das Motorkabel gesteckt oder gezogen wird.**
 
 **⚠ offen: Schritt 4 geht so im Kasten rechnerisch nicht.** Die Getriebe-Einheit ist mit Pfosten und Motor etwa 70 lang und muss zum Einfädeln des Ritzels rund 20 weiter hinten starten. Zwischen Riegel und Rückwand sind aber nur etwa 76. Umgekehrt (QV komplett, von oben in den Riegel-Ausschnitt abgesenkt, das passt) verdeckt die Getriebeplatte die 2 unteren M3 × 20. Und Riegel + QV zusammen einsetzen geht nicht, weil die 8 Fußschrauben dann unter dem QV liegen (12 Luft). An der Development-Wand gab es das Problem nicht (hinten frei).
 
@@ -195,7 +210,7 @@ Quelle: `produktkasten_v2.md` (Naht, Naht-Rippen, Bodendome), `teile/produktkast
 | M3, Wandnaht von außen | 5 | vorn 3, hinten 2 |
 | M3, quer durch das Rippenpaar von rechts | 3 | vorn 2, hinten 1 |
 
-- ⚠ offen: Alle Schraubenlängen der Naht sind nicht belegt. Rechnerisch: Boden M3 × 6 (2,8 Lasche über der Tasche + 4 Mutter, Sackloch, darunter nur 1,4 Boden), Wand M3 × 8 bis × 10, quer M3 × 8 (Rippe rechts 4 + Mutter 4). Am Teil mit dem Messschieber prüfen, **nicht zu lang**, sonst drückt die Schraube durch den Boden.
+- ⚠ offen: Alle Schraubenlängen der Naht sind nicht belegt. Rechnerisch: Boden M3 × 6 (2,8 Lasche über der Tasche + 4 Mutter, Sackloch, darunter nur 1,4 Boden), Wand M3 × 10 (Wand 2,2 + Luft 0,3 + Lasche 3,5 + Mutter 4 = 10; eine M3 × 8 griffe nur 2), quer M3 × 8 (Rippe rechts 4 + Mutter 4). Am Teil mit dem Messschieber prüfen, **nicht zu lang**, sonst drückt die Schraube durch den Boden.
 - Widerspruch: Der Kommentar in `produktkasten_v2.py` (Zeile 402) nennt noch „M3 x 10 + Mutter“. Gültig ist der Stand mit Einschmelzmuttern (`produktkasten_v2.md`, 02.12.).
 
 **Werkzeug:** Lötkolben mit Einschmelzspitze M3, Innensechskant 2,5, Messschieber, Cutter (Stützreste an der Lasche).
@@ -213,21 +228,21 @@ Quelle: `produktkasten_v2.md` (Naht, Naht-Rippen, Bodendome), `teile/produktkast
    - Prüfen: Wanne steht ohne Kippeln, Naht-Rippen liegen aneinander.
    - ⚠ offen: Steifigkeit der Naht ist laut Doku ein Versuch. Verwindet sich die Wanne, zuerst Kapitel 8 abwarten (der Rahmen überbrückt die Naht).
 
-## 3. Blenden außen und DC-Buchse
+## 3. Blenden außen, DC-Buchse und Pico
 
 Quelle: `produktkasten_v3_fable.md` (Tabelle der Druckteile), `teile/produktkasten_v3_fable.py` (`blenden`), `stromversorgung_masse.md`.
 
-Die DC-Buchse ist hierher vorgezogen: Sie sitzt direkt unter der Eingangsblende (X −101,5 / Z 14) und liegt später hinter dem Motor von QV hi.
+DC-Buchse und Pico sind hierher vorgezogen. Die Buchse sitzt direkt unter der Eingangsblende (X −101,5 / Z 14) und liegt später hinter dem Motor von QV hi. Die 4 Pico-Bolzen stehen an der linken Seitenwand (Stirnfläche X −143,6, Mitte Y −1 / Z 42). Ihre Schrauben gehen waagerecht von rechts hinein, und dieser Weg ist später durch QV hi (Getriebe, Motor) und die Stränge 1, 9 und 10 versperrt.
 
 **Druckteile**
 
 | Teil | Stück | Datei / Platte | Stand |
 |---|---|---|---|
-| Blende Eingang (`p3BlendeEingang`): O2 + CPAP 22 außen, 2 glatte Tüllen innen, Arm mit Klemme für das Y hi | 1 | `druck/produktkasten_v3_fable_blenden.3mf` | siehe Widerspruch |
-| Blende Ablass (`p3BlendeAblass`): hi 6/12 bei X −7,5, lo 8/14 bei X 7,0 | 1 | wie oben | siehe Widerspruch |
-| Blende Patient (`p3BlendePatient`): Winkeltülle, von innen | 1 | wie oben | siehe Widerspruch |
+| Blende Eingang (`p3BlendeEingang`): O2 + CPAP 22 außen, 2 glatte Tüllen innen, Arm mit Klemme für das Y hi | 1 | `produkte/dateien/ihht-gasmischer/pk_v3_blenden.3mf` (nur die 3 Blenden, 230 min, 76 g) | laut Queue gedruckt 02.12., 2 Sätze |
+| Blende Ablass (`p3BlendeAblass`): hi 6/12 bei X −7,5, lo 8/14 bei X 7,0 | 1 | wie oben | wie oben |
+| Blende Patient (`p3BlendePatient`): Winkeltülle, von innen | 1 | wie oben | wie oben |
 
-Widerspruch zum Stand: `produktkasten_v3_fable.md` und die Stückliste sagen „Platte abgebrochen, fehlt“. Die Druckqueue führt die Blenden-Platte aber zweimal als gedruckt (02.12. 21:53 und 22:46, Baumstützen). ⚠ offen: Ergebnis am Teil ist nirgends notiert. Vor dem Einbau prüfen, dass in den Kanälen keine Stützen sitzen (durchblasen).
+Zum Stand: Das „abgebrochen“ in `produktkasten_v3_fable.md` meint die alte Kombiplatte `druck/produktkasten_v3_fable_blenden.3mf` (Blenden + Riegel, 5 h 24). Danach lief die reine Blenden-Platte `pk_v3_blenden.3mf` zweimal durch (`druckqueue/erledigt/1-2026-12-02-blende-eingang-1746.md`: 21:53, automatisch abgeschoben; `…-1824.md`: 22:46, von Alex abgenommen; beide mit Baumstützen). Stückliste und Drucklog sind nicht nachgeführt und sagen noch „fehlt“. ⚠ offen: Ergebnis am Teil ist nirgends notiert. Vor dem Einbau prüfen, dass in den Kanälen keine Stützen sitzen (durchblasen).
 
 **Kaufteile**
 
@@ -236,6 +251,8 @@ Widerspruch zum Stand: `produktkasten_v3_fable.md` und die Stückliste sagen „
 | M3 + Mutter M3 | 8 | Eingang 4, Ablass 4, im V2-Lochbild. Blende und Wand haben beide Durchgangslöcher Ø 3,4 |
 | M3 selbstschneidend | 2 | Patient: von außen durch die 2 rechten Wandlöcher (X −98) in die Schraubdome der Blende (Kernloch 2,6, 7,5 tief) |
 | DC-Einbaubuchse 5,5 × 2,5, goobay 11639, mit Mutter | 1 | Rückwand, Loch Ø 8,2 |
+| BTT SKR Pico | 1 | linke Seitenwand, 4 Bolzen 5 hoch |
+| M2,5 selbstschneidend (Bolzenbohrung Ø 2,2) | 4 | Pico auf die Bolzen |
 
 - ⚠ offen: Längen nicht belegt. Rechnerisch Eingang/Ablass M3 × 12 (Blende 4 + Wand 3 + Mutter), Patient M3 × 10 (Wand 3 + bis 7,5 im Dom).
 - ⚠ offen: Maße der DC-Buchse sind Schätzwerte, die Wand ist 3,0 (zulässig bis 4).
@@ -254,6 +271,9 @@ Widerspruch zum Stand: `produktkasten_v3_fable.md` und die Stückliste sagen „
 4. **Blende Patient** von **innen** an die Frontwand links unten (Mitte X −118 / Z 30) setzen, links liegt sie mit Formschluss an der Ecksäule. 2 × M3 von außen in die Dome.
    - Prüfen: Blende wackelt nicht. Wenn doch: laut Doku 2 Löcher links neu bohren (einzige Nacharbeit an der Wanne).
 5. Alle Blenden: handfest, die Schrauben sitzen in 3 Wand.
+6. **Pico** auf die 4 Bolzen der linken Seitenwand, 4 × M2,5 waagerecht von rechts, handfest. Bauteile zeigen nach innen.
+   - Achten: Vorher überlegen, welche Kabel später an den Pico müssen (USB zum Pi, 12 V, 2 Motorkabel). Die Stecker am Pico bleiben von oben erreichbar, die Schrauben nicht. ⚠ offen: Länge der M2,5 (an der Development-Wand M2,5 × 6).
+   - Prüfen: Platine sitzt plan auf allen 4 Bolzen, keine Schraube überdreht.
 
 ## 4. Riegel unten und Quetschventile einsetzen
 
@@ -332,7 +352,7 @@ Quelle: `quelle/schlauchplan_fable.py` (am 03.12. neu gerechnet: 0 Fehler, 6/12 
 
 ![Schlauchführung von oben](ansicht/anleitung/schlauch_oben.png)
 
-Höhen: [Ansicht von vorn](ansicht/anleitung/schlauch_vorn.png). Die Stränge 2 und 4 liegen in der Draufsicht genau unter 3 und 5 (oberer und unterer QV-Durchgang). 3D: `ansicht/produktkasten_v3_fable.html`.
+Legende zu den grauen Kästen: **QV L = QV hi** (links, X −60), **QV R = QV lo** (rechts, X +60). „Nehmer“ ist die Fronthälfte des Ventils, „Getriebe“ und „Motor“ liegen dahinter. Höhen: [Ansicht von vorn](ansicht/anleitung/schlauch_vorn.png). Die Stränge 2 und 4 liegen in der Draufsicht genau unter 3 und 5 (oberer und unterer QV-Durchgang). 3D: `ansicht/produktkasten_v3_fable.html`.
 
 **Bürkle- und Kaufteile**
 
@@ -399,7 +419,7 @@ Höhen: [Ansicht von vorn](ansicht/anleitung/schlauch_vorn.png). Die Stränge 2 
 
 Quelle: `produktkasten_v2.md` (Lagen), `teile/produktkasten_v3_fable.py` (`pi_traeger`), `stromversorgung_masse.md`, ihht-pi `Materialliste/README.md`.
 
-**Bei jedem Schritt mit Motorkabel: Schalter AUS, bevor das Motorkabel gesteckt oder gezogen wird.** Im Kastenmodell gibt es keinen Schalter (⚠ offen). Solange keiner eingebaut ist, heißt das: Netzteil aus der DC-Buchse ziehen.
+**Bei jedem Schritt mit Motorkabel: Schalter AUS bzw. Netzteil aus der DC-Buchse ziehen, bevor das Motorkabel gesteckt oder gezogen wird.** Im Kasten gibt es keinen Schalter. Praktisch heißt das immer: Netzteil aus der DC-Buchse ziehen.
 
 **Druckteile:** Pi-Träger (`p3PiTraeger`) + 4 Hülsen Ø 6 × 3, Platte `halter` (Stand siehe Kapitel 5). Bolzen für Pico, Leisten für den Step-down und Rahmen für die WAGO sind an die Wanne gedruckt.
 
@@ -408,31 +428,32 @@ Quelle: `produktkasten_v2.md` (Lagen), `teile/produktkasten_v3_fable.py` (`pi_tr
 | Teil | Stück | Wo |
 |---|---|---|
 | Raspberry Pi | 1 | flach über QV lo auf dem Pi-Träger |
-| BTT SKR Pico | 1 | linke Seitenwand, 4 Bolzen 5 hoch (Mitte Y −1 / Z 42) |
+| BTT SKR Pico | – | schon in Kapitel 3 montiert |
 | Step-down 12 V → 5 V / 8 A, Berrybase REG5V8A | 1 | vorn rechts stehend zwischen 2 Leisten, USB oben |
 | WAGO 2273 | 2 | vorn in flachen Rahmen (X 40 und 58) |
 | Motorkabel Pico → Stepper | 2 | QV hi, QV lo |
 | M3 selbstschneidend | 2 | Pi-Träger von oben in Riegel oben R (X 95 / 106) |
-| M2,5 selbstschneidend (Bolzenbohrung Ø 2,2) | 4 + 2 | Pico auf die Bolzen, 2 Laschen des Pi-Trägers auf die 2 oberen Pi-Bolzen der rechten Wand |
-| M2,5 | 4 | Pi über die 4 losen Hülsen auf den Träger |
+| M2,5 selbstschneidend (Bolzenbohrung Ø 2,2) | 2 | 2 Laschen des Pi-Trägers auf die 2 oberen Pi-Bolzen der rechten Wand (Y −30 / 28, Z 69,5), waagerecht |
+| M2,5 + Mutter M2,5 (nicht selbstschneidend) | 4 | Pi über die 4 losen Hülsen auf den Träger. Träger und Hülsen haben Durchgangslöcher Ø 2,9 |
 
 - ⚠ offen: Längen der M2,5 (an der Development-Wand M2,5 × 6 für Pi und Pico). Pi-Schrauben und Pi-Kabel sind nicht modelliert.
 - ⚠ offen: Verdrahtungsplan (12 V von der Buchse über die WAGO zu Pico und Step-down, 5 V per USB zu Pi und Display) steht nicht im CAD-Repo. Welcher Motor an welchen Treiber des Pico kommt, ist für diesen Kasten nicht belegt (ihht-pi nennt für Gerät 1: Treiber X und Y, 650 mA).
 - ⚠ offen: Motorkabel-Stecker vor dem Kauf mit Gerät 1 vergleichen (Materialliste). Die 2 unteren Pi-Bolzen der rechten Wand bleiben ungenutzt.
 - Widerspruch: V2 stellt den Pi stehend an die rechte Wand, V3 legt ihn flach über QV lo. Es gilt V3.
 
-**Werkzeug:** Innensechskant, kleiner Kreuz- oder Schlitzschraubendreher für die Klemmen, Multimeter.
+**Werkzeug:** Innensechskant, kleiner Kreuz- oder Schlitzschraubendreher für die Klemmen, Multimeter, Winkelschrauber oder flache Bit-Ratsche für die 2 Laschen-Schrauben.
 
 **Schritte**
 
-1. **Pico** auf die 4 Bolzen links, 4 × M2,5 handfest.
+1. **Pico** sitzt schon (Kapitel 3 Schritt 6). Nur prüfen, dass er fest ist.
 2. **Step-down** vorn rechts zwischen die Leisten stecken, USB oben, Klemmen unten. ⚠ offen: Halterung ist Konzept, Maße am Teil prüfen.
 3. **WAGO** in die 2 Rahmen vorn, Einführseite nach hinten. Adern der DC-Buchse (Kapitel 3) anschließen.
 4. **12 V und 5 V verdrahten** nach dem Plan aus ihht-pi. Noch kein Netzteil stecken.
-5. **Motorkabel** an beide Motoren (Stecker zeigt nach unten) und an den Pico. **Schalter AUS, bevor das Motorkabel gesteckt oder gezogen wird.**
+5. **Motorkabel** an beide Motoren (Stecker zeigt nach unten) und an den Pico. **Schalter AUS bzw. Netzteil aus der DC-Buchse ziehen, bevor das Motorkabel gesteckt oder gezogen wird.**
    - Achten: Kabel nicht durch das Hohlrad und nicht über die Schläuche in der linken Gasse führen. Hinter dem Motor sind nur 6–8 bis zur Rückwand.
 6. **Pi-Träger** flach über QV lo: Platte auf Riegel oben R, 2 × M3 von oben, 2 Laschen mit M2,5 auf die oberen Pi-Bolzen. Pi mit den 4 Hülsen darauf.
    - Achten: Danach kommt man von oben nicht mehr an QV lo, Y lo und die rechte Gasse. Vorher Kapitel 6 Schritt 9 abschließen.
+   - ⚠ offen: Die 2 Laschen-Schrauben (M2,5) gehen **waagerecht** von links in die Wandbolzen (Kopf bei X 141, Y −30 und Y 28, Z 69,5). Ein gerader Schraubendreher passt nicht: Bei Y −30 steht QV lo im Weg, bei Y 28 die Stränge 11, 19 und 20 in der rechten Gasse und das Y lo. Ob ein Winkelschrauber oder eine flache Bit-Ratsche von oben zwischen Platte und Wand passt, ist nicht geprüft. Darum den Träger **vor Kapitel 6** einmal trocken aufsetzen und beide Schrauben probieren. Geht es nur ohne Schläuche, dann den Träger ohne Pi schon vor den Strängen N und O montieren und diese Stränge von vorn unter der Platte einfädeln (ebenfalls ungeprüft).
    - Prüfen: Querleitung lo liegt 1,8 hinter der Platte und ist nicht gequetscht.
 7. USB Pi ↔ Pico und Stromversorgung des Pi stecken. Display-Kabel (HDMI, Touch-USB, Power-USB) am Pi stecken und lose nach vorn links legen. ⚠ offen: Kabelwege zum Display sind nicht modelliert.
 
@@ -488,7 +509,7 @@ Quelle: `produktkasten_v2.md`, `teile/produktkasten_v2.py` (`rahmen_teile`, `mul
 
 1. **Sichtprüfung offen** (vor Kapitel 8 Schritt 7): alle Schläuche nach Tabelle gesteckt, keine Knicke, Kabel frei von Hohlrädern.
 2. **Ohne Netzteil:** Durchgang 12 V und 5 V mit dem Multimeter prüfen, kein Kurzschluss zwischen Plus und Masse.
-3. **Motorkabel prüfen. Schalter AUS, bevor das Motorkabel gesteckt oder gezogen wird.** In ihht-pi sind 2 Treiber und ein Arduino am Stecken unter Spannung gestorben.
+3. **Motorkabel prüfen. Schalter AUS bzw. Netzteil aus der DC-Buchse ziehen, bevor das Motorkabel gesteckt oder gezogen wird.** In ihht-pi sind 2 Treiber und ein Arduino am Stecken unter Spannung gestorben.
 4. **Netzteil an:** 5 V am Step-down messen, Pi bootet, Display zeigt Bild, Pico meldet sich am Pi.
 5. **Jedes QV einzeln langsam fahren:** Drehrichtung, Neutralstellung, beide Endlagen. Nie ohne Steg.
    - Prüfen: kein Hakeln, Motor verliert keine Schritte, in der Zu-Stellung ist der jeweilige Strang dicht (an der Blende gegenblasen).
@@ -514,13 +535,14 @@ Nur belegte Mengen. „rechn.“ = Länge aus der Geometrie gerechnet, nicht in 
 | M3 × 16 | 4 | Ecksäulen |
 | M3 × 20 Zylinderkopf | 8 | QV an die Riegel (bei Probe A: 4 davon als DIN 933 Sechskant) |
 | M3, Länge ⚠ offen | 16 + 4 | Riegelfüße, Träger (rechn. × 6) |
-| M3, Länge ⚠ offen | 5 + 5 + 3 | Naht Boden (rechn. × 6, davon 2 länger für den Bock unten), Wand (rechn. × 8–10), quer (rechn. × 8) |
+| M3, Länge ⚠ offen | 5 + 5 + 3 | Naht Boden (rechn. × 6, davon 2 länger für den Bock unten), Wand (rechn. × 10), quer (rechn. × 8) |
 | M3 + Mutter, Länge ⚠ offen | 8 | Blenden Eingang und Ablass (rechn. × 12) |
 | M3 selbstschneidend, Länge ⚠ offen | 2 + 2 + 2 + 2 + 2 | Patient (rechn. × 10), Bock oben, Böcke außen, Halter an den Zungen, Pi-Träger |
 | M3 + Mutter, Länge ⚠ offen | 6 | 3 Steckhalter (an der Development-Wand M3 × 16) |
 | Mutter M3 | 8 + 6 = 14 | Blenden, Steckhalter |
 | Einschmelzmutter M3 × 4 | 25 + 8 + 6 = 39 | Boden, Naht-Rippe, Rahmen links |
-| M2,5 selbstschneidend, Länge ⚠ offen | 4 + 2 + 4 + 4 = 14 | Pico, Pi-Träger-Laschen, Pi, Display |
+| M2,5 selbstschneidend, Länge ⚠ offen | 4 + 2 + 4 = 10 | Pico, Pi-Träger-Laschen, Display |
+| M2,5 + Mutter M2,5, Länge ⚠ offen | 4 | Pi auf dem Träger (Durchgangslöcher Ø 2,9) |
 | Bürkle 8706-0007 / 8706-0008 | 1 / 1 | Y hi / Y lo |
 | Bürkle 8707-0006 / 8707-0008 | 4 / 3 | Winkel 6er / 8er |
 | Bürkle 8705-0006 | 1 | T Mix |
@@ -532,6 +554,7 @@ Nur belegte Mengen. „rechn.“ = Länge aus der Geometrie gerechnet, nicht in 
 | Step-down REG5V8A, DC-Buchse goobay 11639 | je 1 | |
 | WAGO 2273, Motorkabel, Reibscharnier | je 2 | |
 | Kabelbinder | ⚠ offen | Ambosse, OCS-Tüllen |
+| Fett (Lagerfett, wenig) | – | Gleitstellen der QV-Welle: Lagersitz Ø 21,8 und Zapfen Ø 14 |
 
 ## Druckstatus je Teil
 
@@ -544,7 +567,7 @@ Drei Quellen: `drucklog.md`, Stückliste `produkte/ihht-gasmischer.json`, Druckq
 | Riegel V3 unten L, oben L, oben R | nicht eingetragen | erledigt 02.12. 18:21 | laut Queue gedruckt |
 | OCS-Träger V3 | nicht eingetragen | erledigt 02.12. | gedruckt (Stückliste) |
 | Halter-Platte V3 (4 Böcke, 4 Halter, Pi-Träger, 4 Hülsen) | nicht eingetragen | erledigt 02.12. 16:27 | laut Queue gedruckt, Material offen |
-| Blenden Eingang, Ablass, Patient | nicht eingetragen, V3-Doku: abgebrochen | 2 × erledigt 02.12. abends | Widerspruch, Ergebnis am Teil offen |
+| Blenden Eingang, Ablass, Patient (`produkte/dateien/ihht-gasmischer/pk_v3_blenden.3mf`) | nicht eingetragen. V3-Doku „abgebrochen“ meint die alte Kombiplatte | 2 × erledigt 02.12. (21:53 abgeschoben, 22:46 abgenommen) | laut Queue gedruckt, 2 Sätze. Ergebnis am Teil offen |
 | Getriebeplatten (2) + Klappe | gedruckt 01.12. | erledigt | gedruckt |
 | QV-Satz Bett A (2 Hohlräder, Griff, Rahmen hi, 2 Hülsen) | 03.12. in der Queue | druckt | läuft |
 | QV-Satz Bett B (Rahmen lo, 2 Stege, 2 Wellen + Ringe, 2 Ritzel, 2 Y-Splitter) | 03.12. in der Queue | druckt | läuft |
