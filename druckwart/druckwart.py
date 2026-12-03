@@ -150,6 +150,7 @@ class Platz:
         self.bild_sperre = threading.Lock()
         self.pruef_sperre = threading.Lock()   # nie zwei Prüffahrten gleichzeitig (Ablauf + Knopf)
         self.drucker = Drucker(self)
+        self.aufnahme = Aufnahme(self)
 
 
 def setze(**kw):
@@ -362,8 +363,122 @@ class Drucker(threading.Thread):
                                       'task_id': '0'}})
 
 
+class Aufnahme:
+    """Video jedes Schiebevorgangs (Alex 03.12.2026: „Videos von jedem Schiebevorgang, will ich mir angucken“).
+    Liest während des Schiebens den Kamerastream (Port 6000) mit, legt die Bilder mit Zeitstempel ab und macht am Ende
+    mit ffmpeg eine MP4 in data/videos/<drucker>/. Solange sie läuft, liefert kamerabild() ihre Bilder (eine Verbindung)."""
+    MAX_S = 3 * 3600
+    BEHALTEN = 80
+
+    def __init__(self, platz):
+        self.platz, self.art, self.info, self.faden = platz, None, {}, None
+        self.halt = threading.Event()
+
+    @property
+    def laeuft(self):
+        return bool(self.faden and self.faden.is_alive())
+
+    def start(self, art, **info):
+        if self.laeuft:
+            return
+        self.art, self.info = art, dict(info, start=time.time())
+        self.halt.clear()
+        self.faden = threading.Thread(target=self._lauf, daemon=True)
+        self.faden.start()
+        log('Video: Aufnahme %s gestartet' % art)
+
+    def stop(self):
+        if self.laeuft:
+            self.halt.set()
+
+    def _lauf(self):
+        import socket
+        import struct
+        import tempfile
+        _ort.p = self.platz
+        tmp = Path(tempfile.mkdtemp(prefix='dw-video-'))
+        bilder = []
+        try:
+            ende = time.time() + self.MAX_S
+            self.platz.drucker.licht(True)
+            while not self.halt.is_set() and time.time() < ende:
+                cfg = lade_cfg(self.platz)
+                try:
+                    roh = socket.create_connection((cfg['ip'], 6000), timeout=20)
+                    so = dd.tls().wrap_socket(roh)
+                    so.sendall(struct.pack('<IIII', 0x40, 0x3000, 0, 0)
+                               + b'bblp'.ljust(32, b'\0') + cfg['access_code'].encode().ljust(32, b'\0'))
+                    while not self.halt.is_set() and time.time() < ende:
+                        n = struct.unpack('<I', dd._exakt(so, 16)[:4])[0]
+                        daten = dd._exakt(so, n)
+                        if daten[:2] != b'\xff\xd8' or daten[-2:] != b'\xff\xd9':
+                            continue
+                        t = time.time()
+                        p = tmp / ('b%06d.jpg' % len(bilder))
+                        p.write_bytes(daten)
+                        bilder.append((p.name, t))
+                        self.platz.bild.update(daten=daten, zeit=t)
+                    so.close()
+                except Exception as e:
+                    if not self.halt.is_set():
+                        log('Video: Kamera unterbrochen (%s), verbinde neu' % e)
+                        self.halt.wait(3)
+            self._speichern(tmp, bilder)
+        except Exception as e:
+            log('Video %s nicht gespeichert: %s' % (self.art, e))
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def _speichern(self, tmp, bilder):
+        if len(bilder) < 2:
+            log('Video %s: keine Bilder bekommen' % self.art)
+            return
+        ziel = DATEN / 'videos' / self.platz.id
+        ziel.mkdir(parents=True, exist_ok=True)
+        name = time.strftime('%Y-%m-%d_%H%M%S', time.localtime(bilder[0][1])) + '_' + self.art
+        with open(tmp / 'liste.txt', 'w') as f:
+            for (b, t), (_, t2) in zip(bilder, bilder[1:] + [(None, bilder[-1][1] + 1)]):
+                f.write("file '%s'\nduration %.3f\n" % (b, max(0.04, t2 - t)))
+            f.write("file '%s'\n" % bilder[-1][0])
+        r = subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0',
+                            '-i', str(tmp / 'liste.txt'), '-vf', 'scale=1280:-2,format=yuv420p', '-r', '10',
+                            '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '28', '-movflags', '+faststart',
+                            str(ziel / (name + '.mp4'))], capture_output=True, text=True, timeout=1800)
+        if r.returncode:
+            raise RuntimeError('ffmpeg: ' + r.stderr[-300:])
+        dauer = bilder[-1][1] - bilder[0][1]
+        meta = dict(self.info, art=self.art, datei=name + '.mp4', bilder=len(bilder), dauer_s=round(dauer),
+                    fps=round(len(bilder) / max(dauer, 1), 2), ende=bilder[-1][1])
+        (ziel / (name + '.json')).write_text(json.dumps(meta, ensure_ascii=False, indent=1))
+        log('Video: %s.mp4 (%d Bilder, %d s)' % (name, len(bilder), dauer))
+        alle = sorted(ziel.glob('*.mp4'))
+        for alt in alle[:-self.BEHALTEN]:
+            alt.unlink(missing_ok=True)
+            alt.with_suffix('.json').unlink(missing_ok=True)
+
+
+VIDEO_ART = {'abraeumen': 'Abschieben (Druckwart)', 'nachschieben': 'Nachschieben', 'druck': 'Abschieben (Druckdatei)'}
+
+
+def videos(platz_id):
+    o = DATEN / 'videos' / platz_id
+    aus = []
+    for j in sorted(o.glob('*.json'), reverse=True)[:40] if o.exists() else []:
+        try:
+            m = json.loads(j.read_text())
+        except Exception:
+            continue
+        if (o / m.get('datei', '')).exists():
+            m['titel'] = VIDEO_ART.get(m.get('art'), m.get('art'))
+            m['job_titel'] = titel_von(m['job']) if m.get('job') else ''
+            aus.append(m)
+    return aus
+
+
 def kamerabild(max_alter=10):
     p = aktuell()
+    if p.aufnahme.laeuft and p.bild['daten'] and time.time() - p.bild['zeit'] < 5:
+        return p.bild['daten']        # während der Aufnahme keine zweite Kameraverbindung
     with p.bild_sperre:
         if time.time() - p.bild['zeit'] > max_alter or not p.bild['daten']:
             p.bild['daten'] = dd.kamerabild(lade_cfg(p))
@@ -1224,6 +1339,9 @@ def sicher_schieben(hoehe, art, spur_abstand=None):
         dd.hochladen(str(tmp / name), cfg)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+    aktuell().aufnahme.start('nachschieben' if art == 'Nachschieben' else 'abraeumen', job=zustand.get('job'),
+                             auf_bett=[e['name'] for e in auf_bett()], hoehe=hoehe,
+                             bett_C=drucker.status.get('bed_temper'))
     drucker.starten(name, False, leveln=False)
     log('%s: Datei gestartet, Z wird hinten gehomt, %d Spuren bei Z %.1f, Kopf frei bei Z %.1f, ca. %d s'
         % (art, n, cfg['schiebe_z'], hoehe + 5, dauer))
@@ -1235,10 +1353,12 @@ def sicher_schieben(hoehe, art, spur_abstand=None):
             gesehen = True
         elif gesehen and gs in ('FINISH', 'FAILED', 'IDLE'):
             log('%s: fertig (%s)' % (art, gs))
+            aktuell().aufnahme.stop()
             return gcode, n, gs == 'FINISH'
         elif not gesehen and time.time() > ende - dauer - 480:
             break   # 2 min nach dem Start nie RUNNING gesehen
     log('%s: Drucker hat die Schiebedatei nicht (fertig) ausgeführt, Zustand %s' % (art, drucker.zustand()))
+    aktuell().aufnahme.stop()
     return gcode, n, False
 
 
@@ -1373,7 +1493,7 @@ def kuehl_verfolgen():
     if not zustand.get('unter_100'):
         return
     if not zustand['fertig_100']:
-        setze(fertig_100=jetzt, kuehl=[[0, bett]])
+        setze(fertig_100=jetzt, kuehl=[[0, bett]], video_druck=False)
         log('Letzte Schicht fertig: Kühlen beginnt, Bett %.1f °C' % (bett or 0))
         try:
             ereignis('fertig_gedruckt', {'bild.jpg': kamerabild(0)}, {'bett_C': bett})
@@ -1381,6 +1501,13 @@ def kuehl_verfolgen():
             log('Foto bei 100 %% fehlgeschlagen: %s' % e)
         return
     t = round(jetzt - zustand['fertig_100'])
+    cfg = lade_cfg()
+    a = aktuell().aufnahme
+    if not a.laeuft and not zustand.get('video_druck') and (
+            (bett is not None and bett <= (cfg.get('kuehl_temp') or 28) + 1)
+            or t >= (cfg['kuehlen_min'] - 1) * 60 or zustand.get('sofort')):
+        setze(video_druck=True)    # Druckdatei kühlt gleich fertig und schiebt: Video ab jetzt
+        a.start('druck', job=zustand.get('job'), hoehe=zustand.get('hoehe'), bett_C=bett)
     if bett is not None and t - (zustand['kuehl'][-1][0] if zustand['kuehl'] else -99) >= 30:
         setze(kuehl=zustand['kuehl'] + [[t, round(bett, 1)]])
 
@@ -1425,6 +1552,10 @@ def schritt():
     pull()
     z = zustand['phase']
     gs = drucker.zustand()
+    a = aktuell().aufnahme
+    if a.laeuft and ((a.art == 'druck' and (z != 'druckt' or gs not in LAUFEND))
+                     or (a.art != 'druck' and z not in ('raeumt', 'pruefe'))):
+        a.stop()
     if gs == 'OFFLINE':
         return
     if z == 'belegt':                 # alter Zustand (vor KONZEPT 15): in auf_bett überführen
@@ -1954,7 +2085,8 @@ def platz_status(p, jetzt):
         'fehlercode': s.get('print_error')},
         'aktuell': akt, 'job_titel': job_titel or zu['job'] or '', 'referenz': referenz_pfad().exists(),
         'referenz_alt': not any(aktuell().ordner.glob('referenz_z*.jpg')), 'frei_ab': frei_ab,
-        'fremd': fremd, 'start_gleich': start_gleich, 'startet_titel': zu.get('startet_titel') or zu.get('startet') or ''}
+        'fremd': fremd, 'start_gleich': start_gleich, 'startet_titel': zu.get('startet_titel') or zu.get('startet') or '',
+        'aufnahme': p.aufnahme.art if p.aufnahme.laeuft else None}
 
 
 def status_json():
@@ -2053,6 +2185,10 @@ class Web(BaseHTTPRequestHandler):
             elif pfad.startswith('/api/jobinfo/'):
                 self._antwort(200, json.dumps(job_info(urllib.parse.unquote(pfad[len('/api/jobinfo/'):]).removesuffix('.json')),
                                               ensure_ascii=False))
+            elif pfad == '/api/videos':
+                self._antwort(200, json.dumps(videos(aktuell().id), ensure_ascii=False))
+            elif pfad.startswith('/api/video/'):
+                self._video(urllib.parse.unquote(pfad[len('/api/video/'):]))
             elif pfad == '/api/bild.jpg':
                 self._antwort(200, kamerabild(), 'image/jpeg')
             elif pfad == '/api/referenz.jpg' and referenz_pfad().exists():
@@ -2064,6 +2200,44 @@ class Web(BaseHTTPRequestHandler):
                 self._antwort(503, json.dumps({'fehler': str(e)}))
             except OSError:
                 pass
+
+    def _video(self, rest):
+        """MP4 mit Range-Anfragen (Safari/iPhone spielen Videos nur so ab)."""
+        m = re.fullmatch(r'([A-Za-z0-9_-]+)/([0-9_-]+_[a-z]+\.mp4)', rest)
+        datei = DATEN / 'videos' / m.group(1) / m.group(2) if m else None
+        if not datei or not datei.exists():
+            return self._antwort(404, '{}')
+        groesse = datei.stat().st_size
+        a, b = 0, groesse - 1
+        r = re.fullmatch(r'bytes=(\d*)-(\d*)', self.headers.get('Range') or '')
+        if r and (r.group(1) or r.group(2)):
+            if r.group(1):
+                a = int(r.group(1))
+                b = min(int(r.group(2)), groesse - 1) if r.group(2) else groesse - 1
+            else:
+                a = max(0, groesse - int(r.group(2)))
+            if a > b:
+                self.send_response(416)
+                self.send_header('Content-Range', 'bytes */%d' % groesse)
+                self.end_headers()
+                return
+        self.send_response(206 if r else 200)
+        self.send_header('Content-Type', 'video/mp4')
+        self.send_header('Accept-Ranges', 'bytes')
+        if r:
+            self.send_header('Content-Range', 'bytes %d-%d/%d' % (a, b, groesse))
+        self.send_header('Content-Length', str(b - a + 1))
+        self.send_header('Cache-Control', 'max-age=86400')
+        self.end_headers()
+        with open(datei, 'rb') as f:
+            f.seek(a)
+            rest_n = b - a + 1
+            while rest_n > 0:
+                stueck = f.read(min(1 << 16, rest_n))
+                if not stueck:
+                    break
+                self.wfile.write(stueck)
+                rest_n -= len(stueck)
 
     def do_POST(self):
         if self.path != '/api/aktion':

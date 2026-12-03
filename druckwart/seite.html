@@ -53,6 +53,11 @@
   .punkt { width: 10px; height: 10px; border-radius: 50%; background: var(--gruen); display: inline-block; }
   .bettunter { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 2px; font-size: 13px; }
   .rot { color: var(--rot); }
+  .vliste { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; max-height: 30vh; overflow: auto; }
+  .vzeile { text-align: left; font-size: 14px; }
+  .vzeile.an { border-color: var(--text); }
+  .vtempo { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+  .vtempo button.an { border-color: var(--text); font-weight: 650; }
   .gestoppt { border: 1px solid var(--rot); background: var(--rot-h); border-radius: 10px; padding: 10px 12px; }
   .gestoppt .titel { font-size: 18px; font-weight: 650; overflow-wrap: anywhere; }
   .gestoppt .knoepfe { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
@@ -320,6 +325,14 @@
     placeholder="z. B.: Platte ist wieder mitgerutscht, Teil blieb drauf, Bett hatte 31 °C …"></textarea>
   <div class="knoepfe" style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button id="k-mic" onclick="kMic()">🎤 Sprechen</button>
     <button class="haupt" onclick="kSpeichern()">Speichern</button><button onclick="kZu()">Abbrechen</button></div></div></div>
+<div class="lupe3d" id="vdlg" onclick="if (event.target === this) vZu()"><div class="fenster karte" style="width:min(96vw,980px)">
+  <h3 id="v-titel" style="margin:0 0 8px">Schiebe-Videos</h3>
+  <video id="v-video" controls playsinline muted style="width:100%;max-height:62vh;border-radius:10px;background:#000;display:none"></video>
+  <div class="vtempo" id="v-tempo" style="display:none"><span class="leise">Tempo:</span>
+    <button class="klein" onclick="vTempo(1)">1×</button><button class="klein" onclick="vTempo(4)">4×</button><button class="klein" onclick="vTempo(16)">16×</button>
+    <span class="leise" id="v-info"></span></div>
+  <div id="v-liste" class="vliste"></div>
+  <button class="zu klein" onclick="vZu()">✕</button></div></div>
 <div class="lupe3d" id="lupe3d" onclick="if (event.target === this) zu3d()"><div class="fenster">
   <div class="flaeche" id="lupe3d-flaeche"></div><div class="legende" id="lupe3d-legende"></div>
   <button class="zu klein" onclick="zu3d()">✕</button></div></div>
@@ -443,6 +456,37 @@ async function fertigAbgenommen(platz, job, titel) {
   zeige(d.ergebnis || 'ok'); laden();
   if ((d.ergebnis || '').startsWith('Als gedruckt')) kommentar(job, titel);
 }
+// Schiebe-Videos (Alex 03.12.: jeden Schiebevorgang ansehen können)
+let vPlatz = null;
+async function videosZeigen(platz, name) {
+  vPlatz = platz;
+  $('v-titel').textContent = 'Schiebe-Videos ' + name;
+  $('v-video').style.display = 'none'; $('v-tempo').style.display = 'none'; $('v-video').removeAttribute('src');
+  $('v-liste').innerHTML = '<div class="leise">Lädt …</div>';
+  $('vdlg').classList.add('da');
+  let l = [];
+  try { l = await (await fetch('api/videos?p=' + encodeURIComponent(platz))).json(); } catch (e) { }
+  const dauer = s => s >= 60 ? Math.round(s / 60) + ' min' : s + ' s';
+  $('v-liste').innerHTML = l.length ? l.map(v => `<button class="vzeile" data-datei="${esc(v.datei)}" onclick="vSpielen(this)">
+      <b>${esc(new Date(v.start * 1000).toLocaleString('de-DE', {day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit'}))}</b>
+      ${esc(v.titel)}${v.job_titel ? ' · ' + esc(v.job_titel) : ''}${v.auf_bett && v.auf_bett.length ? ' · ' + esc(v.auf_bett.join(', ')) : ''}
+      <span class="leise">· ${dauer(v.dauer_s)}${v.bett_C != null ? ' · Bett ' + zahl(v.bett_C) + ' °C' : ''}</span></button>`).join('')
+    : '<div class="leise">Noch keine Videos. Ab jetzt wird jedes Abschieben mitgeschnitten.</div>';
+}
+function vSpielen(b) {
+  document.querySelectorAll('#v-liste .vzeile').forEach(x => x.classList.toggle('an', x === b));
+  const v = $('v-video');
+  v.src = 'api/video/' + encodeURIComponent(vPlatz) + '/' + encodeURIComponent(b.dataset.datei);
+  v.style.display = ''; $('v-tempo').style.display = '';
+  $('v-info').textContent = '';
+  v.onloadedmetadata = () => { v.playbackRate = 4; vTempo(4); v.play().catch(() => {}); };
+}
+function vTempo(x) {
+  $('v-video').playbackRate = x;
+  document.querySelectorAll('#v-tempo button').forEach(b => b.classList.toggle('an', b.textContent === x + '×'));
+}
+function vZu() { const v = $('v-video'); v.pause(); v.removeAttribute('src'); v.load(); $('vdlg').classList.remove('da'); }
+
 // Kopf der Druckerkarte (KONZEPT_ZUSTAND.md 15): „Auf dem Bett“ und „Job“ strikt getrennt
 const zahl = x => Number(x).toLocaleString('de-DE', {maximumFractionDigits: 1});
 async function bettAbschieben(platz) {
@@ -490,9 +534,10 @@ function bettBlock(p) {
       <div class="bt"><b>${esc(e.name)}</b><div class="leise">${esc(bettDetail(e))}</div></div>
       ${schiebt ? '' : `<div class="bknoepfe">${l.length === 1 ? `<button class="haupt" onclick="bettAbschieben('${id}')">${nochmal ? 'Nochmal abschieben' : 'Abschieben'}</button>` : ''}
       <button data-platz="${id}" data-id="${esc(e.id)}" data-name="${esc(e.name)}" data-art="${e.art}" data-job="${esc(e.job || '')}" onclick="bettWeg(this)">Ist weg (von Hand abgenommen)</button></div>`}</div>`).join('');
-  if (schiebt) return h;
+  const vk = `<button class="text" onclick="videosZeigen('${id}', '${esc(p.name || id)}')">▶ Schiebe-Videos</button>`;
+  if (schiebt) return h + `<div class="bettunter">${p.aufnahme ? '<span class="rot">● Video läuft</span>' : ''}${vk}</div>`;
   if (l.length > 1) h += `<div class="bknoepfe"><button class="haupt" onclick="bettAbschieben('${id}')">${nochmal ? 'Alles nochmal abschieben' : 'Alles abschieben'}</button></div>`;
-  return h + `<div class="bettunter"><button class="text" onclick="los('pruefen', null, 'Kamera prüft das Bett. Dafür fährt das Bett auf Fotohöhe. Hände raus?', '${id}')">Bett prüfen (Kamera)</button>${z.bett_meldung ? `<span class="rot">${esc(z.bett_meldung)}</span>` : ''}</div>`;
+  return h + `<div class="bettunter"><button class="text" onclick="los('pruefen', null, 'Kamera prüft das Bett. Dafür fährt das Bett auf Fotohöhe. Hände raus?', '${id}')">Bett prüfen (Kamera)</button>${vk}${z.bett_meldung ? `<span class="rot">${esc(z.bett_meldung)}</span>` : ''}</div>`;
 }
 function gestopptBlock(p) {
   const z = p.zustand, id = p.id, titel = p.job_titel || z.job;
@@ -1068,6 +1113,7 @@ document.addEventListener('keydown', e => {
   if ($('lupe').classList.contains('da')) return $('lupe').classList.remove('da');
   if ($('lupe3d').classList.contains('da')) return zu3d();
   if ($('kdlg').classList.contains('da')) return kZu();
+  if ($('vdlg').classList.contains('da')) return vZu();
   if ($('dlg').classList.contains('da')) return dlgZu();
   document.querySelectorAll('.stwahl[open]').forEach(d => d.removeAttribute('open'));
 });

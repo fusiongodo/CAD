@@ -191,6 +191,15 @@ docker compose logs -f druckwart
   vom erfolgreichen Test 01.12.), hochgeladen und wie ein Druck gestartet (ohne Bettvermessung). Per MQTT `gcode_line`
   hat der P1S die lange Befehlsfolge am 02.12. nicht ausgeführt (nichts bewegt); kurze Befehle (Lüfter) gehen.
 
+## Schiebe-Videos (03.12.2026)
+
+Jedes Abschieben wird mitgeschnitten: Abräumen/Nachschieben aus dem Druckwart (`sicher_schieben`) und das Abschieben in der
+Druckdatei (ab Bett ≤ `kuehl_temp` + 1 °C oder kurz vor Ablauf von `kuehlen_min`, bis der Druck endet). Ein Thread liest den
+Kamerastream (Port 6000) mit; solange er läuft, liefert `kamerabild()` seine Bilder (keine zweite Kameraverbindung). Am Ende
+macht ffmpeg daraus `data/videos/<drucker>/<Datum>_<art>.mp4` + `.json` (Job, was auf dem Bett lag, Bett °C, Dauer, Bilder/s).
+Die letzten 80 je Drucker bleiben. Seite: „▶ Schiebe-Videos“ im Block „Auf dem Bett“ (Liste, Player, Tempo 1×/4×/16×);
+während des Schiebens „● Video läuft“. API: `GET /api/videos?p=<id>`, `GET /api/video/<id>/<datei>.mp4` (mit Range).
+
 ## Ereignis-Log (Trainingsdaten)
 
 Jeder Schritt, der zu einer Entscheidung führt, landet als Ordner in `data/ereignisse/<Tag>/<Uhrzeit>_<drucker>_<art>/`:
