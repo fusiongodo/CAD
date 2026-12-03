@@ -16,6 +16,10 @@ einstellungen:
 drucker:
 gedruckt_am:
 ergebnis:
+auto: nein – Slice baut Support (laut Designer, ohne Abschieben). In der Vorschau bestätigen, Teile von Hand abnehmen
+auto_dauer_min: 359
+auto_gramm: 187
+auto_material: PETG
 ---
 
 Nicht abschiebbar: Bieger liegt diagonal über das ganze Bett (225 × 234 mm, 84 mm hoch). In Bambu Studio drucken (~/Downloads/farmloop_bieger_fuesse.gcode), Teile von Hand abnehmen.
