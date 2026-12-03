@@ -448,7 +448,9 @@
           "anzahl": 1,
           "version": "Steg 6200",
           "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVLSteg",
-          "jobs": [],
+          "jobs": [
+            "2026-12-03-qv-satz-bett-b"
+          ],
           "status": "fehlt",
           "druckdatei": "produkte/dateien/ihht-gasmischer/qv_steg_6200.3mf",
           "notiz": "Dev-Wand, ihht-pi CAD/quetschventil/VERSUCHE.md V8 (25.11.); drucklog „Was gerade eingebaut ist“; für den Gasmischer neu zu drucken (Alex 03.12.)"
@@ -459,7 +461,9 @@
           "anzahl": 1,
           "version": "e 3,5 M8",
           "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVLWelle",
-          "jobs": [],
+          "jobs": [
+            "2026-12-03-qv-satz-bett-b"
+          ],
           "status": "fehlt",
           "druckdatei": "produkte/dateien/ihht-gasmischer/qv_welle_m8kern_e3_5.3mf",
           "notiz": "M8 geht hinein, Variante 1 ist okay (Alex 03.12., frühere Meldung „zu eng“ war falsch)"
@@ -470,7 +474,9 @@
           "anzahl": 1,
           "version": "e 3,5",
           "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVLRing",
-          "jobs": [],
+          "jobs": [
+            "2026-12-03-qv-satz-bett-b"
+          ],
           "status": "fehlt",
           "druckdatei": "produkte/dateien/ihht-gasmischer/qv_welle_m8kern_e3_5.3mf",
           "notiz": "drucklog 25.11.: 1 Ring mit Welle V9 gedruckt, „noch nicht eingebaut“; für den Gasmischer neu zu drucken (Alex 03.12.)"
@@ -507,7 +513,9 @@
           "anzahl": 1,
           "version": "Ritzel v2",
           "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVLRitzel",
-          "jobs": [],
+          "jobs": [
+            "2026-12-03-qv-satz-bett-b"
+          ],
           "status": "fehlt",
           "druckdatei": "produkte/dateien/ihht-gasmischer/qv_ritzel_lang_v2.3mf",
           "notiz": "drucklog 26.11.: 2 Ritzel v2 gedruckt; eingebaut: nicht notiert; für den Gasmischer neu zu drucken (Alex 03.12.)"
@@ -551,7 +559,9 @@
           "anzahl": 1,
           "version": "Rahmen v2",
           "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVRPlatte",
-          "jobs": [],
+          "jobs": [
+            "2026-12-03-qv-satz-bett-b"
+          ],
           "status": "fehlt",
           "druckdatei": "produkte/dateien/ihht-gasmischer/qv_rahmen_v2.3mf",
           "notiz": "Dev-Wand, ihht-pi CAD/quetschventil/VERSUCHE.md V8 (25.11.); für den Gasmischer neu zu drucken (Alex 03.12.)"
@@ -562,7 +572,9 @@
           "anzahl": 1,
           "version": "Rahmen v2",
           "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVRAmbossO",
-          "jobs": [],
+          "jobs": [
+            "2026-12-03-qv-satz-bett-b"
+          ],
           "status": "fehlt",
           "druckdatei": "produkte/dateien/ihht-gasmischer/qv_rahmen_v2.3mf",
           "notiz": "Dev-Wand, ihht-pi CAD/quetschventil/VERSUCHE.md V8 (25.11.); für den Gasmischer neu zu drucken (Alex 03.12.)"
@@ -573,7 +585,9 @@
           "anzahl": 1,
           "version": "Rahmen v2",
           "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVRAmbossU",
-          "jobs": [],
+          "jobs": [
+            "2026-12-03-qv-satz-bett-b"
+          ],
           "status": "fehlt",
           "druckdatei": "produkte/dateien/ihht-gasmischer/qv_rahmen_v2.3mf",
           "notiz": "Dev-Wand, ihht-pi CAD/quetschventil/VERSUCHE.md V8 (25.11.); für den Gasmischer neu zu drucken (Alex 03.12.)"
@@ -584,7 +598,9 @@
           "anzahl": 1,
           "version": "Steg 6200",
           "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVRSteg",
-          "jobs": [],
+          "jobs": [
+            "2026-12-03-qv-satz-bett-b"
+          ],
           "status": "fehlt",
           "druckdatei": "produkte/dateien/ihht-gasmischer/qv_steg_6200.3mf",
           "notiz": "Dev-Wand, ihht-pi CAD/quetschventil/VERSUCHE.md V8 (25.11.); drucklog „Was gerade eingebaut ist“; für den Gasmischer neu zu drucken (Alex 03.12.)"
@@ -595,7 +611,9 @@
           "anzahl": 1,
           "version": "e 3,5 M8",
           "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVRWelle",
-          "jobs": [],
+          "jobs": [
+            "2026-12-03-qv-satz-bett-b"
+          ],
           "status": "fehlt",
           "druckdatei": "produkte/dateien/ihht-gasmischer/qv_welle_m8kern_e3_5.3mf",
           "notiz": "M8 geht hinein, Variante 1 ist okay (Alex 03.12., frühere Meldung „zu eng“ war falsch)"
@@ -606,7 +624,9 @@
           "anzahl": 1,
           "version": "e 3,5",
           "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVRRing",
-          "jobs": [],
+          "jobs": [
+            "2026-12-03-qv-satz-bett-b"
+          ],
           "status": "fehlt",
           "druckdatei": "produkte/dateien/ihht-gasmischer/qv_welle_m8kern_e3_5.3mf",
           "notiz": "drucklog 25.11.: 1 Ring mit Welle V9 gedruckt, „noch nicht eingebaut“; für den Gasmischer neu zu drucken (Alex 03.12.)"
@@ -643,7 +663,9 @@
           "anzahl": 1,
           "version": "Ritzel v2",
           "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVRRitzel",
-          "jobs": [],
+          "jobs": [
+            "2026-12-03-qv-satz-bett-b"
+          ],
           "status": "fehlt",
           "druckdatei": "produkte/dateien/ihht-gasmischer/qv_ritzel_lang_v2.3mf",
           "notiz": "drucklog 26.11.: 2 Ritzel v2 gedruckt; eingebaut: nicht notiert; für den Gasmischer neu zu drucken (Alex 03.12.)"
