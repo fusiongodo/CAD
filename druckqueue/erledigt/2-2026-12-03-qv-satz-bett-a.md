@@ -25,3 +25,5 @@ kuehlen: NUR FESTE ZEIT: geschoben bei ca. 30.3 °C, M190 hat nicht gewartet; 10
 ---
 
 Teil 1 von 2, ca. 4 h 57; zusammen.py
+
+**Alex 03.12. 19:22:** ja wie immer leider ist wieder die Platte verschoben worden  die Teile saßen alle noch fest drauf obwohl die Platte schon richtig kühl war die war nicht mehr warm
