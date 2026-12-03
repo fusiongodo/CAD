@@ -135,6 +135,8 @@
   #jobs tr.gewaehlt td { background: var(--blau-h); }
   #jobs tr.passtnicht td { opacity: .55; }
   #jobs .wahl b { overflow-wrap: anywhere; }
+  #jobs .wahl.nicht input { opacity: .35; cursor: help; }
+  #jobs .wahl.nicht { cursor: help; }
   .sammel { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 8; display: none; align-items: center;
     gap: 14px; background: var(--karte); border: 1px solid var(--blau); border-radius: 14px; padding: 10px 12px 10px 16px;
     box-shadow: 0 8px 28px rgba(0,0,0,.18); width: max-content; max-width: calc(100vw - 24px); }
@@ -1207,9 +1209,9 @@ function jobZeile(j, nr, d) {
   const zus = j.zus || {}, gewaehlt = jobWahl.has(j.job), passt = zus.ok ? jobPasstNicht(j) : '';
   const titel = `<b>${esc(j.titel)}</b> <span class="leise">· ${esc(j.projekt)}${j.prio == 1 ? ' · <b>dringend</b>' : ''}</span>`;
   const kopf = zus.ok
-    ? `<label class="wahl" title="Anhaken: diesen Job mit anderen auf eine Platte legen"><input type="checkbox" data-job="${esc(j.job)}"
+    ? `<label class="wahl" title="${passt ? esc(passt) : 'Anhaken: diesen Job mit anderen auf eine Platte legen'}"><input type="checkbox" data-job="${esc(j.job)}"
         ${gewaehlt ? 'checked' : ''} ${passt ? 'disabled' : ''} onchange="jobWaehlen(this)"><span class="pn">${titel}</span></label>`
-    : titel;
+    : `<label class="wahl nicht" title="Nicht zusammenlegbar: ${esc(zus.grund || 'unbekannt')}"><input type="checkbox" disabled><span class="pn">${titel}</span></label>`;
   const enthaelt = (j.aus || []).length ? `<div class="gehoert">enthält: ${j.aus.map(a => esc(a.titel)).join(' · ')}</div>` : '';
   return `<tr class="${j.auto ? '' : 'manuell'}${gewaehlt ? ' gewaehlt' : ''}${passt ? ' passtnicht' : ''}">
     <td><span class="nr">${j.auto ? nr : '–'}</span></td>
