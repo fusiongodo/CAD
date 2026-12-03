@@ -32,7 +32,7 @@ Gegenüber deinem Vorschlag ist eine Stelle umgestellt: Die Riegel unten und der
 3. **Blenden außen** (Eingang hi/lo, Ablass, Patient): Eingang und Ablass von außen im V2-Lochbild (je 4 × M3), Patient von innen (2 × M3). Vor den QVs, weil die Rückwand danach hinter den Motoren liegt. DC-Buchse und Pico kommen gleich mit: Beide liegen später hinter bzw. neben QV hi und sind dann nicht mehr erreichbar. ⚠ offen: Druckstand der Blenden widersprüchlich (Kapitel 3).
 4. **Riegel unten und Quetschventile einsetzen:** Riegel unten auf die 16 Bodendome (8 je Riegel), QV an die Riegel, Riegel oben. Ablauf und offene Punkte in 1.7.
 5. **OCS-Träger, OCS, Halter** (deine „restlichen Wandteile“): Träger auf 4 Bodendome, OCS mix an die Frontwand, OCS hi/lo auf den Träger, Böcke und Klemmhalter für die Bürkle-Teile.
-6. **Schläuche und Bürkle-Teile:** Y-Stücke, Winkel, T, Reduzierer und Schläuche nach Schlauchplan (6/12 851 mm, 8/14 773 mm), Engstellen aus `produktkasten_v3_fable.md` prüfen.
+6. **Schläuche und Bürkle-Teile:** Y-Stücke, Winkel, T, Reduzierer und Schläuche nach Schlauchplan (6/12 849 mm, 8/14 773 mm), Engstellen aus `produktkasten_v3_fable.md` prüfen.
 7. **Elektrik:** Pi-Träger über QV lo, Step-down, WAGO, Verdrahtung, Motorkabel (Pico und DC-Buchse sitzen schon seit Kapitel 3). Vor dem Deckel, solange man von oben überall hinkommt. **Schalter AUS bzw. Netzteil aus der DC-Buchse ziehen, bevor das Motorkabel gesteckt oder gezogen wird.**
 8. **Deckel-Rahmen, Mulde, Display, Klappe:** Rahmen links + rechts (3 × M3), Mulde mit 6 × M3 × 8 von unten, Klötzchen 2 × M3 × 10, Rahmen mit 6 Schrauben auf die Wanne.
 9. **Erste Inbetriebnahme:** Dichtheit der QVs, Drehrichtung, Neutralstellung.
@@ -241,7 +241,7 @@ DC-Buchse und Pico sind hierher vorgezogen. Die Buchse sitzt direkt unter der Ei
 |---|---|---|---|
 | Blende Eingang (`p3BlendeEingang`): O2 + CPAP 22 außen, 2 glatte Tüllen innen, Arm mit Klemme für das Y hi | 1 | `produkte/dateien/ihht-gasmischer/pk_v3_blenden.3mf` (nur die 3 Blenden, 230 min, 76 g) | laut Queue gedruckt 02.12., 2 Sätze |
 | Blende Ablass (`p3BlendeAblass`): hi 6/12 bei X −7,5, lo 8/14 bei X 7,0 | 1 | wie oben | wie oben |
-| Blende Patient (`p3BlendePatient`): Winkeltülle, von innen | 1 | wie oben | wie oben |
+| Blende Patient (`p3BlendePatient`, Stand 03.12.): Winkeltülle, von innen | 1 | `druck/produktkasten_v3_fable_blende_patient.3mf` (1 h 30, 27 g) | ⚠ neu drucken: die Blende vom 02.12. passt nicht |
 
 Zum Stand: Das „abgebrochen“ in `produktkasten_v3_fable.md` meint die alte Kombiplatte `druck/produktkasten_v3_fable_blenden.3mf` (Blenden + Riegel, 5 h 24). Danach lief die reine Blenden-Platte `pk_v3_blenden.3mf` zweimal durch (`druckqueue/erledigt/1-2026-12-02-blende-eingang-1746.md`: 21:53, automatisch abgeschoben; `…-1824.md`: 22:46, von Alex abgenommen; beide mit Baumstützen). Stückliste und Drucklog sind nicht nachgeführt und sagen noch „fehlt“. ⚠ offen: Ergebnis am Teil ist nirgends notiert. Vor dem Einbau prüfen, dass in den Kanälen keine Stützen sitzen (durchblasen).
 
@@ -269,7 +269,7 @@ Zum Stand: Das „abgebrochen“ in `produktkasten_v3_fable.md` meint die alte K
 3. **Blende Eingang** von außen in das Doppelfenster hinten links (X −101,5 / Z 48). Der Arm mit der Klemme geht mit durch das Fenster, die Klemme ist nach links offen. 4 × M3 von außen, Muttern innen.
    - Achten: innen sitzt hi (glatte Tülle Ø 8) links bei X −112, lo (glatte Tülle Ø 10) rechts bei X −92.
    - Prüfen: Arm steht frei, nichts verspannt.
-4. **Blende Patient** von **innen** an die Frontwand links unten (Mitte X −118 / Z 30) setzen, links liegt sie mit Formschluss an der Ecksäule. 2 × M3 von außen in die Dome.
+4. **Blende Patient** (Stand 03.12., `druck/produktkasten_v3_fable_blende_patient.3mf`) von **innen** an die Frontwand links unten (Mitte X −118 / Z 30): Blende hinter das Fenster halten, CPAP-Stutzen voraus **gerade nach vorn** schieben, bis der Flansch anliegt. Sie geht mit 0,5 Luft an der Ecksäule vorbei, kein Drehen nötig. Braucht 20 mm Platz nach hinten, darum vor Träger und OCS. 2 × M3 von außen in die Dome. Die Blende vom 02.12. passt nicht (Zapfen zu eng, Flansch und Schlauch an der Ecksäule).
    - Prüfen: Blende wackelt nicht. Wenn doch: laut Doku 2 Löcher links neu bohren (einzige Nacharbeit an der Wanne).
 5. Alle Blenden: handfest, die Schrauben sitzen in 3 Wand.
 6. **Pico** auf die 4 Bolzen der linken Seitenwand, 4 × M2,5 waagerecht von rechts, handfest. Bauteile zeigen nach innen.
@@ -349,7 +349,7 @@ Quelle: `produktkasten_v3_fable.md`, `teile/produktkasten_v3_fable.py` (`halter_
 
 ## 6. Schläuche und Bürkle-Teile
 
-Quelle: `quelle/schlauchplan_fable.py` (am 03.12. neu gerechnet: 0 Fehler, 6/12 851 mm, 8/14 773 mm), `produktkasten_v3_fable.md`.
+Quelle: `quelle/schlauchplan_fable.py` (am 03.12. neu gerechnet: 0 Fehler, 6/12 849 mm, 8/14 773 mm), `produktkasten_v3_fable.md`.
 
 ![Schlauchführung von oben](ansicht/anleitung/schlauch_oben.png)
 
@@ -365,7 +365,7 @@ Legende zu den grauen Kästen: **QV L = QV hi** (links, X −60), **QV R = QV lo
 | Winkel für 8er Schlauch | Bürkle 8707-0008 | 3 | W_lo_oben, W_lo_unten, W_lo_vorn |
 | T-Verbinder für 6er Schlauch | Bürkle 8705-0006 | 1 | T_mix |
 | Reduzierer 8 → 6 | esska 189904080810 | 1 | Red_lo |
-| Silikonschlauch 6/12 | – | 851 mm | 12 Stücke |
+| Silikonschlauch 6/12 | – | 849 mm | 12 Stücke |
 | Silikonschlauch 8/14 | – | 773 mm | 6 Stücke |
 | Kabelbinder 2,5 | – | ⚠ offen | auf den OCS-Tüllen (so an der Development-Wand) |
 
@@ -387,7 +387,7 @@ Legende zu den grauen Kästen: **QV L = QV hi** (links, X −60), **QV R = QV lo
 | I | 6/12 | 84 | 15 | OCS lo Auslass → T_mix |
 | J | 6/12 | 116 | 17 | OCS hi Auslass → T_mix |
 | K | 6/12 | 22 | 8 | T_mix Abgang → OCS mix Einlass |
-| L | 6/12 | 86 | 16 | OCS mix Auslass → Patientenblende |
+| L | 6/12 | 84 | 16 | OCS mix Auslass → Patientenblende |
 | M | 8/14 | 212 | 21 + 22 | Eingangsblende lo → Steigrohr auf Z 113 → quer hinter den QVs → Y_lo Stamm |
 | N | 8/14 | 172 | 11 + 4 | Y_lo Arm 1 → U-Bogen rechte Gasse → durch QV lo oben → W_lo_oben |
 | O | 8/14 | 223 | 19 + 20 + 5 | Y_lo Arm 2 → Gasse X 136,5 → durch QV lo unten → W_lo_unten |
@@ -548,7 +548,7 @@ Nur belegte Mengen. „rechn.“ = Länge aus der Geometrie gerechnet, nicht in 
 | Bürkle 8707-0006 / 8707-0008 | 4 / 3 | Winkel 6er / 8er |
 | Bürkle 8705-0006 | 1 | T Mix |
 | Reduzierer esska 189904080810 | 1 | lo vorn |
-| Silikonschlauch 6/12 | 851 mm | 23, 44, 41, 83, 83, 80, 103, 85, 84, 116, 22, 86 |
+| Silikonschlauch 6/12 | 849 mm | 23, 44, 41, 83, 83, 80, 103, 85, 84, 116, 22, 84 |
 | Silikonschlauch 8/14 | 773 mm | 212, 172, 223, 100, 33, 34 |
 | OCS-Sensor | 3 | hi, lo, mix |
 | Raspberry Pi, SKR Pico, Display 7HP-CAPQLED | je 1 | |

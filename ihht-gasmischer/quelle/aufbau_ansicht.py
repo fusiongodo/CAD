@@ -72,8 +72,8 @@ SCHRITTE = [
       [(['p3BlendeAblass'], HINTEN, 80)], ['Länge nicht belegt, gerechnet M3 × 12 + Mutter.', 'Vorher prüfen: keine Stützen in den Kanälen (durchblasen).']),
     S(3, 'Blende Eingang', 'Von außen in das Doppelfenster hinten links. Der Arm mit der Klemme geht mit durchs Fenster. 4 × M3 von außen, Muttern innen. Innen: hi (Tülle Ø 8) links, lo (Tülle Ø 10) rechts.',
       [(['p3BlendeEingang'], HINTEN, 100)]),
-    S(3, 'Blende Patient (von innen)', 'Von innen an die Frontwand links unten, links Formschluss an der Ecksäule. 2 × M3 selbstschneidend von außen in die Dome der Blende.',
-      [(['p3BlendePatient'], HINTEN, 70)], ['Länge gerechnet M3 × 10. Wackelt die Blende: 2 Löcher links nachbohren.']),
+    S(3, 'Blende Patient (von innen)', 'Von innen an die Frontwand links unten: CPAP-Stutzen voraus gerade nach vorn schieben, 0,5 Luft an der Ecksäule (Stand 03.12.). 2 × M3 selbstschneidend von außen in die Dome der Blende.',
+      [(['p3BlendePatient'], HINTEN, 70)], ['Länge gerechnet M3 × 10. Wackelt die Blende: 2 Löcher links nachbohren.', 'Die Blende vom 02.12. passt nicht, neu drucken: produktkasten_v3_fable_blende_patient.3mf.']),
     S(3, 'Pico an die linke Wand', '4 × M2,5 selbstschneidend waagerecht von rechts in die 4 Bolzen. Jetzt, weil der Weg später durch QV hi und die Schläuche versperrt ist.',
       [(['p2Pico'], RECHTS, 90)], ['Länge der M2,5 nicht belegt (Development-Wand: M2,5 × 6).']),
     # ---------------- Kapitel 4 ----------------
@@ -117,7 +117,7 @@ SCHRITTE = [
     S(6, 'Zufuhr lo (Q 33, R 34 in 8/14; H 85 in 6/12)', 'W_lo_oben → Q → W_lo_vorn → R → Reduzierer → H → OCS lo. Winkel und Reduzierer in ihre Halter clipsen.',
       warn=['Maße des Reduzierers sind geschätzt.'], sl=(6, 7, 14), bu=('W_lo_oben', 'W_lo_vorn', 'Red_lo')),
     S(6, 'Mix (I 84, J 116, K 22, 6/12)', 'I vom OCS lo und J vom OCS hi auf das T, T in den Halter, K zum OCS mix.', warn=['Maße des T sind geschätzt.'], sl=(15, 17, 8), bu=('T_mix',)),
-    S(6, 'Patient (L, 6/12, 86)', 'Vom OCS mix zur Winkeltülle der Patientenblende. Zum Schluss Kabelbinder auf die OCS-Tüllen.<br><b>Prüfen:</b> kein Knick, nichts unter Zug, alles bis zum Anschlag gesteckt.',
+    S(6, 'Patient (L, 6/12, 84)', 'Vom OCS mix zur Winkeltülle der Patientenblende. Zum Schluss Kabelbinder auf die OCS-Tüllen.<br><b>Prüfen:</b> kein Knick, nichts unter Zug, alles bis zum Anschlag gesteckt.',
       warn=['Ob die Planlängen die Stecktiefe enthalten (14 / 16 je Ende), ist ungeprüft. Mit Zugabe schneiden.'], sl=(16,)),
     # ---------------- Kapitel 7 ----------------
     S(7, 'Step-down', 'Vorn rechts zwischen die Leisten stecken, USB oben, Klemmen unten.', [(['p2Wandler5V'], OBEN, 90)], ['Halterung ist Konzept, Maße am Teil prüfen.']),
