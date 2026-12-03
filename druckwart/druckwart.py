@@ -907,7 +907,8 @@ def job_abschliessen(ergebnis, ziel='erledigt'):
             dq.move(p, ziel)
             commit('%s %s (%s)' % (ziel, stem, ergebnis))
     setze(raeumen_nach=None, job=None, hoehe=None, hoehe_rest=None, gestartet=None, lief=False, fertig_100=None, sofort=False,
-          unter_100=False, kuehl=[], kuehl_text='', abgebrochen=False, abbruch_bis=None, raeumen_hoehe=None)
+          unter_100=False, kuehl=[], kuehl_text='', abgebrochen=False, abbruch_bis=None, raeumen_hoehe=None,
+          stopp_schicht=None, stopp_schichten=None, stopp_um=None, stopp_grund=None)
 
 
 _vorschau_cache = {}
@@ -1377,6 +1378,8 @@ def schritt():
                 # gedruckte Höhe aus der Schicht (+2 mm Reserve, Schichten sind nicht ganz gleich hoch)
                 setze(hoehe_rest=round(min(zustand['hoehe'],
                                            zustand['hoehe'] * st['layer_num'] / st['total_layer_num'] + 2), 1))
+            setze(stopp_schicht=st.get('layer_num'), stopp_schichten=st.get('total_layer_num'),
+                  stopp_um=time.strftime('%H:%M'), stopp_grund='%s, Fehler %s' % (gs, fehler))
             ereignis('fehlschlag', {'jetzt.jpg': kamerabild(0)}, {'zustand_drucker': gs, 'fehler': fehler,
                                                                  'hoehe_rest': zustand.get('hoehe_rest')})
             cfg = lade_cfg()
@@ -1645,9 +1648,10 @@ def aktion(a, job=None, d=None):
                                            zustand['hoehe'] * st['layer_num'] / st['total_layer_num'] + 2), 1))
             # erst Phase fehler (dort tut der Ablauf nichts, also kein automatisches Abräumen), dann sofort Stop
             setze(phase='fehler', bett_ok=False, abgebrochen=True, abbruch_bis=time.time() + 60,
-                  abbruch_name=('dw-' + zustand['job'])[:60],
+                  abbruch_name=('dw-' + zustand['job'])[:60], stopp_schicht=st.get('layer_num'),
+                  stopp_schichten=st.get('total_layer_num'), stopp_um=time.strftime('%H:%M'), stopp_grund='alex',
                   meldung='Von dir abgebrochen. Liegt etwas auf dem Bett? Abnehmen, dann „Bett frei, nochmal drucken“ '
-                          'oder „Verwerfen …“. Es wird nichts automatisch abgeschoben.')
+                          'oder „Job verwerfen“. Es wird nichts automatisch abgeschoben.')
             drucker.stop()
         log('Druck abgebrochen (Alex): %s' % zustand['job'])
         try:                  # Foto erst nach dem Stop (Kamera kann bis 20 s brauchen)

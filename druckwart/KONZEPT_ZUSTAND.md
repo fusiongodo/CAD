@@ -363,3 +363,67 @@ Der Strom wird hier nicht geändert; das ist Sache des Haftungstests. Eine versc
 - `raeumen_hoehe`: Freifahrhöhe für Abschieben auf Ansage; gesetzt = Höhenregeln aus. Gelöscht in `job_abschliessen`, bei `frei` und bei „leer“.
 - config: `hoehe_unbekannt` (240).
 - Keine neuen Statusfelder; die Seite liest `zustand.raeumen_nach` für den Knopftext in 13.3 Punkt 5.
+
+## 14. Kasten „Druck gestoppt / abgebrochen“ neu (ersetzt die Zeile `fehler` in 4.1 und 13.2)
+
+Anlass: „Abschieben, dann nochmal drucken“ mischte zwei Fragen in einem Knopf. Alex las „nochmal drucken“ als „das Teil, das ich
+runterschiebe“. Der Kasten trennt jetzt sichtbar: **Was liegt auf dem Bett?** (Überschrift der Gruppe) und **Was passiert mit dem Job?**
+(Knopftext). Auf Knöpfen heißt es immer „Job“, nie „Teil“; „abschieben“ bezieht sich immer auf „das Bett“.
+
+### 14.1 Kopf und Infozeilen
+
+- Überschrift: „Druck gestoppt: <Jobtitel>“ bzw. bei `abgebrochen` „Druck abgebrochen: <Jobtitel>“. Titel bricht um, wird nicht gekürzt.
+- Zeile 1 (Stand): „Gestoppt um <HH:MM> bei ca. <hoehe_rest> mm von <hoehe> mm (Schicht <x> von <n>).“
+  Fehlt die Schicht oder ist sie 0: „Gestoppt um <HH:MM>, bevor die erste Schicht lag.“ Fehlt alles: Zeile weglassen.
+- Zeile 2 (Grund): bei `abgebrochen` „Von dir abgebrochen.“, sonst „Drucker meldet <FAILED/IDLE>, Fehler <Code>.“
+  „Job nach 10 min nicht angenommen“ behält seinen heutigen Text.
+- Zeile 3 (Bett), fett eingeleitet: „**Auf dem Bett:** der angefangene Druck (ca. <hoehe_rest> mm hoch). Liegt noch etwas anderes dort?
+  Der Druckwart weiß es nicht, schau aufs Kamerabild.“ Ohne Resthöhe: „**Auf dem Bett:** unbekannt, schau aufs Kamerabild.“
+- Darunter wie bisher Plattenbild + 3D des Jobs, rechts das Kamerabild.
+
+`meldung` wird in diesem Kasten nicht mehr als Fließtext gezeigt (die drei Zeilen ersetzen sie); sie bleibt für Push und Protokoll.
+
+### 14.2 Knöpfe: zwei Gruppen, je eine kleine Gruppenüberschrift
+
+**Gruppe A, Überschrift „Bett ist frei – ich habe abgeräumt:“**
+
+| Knopf | Aktion | Rückfrage |
+|---|---|---|
+| „Job nochmal drucken“ (Haupt) | `frei` | „Bett ist wirklich frei (alles abgenommen, Platte liegt richtig)? „<Titel>“ kommt wieder in die Warteschlange.“ |
+| „Job verwerfen“ | `fehler_verwerfen` | „Bett ist wirklich frei? „<Titel>“ wird verworfen und nicht nochmal gedruckt.“ |
+| „Job ist fertig (Teil war ok)“ | `fehler_erledigt` | „Bett ist wirklich frei? „<Titel>“ wird als fertig gedruckt abgelegt.“ |
+
+**Gruppe B, Überschrift „Drucker soll das Bett abschieben (erst abkühlen, ca. 30 min):“**
+
+| Knopf | Aktion | Rückfrage |
+|---|---|---|
+| „Bett abschieben, Job nochmal drucken“ | `abraeumen`, `nach = offen` | gemeinsamer Text + „Danach kommt „<Titel>“ wieder in die Warteschlange.“ |
+| „Bett abschieben, Job verwerfen“ | `abraeumen` ohne `nach` (→ `verworfen`) | gemeinsamer Text + „Danach wird „<Titel>“ verworfen.“ |
+
+Gemeinsamer Text Gruppe B: „Alles abschieben, was auf dem Bett liegt? Der Drucker wartet, bis das Bett kalt ist (28 °C), und schiebt dann
+alles nach vorn vom Bett (ca. 30 min). Tür offen lassen. Die Platte kann mitrutschen, flache Reste bleiben liegen.“
+
+- Der Knopf „Verwerfen …“ mit seinen zwei Rückfragen entfällt (`fehlerVerwerfen`); seine beiden Wege sind jetzt je ein Knopf.
+- „Job ist fertig“ gibt es nur in Gruppe A: ein fertiges Teil schiebt man hier nicht ungefragt vom Bett.
+- Meldung nach Gruppe A: „<Titel>: wieder in der Warteschlange“ / „verworfen“ / „als fertig abgelegt“, bei Automatik aus mit Zusatz „Automatik ist aus.“
+
+### 14.3 Ohne Job (Hochladen fehlgeschlagen)
+
+Überschrift „Start fehlgeschlagen“, darunter `meldung`, ein Knopf „Bett ist frei, weiter“ (`frei`, Rückfrage „Bett ist frei?“).
+Der Job liegt unverändert in der Warteschlange. Keine Gruppen.
+
+### 14.4 Folgekasten, wenn das Abschieben nicht gereicht hat (Phase `belegt` mit `raeumen_nach` = `offen` oder `verworfen`)
+
+- Überschrift: „Abschieben hat nicht gereicht: <Jobtitel>“, Text wie 13.3 Punkt 5.
+- Knöpfe: „Bett ist jetzt frei – Job nochmal drucken“ bzw. „Bett ist jetzt frei – Job verwerfen“ (Haupt, `frei`) ·
+  „Bett nochmal abschieben“ (`abraeumen` mit demselben `nach`, behält `raeumen_hoehe`) · „Nochmal prüfen“.
+
+### 14.5 Neue Zustandsfelder
+
+`stopp_schicht`, `stopp_schichten`, `stopp_um` (HH:MM), `stopp_grund` (`alex` | Druckerzustand + Fehlercode). Gesetzt an den beiden Stellen,
+an denen heute `hoehe_rest` entsteht (Fehlschlag im Ablauf, `druck_abbrechen`); gelöscht in `job_abschliessen`. `hoehe_rest` und `hoehe` gibt es schon.
+Fehlen die Felder (alter Zustand wie jetzt auf „oben“), zeigt Zeile 1 nur „bei ca. <hoehe_rest> mm von <hoehe> mm“ und Zeile 2 die alte `meldung`.
+
+### 14.6 Handy
+
+Gruppenüberschrift je eine Zeile, darunter die Knöpfe der Gruppe gestapelt in voller Breite; 16 px Abstand zwischen Gruppe A und B.
