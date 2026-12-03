@@ -14,12 +14,14 @@ einstellungen:
   dauer:
   gramm:
 drucker: oben (Druckwart)
-gedruckt_am:
-ergebnis:
+gedruckt_am: 2026-12-03
+ergebnis: gedruckt 03.12. 19:21, von Alex abgenommen (ohne Abschieben)
 auto: druckqueue/dateien/2-2026-12-03-qv-satz-bett-b/qv_satz_bett_b.dauer.gcode.3mf
 auto_dauer_min: 293
 auto_gramm: 192
 auto_material: PLA
+fertig_um: 19:21
+kuehlen: NUR FESTE ZEIT: geschoben bei ca. 31.1 °C, M190 hat nicht gewartet; 100 %→Ende 19.4 min, Bett 55.0 → 33.4 (nach 13 min) → 31.1 °C
 ---
 
 Teil 2 von 2, ca. 4 h 58; Y-Splitter = Druck-Ersatz für Bürkle 8706-0007/-0008
