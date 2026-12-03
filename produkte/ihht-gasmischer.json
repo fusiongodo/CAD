@@ -409,7 +409,9 @@
           "anzahl": 1,
           "version": "Rahmen v2",
           "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVLPlatte",
-          "jobs": [],
+          "jobs": [
+            "2026-12-03-qv-satz-bett-a"
+          ],
           "status": "fehlt",
           "druckdatei": "produkte/dateien/ihht-gasmischer/qv_rahmen_v2.3mf",
           "notiz": "Dev-Wand, ihht-pi CAD/quetschventil/VERSUCHE.md V8 (25.11.); für den Gasmischer neu zu drucken (Alex 03.12.)"
@@ -420,7 +422,9 @@
           "anzahl": 1,
           "version": "Rahmen v2",
           "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVLAmbossO",
-          "jobs": [],
+          "jobs": [
+            "2026-12-03-qv-satz-bett-a"
+          ],
           "status": "fehlt",
           "druckdatei": "produkte/dateien/ihht-gasmischer/qv_rahmen_v2.3mf",
           "notiz": "Dev-Wand, ihht-pi CAD/quetschventil/VERSUCHE.md V8 (25.11.); für den Gasmischer neu zu drucken (Alex 03.12.)"
@@ -431,7 +435,9 @@
           "anzahl": 1,
           "version": "Rahmen v2",
           "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVLAmbossU",
-          "jobs": [],
+          "jobs": [
+            "2026-12-03-qv-satz-bett-a"
+          ],
           "status": "fehlt",
           "druckdatei": "produkte/dateien/ihht-gasmischer/qv_rahmen_v2.3mf",
           "notiz": "Dev-Wand, ihht-pi CAD/quetschventil/VERSUCHE.md V8 (25.11.); für den Gasmischer neu zu drucken (Alex 03.12.)"
@@ -475,7 +481,9 @@
           "anzahl": 1,
           "version": "Wand 1,0",
           "quelle": "ihht-gasmischer/quelle/qv_huelsen_3mf.py",
-          "jobs": [],
+          "jobs": [
+            "2026-12-03-qv-satz-bett-a"
+          ],
           "status": "fehlt",
           "druckdatei": "produkte/dateien/ihht-gasmischer/qv_huelse_wand1_0.3mf",
           "notiz": "Wand 1,0 gilt (Alex 03.12.); gedruckt 26.11., Platte hat 2 Stück für beide QVs; für den Gasmischer neu zu drucken (Alex 03.12.)"
@@ -486,7 +494,9 @@
           "anzahl": 1,
           "version": "Kragen v2",
           "quelle": "ihht-gasmischer/quelle/qv2/gen_getriebe.py (KR_*), quelle/qv_hohlrad_griff_3mf.py",
-          "jobs": [],
+          "jobs": [
+            "2026-12-03-qv-satz-bett-a"
+          ],
           "status": "fehlt",
           "druckdatei": "produkte/dateien/ihht-gasmischer/qv_hohlrad_griff_v2.3mf",
           "notiz": "gedruckt 26./27.11. (drucklog), Einbau ?; Platte hat 2 Hohlräder + Steckgriff; für den Gasmischer neu zu drucken (Alex 03.12.)"
@@ -521,7 +531,9 @@
           "anzahl": 1,
           "version": "v2",
           "quelle": "ihht-gasmischer/quelle/qv2/gen_getriebe.py (GR_*, griff())",
-          "jobs": [],
+          "jobs": [
+            "2026-12-03-qv-satz-bett-a"
+          ],
           "status": "fehlt",
           "druckdatei": "produkte/dateien/ihht-gasmischer/qv_hohlrad_griff_v2.3mf",
           "notiz": "gedruckt 26./27.11. mit den Hohlrädern; für den Gasmischer neu zu drucken (Alex 03.12.)"
@@ -605,7 +617,9 @@
           "anzahl": 1,
           "version": "Wand 1,0",
           "quelle": "ihht-gasmischer/quelle/qv_huelsen_3mf.py",
-          "jobs": [],
+          "jobs": [
+            "2026-12-03-qv-satz-bett-a"
+          ],
           "status": "fehlt",
           "druckdatei": "produkte/dateien/ihht-gasmischer/qv_huelse_wand1_0.3mf",
           "notiz": "Wand 1,0 gilt (Alex 03.12.); gedruckt 26.11., Platte hat 2 Stück für beide QVs; für den Gasmischer neu zu drucken (Alex 03.12.)"
@@ -616,7 +630,9 @@
           "anzahl": 1,
           "version": "Kragen v2",
           "quelle": "ihht-gasmischer/quelle/qv2/gen_getriebe.py (KR_*), quelle/qv_hohlrad_griff_3mf.py",
-          "jobs": [],
+          "jobs": [
+            "2026-12-03-qv-satz-bett-a"
+          ],
           "status": "fehlt",
           "druckdatei": "produkte/dateien/ihht-gasmischer/qv_hohlrad_griff_v2.3mf",
           "notiz": "gedruckt 26./27.11. (drucklog), Einbau ?; Platte hat 2 Hohlräder + Steckgriff; für den Gasmischer neu zu drucken (Alex 03.12.)"
