@@ -64,7 +64,23 @@ Druckwart im Automatikmodus selbst ab: alle Lüfter an, warten bis Bett ≤ 28 �
 Z hinten an der Stahlkante referenzieren (nicht in der Bettmitte, dort liegen die Reste), Spuren über das ganze Bett,
 Kamera prüfen. Leer → weiter (fehlgeschlagener Job wird verworfen), sonst Push. Von Hand: Knopf im roten Kasten.
 
-Ein von Hand gestarteter Druck (Bambu Studio) wird angezeigt; der Druckwart startet danach erst nach „Bett ist frei“.
+**Startregel (03.12.2026, Konzept `KONZEPT_ZUSTAND.md`):** Ein Queue-Job startet nur bei Automatik an, Phase `bereit`,
+Drucker steht (IDLE/FINISH/FAILED) und `bett_ok` (Bett gilt als leer). `bett_ok` wird wahr durch eine Kameraprüfung „leer“
+oder Alex' „Bett ist frei“; falsch bei Automatik aus→an, einem fremden Job und „Druck abbrechen“.
+
+**Bettprüfung vor dem Start:** Ist `bett_ok` falsch und ein Job geplant, prüft die Kamera vor dem Hochladen (`bett_pruefen('vor_start')`).
+Leer → Start; belegt oder kein Referenzbild → Kasten „Bett nicht leer – es startet nichts“ + Push. Ohne Job wird nie geprüft.
+Im normalen Queue-Betrieb ist `bett_ok` nach der Prüfung des vorigen Drucks schon wahr: keine Zusatzprüfung.
+
+**Fremde Jobs:** Alles, was der Druckwart startet, heißt `dw-…`; jeder andere `subtask_name` (Bambu Studio, `ht-…` vom
+Haftungstest) ist fremd. Läuft er in Phase `bereit` oder war er da, während der Druckwart aus war, setzt der Druckwart `fremd`
+und `bett_ok` falsch, bewegt danach nichts von selbst (keine Prüffahrt, kein Start) und zeigt „Bett belegt? Erst prüfen“ mit
+„Bett ist frei“ und „Bett jetzt prüfen (Kamera)“; ein Push, falls Jobs warten. Chip „Fremder Job läuft/war da: <Name>“.
+
+**Druck abbrechen:** „✕ Druck abbrechen“ in der Druckerkarte (nur eigener Job, Phase `druckt`). Rückfrage, dann Phase `fehler`
+(„Druck abgebrochen“), erst danach Stop; der Stop wird 60 s lang wiederholt, falls der Drucker den Start erst später annimmt.
+Nichts wird automatisch abgeschoben; danach die Knöpfe „Bett frei, nochmal drucken“ / „Teil ist ok, weiter“ / „Verwerfen …“.
+Während des Hochladens („Startet – Lädt hoch“) heißt der Knopf „✕ Start abbrechen“: Job bleibt in der Warteschlange, Automatik geht aus.
 
 ## Mehrere Drucker
 
@@ -82,8 +98,10 @@ Ein von Hand gestarteter Druck (Bambu Studio) wird angezeigt; der Druckwart star
 Reihenfolge von oben: Hinweis (falls ein Job auf Bestätigung wartet) → Druckerkarten → Zeitleiste (nur wenn etwas geplant ist) →
 Warteschlange → Produkte → Fertig → Protokoll (eingeklappt, dort auch der Test-Push).
 
-- **Druckerkarte:** Kopf mit Chips (Drucker bereit/druckt/Fehler, „Automatik pausiert“, Filament nur wenn gemeldet, Bett/Düse) und
-  einem Knopf „⏸ Pausieren“ / „▶ Fortsetzen“. Läuft nichts, zeigt die Karte nur Status + Kamera (kein leerer Balken). Selten
+- **Druckerkarte:** Kopf mit Chips (Drucker steht/druckt/Fehler, „Automatik an“ bzw. „Automatik aus – startet keine Queue-Jobs“,
+  „Fremder Job …“ nur bei Bedarf, Filament nur wenn gemeldet, Bett/Düse) und einem Knopf „Automatik einschalten/ausschalten“
+  (Automatik = nur der Start neuer Queue-Jobs, ein laufender Druck läuft weiter). „Nächster Druck startet gleich“ nur, wenn das
+  Backend `start_gleich` meldet. Läuft nichts, zeigt die Karte nur Status + Kamera (kein leerer Balken). Selten
   gebrauchte Knöpfe (Bett prüfen, Referenzbilder) liegen unter „Wartung“; fehlen Referenzbilder, klappt das von selbst auf.
 - **Alarmkasten** (ersetzt den normalen Karteninhalt, ein Kamerabild): „Bett belegt“ = „Bett ist frei, weiter“ (danach öffnet sich
   der Kommentar), „Nochmal abschieben (erst abkühlen)“, „Nochmal prüfen“. „Druck gestoppt“ = „Bett frei, nochmal drucken“,
