@@ -5,6 +5,7 @@ Stand 03.12.2026. Alle Kapitel 1–9 sind ausgearbeitet, am Ende stehen die Gesa
 - Alle Werte stammen aus Code und Doku dieses Repos und aus ihht-pi. Die Quelle steht jeweils in Klammern.
 - **„⚠ offen:“** heißt: nicht belegt oder nicht geprüft, nicht raten, am Teil klären.
 - Richtungen im Kasten: Du stehst vor der langen Seite. −Y ist vorn, +X rechts, Z oben. QV hi sitzt links (X −60), QV lo rechts (X +60) (`produktkasten_v2.md`, `ihht/schlauch.py`).
+- **Interaktive 3D-Anleitung:** `ansicht/aufbau.html` (Schritt für Schritt, erzeugt von `quelle/aufbau_ansicht.py`).
 - Ansicht des ganzen Kastens: `ansicht/produktkasten_v3_fable.html`.
 
 ## Begriffe
