@@ -432,8 +432,37 @@ def produkte_status():
                 t['platte_mit'] = [n for n in platte.get(t['druckdatei'], []) if n != t['name']]
         for k in ('n', 'gedruckt', 'eingebaut', 'offen', 'fehlt', 'unklar', 'aktiv'):
             p_aus[k] = sum(ko[k] for ko in p_aus['komponenten'])
+        p_aus['summe'] = produkt_summe(pr, p_aus)
         produkte.append(p_aus)
     return produkte, zugehoerig
+
+
+def produkt_summe(pr, p_aus):
+    """Gesamte Druckzeit und Masse eines Produkts: jede Druckplatte einmal (oder `platte_mal` mal), ohne Kauf-
+    und entfallene Teile. Platten ohne Zeit (noch nicht geslict) und Teile ohne Druckdatei werden gezählt."""
+    mal = pr.get('platte_mal') or {}
+    platten, ohne_datei = {}, 0
+    for ko in p_aus['komponenten']:
+        for t in ko['teile']:
+            if t['status'] in ('entfällt', 'kauf'):
+                continue
+            if t['druckdatei']:
+                platten[t['druckdatei']] = t['platte']
+            else:
+                ohne_datei += 1
+    dauer = gramm = 0
+    unbekannt, material = 0, set()
+    for rel, info in platten.items():
+        if not info or not info.get('dauer_min'):
+            unbekannt += 1
+            continue
+        n = int(mal.get(rel, 1))
+        dauer += info['dauer_min'] * n
+        gramm += (info.get('gramm') or 0) * n
+        if info.get('material'):
+            material.add(info['material'])
+    return {'dauer_min': dauer, 'gramm': gramm, 'material': ' / '.join(sorted(material)),
+            'unbekannt': unbekannt, 'ohne_datei': ohne_datei}
 
 
 def slice_support(pfad):

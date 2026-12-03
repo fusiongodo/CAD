@@ -136,6 +136,9 @@
   .prod.fertig > .kopf h3, .komp.fertig > summary .name { color: var(--leise); font-weight: 500; }
   .prod > .kopf { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
   .prod h3 { margin: 0; font-size: 17px; }
+  .prod .summe { font-size: 13px; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+  .prod .summe .wert { white-space: nowrap; }
+  .prod.fertig > .summe { color: var(--leise); }
   .fort { height: 8px; background: var(--grau-h); border-radius: 99px; overflow: hidden; display: flex; min-width: 90px; flex: 1; max-width: 320px; }
   .fort .e { background: var(--gruen); } .fort .g { background: color-mix(in srgb, var(--gruen) 45%, transparent); }
   .zaehler { font-size: 13px; color: var(--leise); }
@@ -703,6 +706,19 @@ async function platteBambu(rel) {
 }
 // Reihenfolge: was in Arbeit ist zuerst, dann Fehlendes, dann Unklares, Fertiges zuletzt (und blass)
 const stufe = x => x.aktiv ? 0 : x.fehlt ? 1 : x.unklar ? 2 : 3;
+// Gesamt-Druckzeit und Masse eines Produkts (jede Platte so oft, wie sie gedruckt werden muss)
+function summeZeile(pr) {
+  const s = pr.summe;
+  if (!s || (!s.dauer_min && !s.unbekannt && !s.ohne_datei)) return '';
+  const masse = s.gramm >= 1000 ? (s.gramm / 1000).toLocaleString('de-DE', {maximumFractionDigits: 1}) + ' kg' : Math.round(s.gramm) + ' g';
+  const rest = [s.unbekannt ? `${s.unbekannt} ${s.unbekannt === 1 ? 'Platte' : 'Platten'} noch ohne Zeit` : '',
+                s.ohne_datei ? `${s.ohne_datei} ${s.ohne_datei === 1 ? 'Teil' : 'Teile'} ohne Druckdatei` : ''].filter(Boolean).join(', ');
+  // noch gar keine Zeit bekannt: keine „0 min · 0 g“, nur der Hinweis
+  const wert = s.dauer_min ? `<span class="wert">⏱ ${dauer(s.dauer_min)}</span> · <span class="wert">${masse} ${esc(s.material || 'Filament')}</span>`
+                           : '<span class="leise">noch offen</span>';
+  return `<div class="summe" title="Druckzeit und Filament aller Druckplatten zusammen, auch der schon gedruckten (doppelt nötige Platten doppelt). Ohne Kühlen, Kaufteile und entfallene Teile.">
+    <b>Gesamt</b> ${wert}${rest ? ` <span class="leise">(${rest})</span>` : ''}</div>`;
+}
 function produkteZeigen(liste) {
   const stand = JSON.stringify(liste);
   if (stand === produkteStand) return;      // nur neu zeichnen, wenn sich etwas geändert hat (aufgeklappte Teile bleiben)
@@ -722,6 +738,7 @@ function produkteZeigen(liste) {
   const prods = [...(liste || [])].sort((a, b) => (stufe(a) === 3) - (stufe(b) === 3) || (b.aktiv || 0) - (a.aktiv || 0) || mitJobs(b) - mitJobs(a) || (b.fehlt || 0) - (a.fehlt || 0));
   $('produkte').innerHTML = prods.map(pr => `<section class="karte prod ${stufe(pr) === 3 ? 'fertig' : ''}">
     <div class="kopf"><h3>${esc(pr.name)}</h3>${fort(pr.n, pr.gedruckt, pr.eingebaut)}${zaehler(pr)}</div>
+    ${summeZeile(pr)}
     ${pr.notiz ? `<div class="leise" style="font-size:13px;margin:4px 0 6px">${esc(pr.notiz)}</div>` : ''}
     ${[...pr.komponenten].sort((a, b) => stufe(a) - stufe(b)).map(k => {
       const key = pr.id + '/' + k.id;

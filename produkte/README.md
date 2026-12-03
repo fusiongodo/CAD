@@ -50,5 +50,10 @@ Eine Datei je Produkt: `produkte/<produkt-id>.json`. Produkt › Komponenten ›
 - `druckdatei` (optional): Druckplatte im Repo, die dieses Teil enthält (3MF mit Projekteinstellungen, ungeslict oder
   geslict). Liegt unter `produkte/dateien/<produkt>/`. Ohne `druckdatei` nimmt der Druckwart die Datei des letzten Jobs.
   Knopf „Drucken“ im Druckwart: Job anlegen (slicen + Abschiebeblock), 3D-Vorschau, erst nach „Ja, drucken“ startet er.
+- `platte_mal` (optional, auf Produktebene): `{"<druckdatei>": 2}` für Platten, die für das Produkt mehrfach gedruckt
+  werden müssen (z. B. eine Rahmen-Platte je Quetschventil). Zählt nur für die Gesamtsumme.
+- **Gesamt** (Druckwart, unter dem Produktnamen): Druckzeit und Masse aller Druckplatten des Produkts (je einmal bzw.
+  `platte_mal` mal, ohne Kauf- und entfallene Teile, ohne Kühlen). Werte aus dem Platten-Cache (Hintergrund-Slicen);
+  noch nicht geslicte Platten und Teile ohne Druckdatei stehen in Klammern dahinter.
 - Neuer Queue-Job für ein Teil: `queue.py neu … --teil <produkt-id>/<teil-id>` (mehrfach möglich) trägt den Job beim Teil ein.
   Ohne `--teil` steht der Job in der Warteschlange als „gehört zu: ?“.

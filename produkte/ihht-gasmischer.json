@@ -3,6 +3,11 @@
   "name": "IHHT-Gasmischer",
   "stand": "2026-12-03",
   "notiz": "Gasmischer-Kasten Produktkasten V3 (fable) = gedruckte V2-Wannen + Bürkle-PP-Verbinder, mit 2 Quetschventilen, 3 OCS, Pi/Pico und Display. CPAP-Adapter (Tagplatte 01.12.), O2-Mundstück und Development-Wand gehören nicht zum V3-Kasten.",
+  "platte_mal": {
+    "produkte/dateien/ihht-gasmischer/qv_rahmen_v2.3mf": 2,
+    "produkte/dateien/ihht-gasmischer/qv_steg_6200.3mf": 2,
+    "produkte/dateien/ihht-gasmischer/qv_welle_m8kern_e3_5.3mf": 2
+  },
   "komponenten": [
     {
       "id": "gehaeuse",
