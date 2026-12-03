@@ -1,7 +1,7 @@
 ---
 titel: F20-Schott ST2: Stutzen mit Innengewinde + flacher Innenring, Gewinde 20,4-21,6, PLA
 projekt: ihht-retrofit
-prio: 2
+prio: 1
 angelegt: 2026-12-03
 datei: druckqueue/dateien/2-2026-12-03-f20-schott-st2-stutzen-mit-innengewinde-/f20_schott_test.3mf
 quelle: fusiongodo/ihht-pi CAD/f20-adapter/druck/f20_schott_test.3mf @ nicht committet
