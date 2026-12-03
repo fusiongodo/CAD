@@ -410,9 +410,9 @@
           "version": "Rahmen v2",
           "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVLPlatte",
           "jobs": [],
-          "status": "eingebaut",
+          "status": "fehlt",
           "druckdatei": "produkte/dateien/ihht-gasmischer/qv_rahmen_v2.3mf",
-          "notiz": "Dev-Wand, ihht-pi CAD/quetschventil/VERSUCHE.md V8 (25.11.)"
+          "notiz": "Dev-Wand, ihht-pi CAD/quetschventil/VERSUCHE.md V8 (25.11.); für den Gasmischer neu zu drucken (Alex 03.12.)"
         },
         {
           "id": "qv-hi-amboss-oben",
@@ -421,9 +421,9 @@
           "version": "Rahmen v2",
           "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVLAmbossO",
           "jobs": [],
-          "status": "eingebaut",
+          "status": "fehlt",
           "druckdatei": "produkte/dateien/ihht-gasmischer/qv_rahmen_v2.3mf",
-          "notiz": "Dev-Wand, ihht-pi CAD/quetschventil/VERSUCHE.md V8 (25.11.)"
+          "notiz": "Dev-Wand, ihht-pi CAD/quetschventil/VERSUCHE.md V8 (25.11.); für den Gasmischer neu zu drucken (Alex 03.12.)"
         },
         {
           "id": "qv-hi-amboss-unten",
@@ -432,9 +432,9 @@
           "version": "Rahmen v2",
           "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVLAmbossU",
           "jobs": [],
-          "status": "eingebaut",
+          "status": "fehlt",
           "druckdatei": "produkte/dateien/ihht-gasmischer/qv_rahmen_v2.3mf",
-          "notiz": "Dev-Wand, ihht-pi CAD/quetschventil/VERSUCHE.md V8 (25.11.)"
+          "notiz": "Dev-Wand, ihht-pi CAD/quetschventil/VERSUCHE.md V8 (25.11.); für den Gasmischer neu zu drucken (Alex 03.12.)"
         },
         {
           "id": "qv-hi-steg",
@@ -443,9 +443,9 @@
           "version": "Steg 6200",
           "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVLSteg",
           "jobs": [],
-          "status": "eingebaut",
+          "status": "fehlt",
           "druckdatei": "produkte/dateien/ihht-gasmischer/qv_steg_6200.3mf",
-          "notiz": "Dev-Wand, ihht-pi CAD/quetschventil/VERSUCHE.md V8 (25.11.); drucklog „Was gerade eingebaut ist“"
+          "notiz": "Dev-Wand, ihht-pi CAD/quetschventil/VERSUCHE.md V8 (25.11.); drucklog „Was gerade eingebaut ist“; für den Gasmischer neu zu drucken (Alex 03.12.)"
         },
         {
           "id": "qv-hi-welle",
@@ -454,9 +454,9 @@
           "version": "e 3,5 M8",
           "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVLWelle",
           "jobs": [],
-          "status": "?",
+          "status": "fehlt",
           "druckdatei": "produkte/dateien/ihht-gasmischer/qv_welle_m8kern_e3_5.3mf",
-          "notiz": "drucklog 26.11.: M8-Kern-Welle gedruckt (Anzahl ?), M8 geht nicht hinein; eingebaute Welle (e ?) laut V8 nicht notiert"
+          "notiz": "M8 geht hinein, Variante 1 ist okay (Alex 03.12., frühere Meldung „zu eng“ war falsch)"
         },
         {
           "id": "qv-hi-distanzring",
@@ -465,9 +465,9 @@
           "version": "e 3,5",
           "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVLRing",
           "jobs": [],
-          "status": "?",
+          "status": "fehlt",
           "druckdatei": "produkte/dateien/ihht-gasmischer/qv_welle_m8kern_e3_5.3mf",
-          "notiz": "drucklog 25.11.: 1 Ring mit Welle V9 gedruckt, „noch nicht eingebaut“"
+          "notiz": "drucklog 25.11.: 1 Ring mit Welle V9 gedruckt, „noch nicht eingebaut“; für den Gasmischer neu zu drucken (Alex 03.12.)"
         },
         {
           "id": "qv-hi-lagerhuelse",
@@ -476,9 +476,9 @@
           "version": "Wand 1,0",
           "quelle": "ihht-gasmischer/quelle/qv_huelsen_3mf.py",
           "jobs": [],
-          "status": "gedruckt",
+          "status": "fehlt",
           "druckdatei": "produkte/dateien/ihht-gasmischer/qv_huelse_wand1_0.3mf",
-          "notiz": "Wand 1,0 gilt (Alex 03.12.); gedruckt 26.11., Platte hat 2 Stück für beide QVs"
+          "notiz": "Wand 1,0 gilt (Alex 03.12.); gedruckt 26.11., Platte hat 2 Stück für beide QVs; für den Gasmischer neu zu drucken (Alex 03.12.)"
         },
         {
           "id": "qv-hi-hohlrad",
@@ -487,9 +487,9 @@
           "version": "Kragen v2",
           "quelle": "ihht-gasmischer/quelle/qv2/gen_getriebe.py (KR_*), quelle/qv_hohlrad_griff_3mf.py",
           "jobs": [],
-          "status": "gedruckt",
+          "status": "fehlt",
           "druckdatei": "produkte/dateien/ihht-gasmischer/qv_hohlrad_griff_v2.3mf",
-          "notiz": "gedruckt 26./27.11. (drucklog), Einbau ?; Platte hat 2 Hohlräder + Steckgriff"
+          "notiz": "gedruckt 26./27.11. (drucklog), Einbau ?; Platte hat 2 Hohlräder + Steckgriff; für den Gasmischer neu zu drucken (Alex 03.12.)"
         },
         {
           "id": "qv-hi-ritzel",
@@ -498,9 +498,9 @@
           "version": "Ritzel v2",
           "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVLRitzel",
           "jobs": [],
-          "status": "gedruckt",
+          "status": "fehlt",
           "druckdatei": "produkte/dateien/ihht-gasmischer/qv_ritzel_lang_v2.3mf",
-          "notiz": "drucklog 26.11.: 2 Ritzel v2 gedruckt; eingebaut: nicht notiert"
+          "notiz": "drucklog 26.11.: 2 Ritzel v2 gedruckt; eingebaut: nicht notiert; für den Gasmischer neu zu drucken (Alex 03.12.)"
         },
         {
           "id": "qv-hi-getriebeplatte",
@@ -522,9 +522,9 @@
           "version": "v2",
           "quelle": "ihht-gasmischer/quelle/qv2/gen_getriebe.py (GR_*, griff())",
           "jobs": [],
-          "status": "gedruckt",
+          "status": "fehlt",
           "druckdatei": "produkte/dateien/ihht-gasmischer/qv_hohlrad_griff_v2.3mf",
-          "notiz": "gedruckt 26./27.11. mit den Hohlrädern"
+          "notiz": "gedruckt 26./27.11. mit den Hohlrädern; für den Gasmischer neu zu drucken (Alex 03.12.)"
         }
       ]
     },
@@ -540,9 +540,9 @@
           "version": "Rahmen v2",
           "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVRPlatte",
           "jobs": [],
-          "status": "eingebaut",
+          "status": "fehlt",
           "druckdatei": "produkte/dateien/ihht-gasmischer/qv_rahmen_v2.3mf",
-          "notiz": "Dev-Wand, ihht-pi CAD/quetschventil/VERSUCHE.md V8 (25.11.)"
+          "notiz": "Dev-Wand, ihht-pi CAD/quetschventil/VERSUCHE.md V8 (25.11.); für den Gasmischer neu zu drucken (Alex 03.12.)"
         },
         {
           "id": "qv-lo-amboss-oben",
@@ -551,9 +551,9 @@
           "version": "Rahmen v2",
           "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVRAmbossO",
           "jobs": [],
-          "status": "eingebaut",
+          "status": "fehlt",
           "druckdatei": "produkte/dateien/ihht-gasmischer/qv_rahmen_v2.3mf",
-          "notiz": "Dev-Wand, ihht-pi CAD/quetschventil/VERSUCHE.md V8 (25.11.)"
+          "notiz": "Dev-Wand, ihht-pi CAD/quetschventil/VERSUCHE.md V8 (25.11.); für den Gasmischer neu zu drucken (Alex 03.12.)"
         },
         {
           "id": "qv-lo-amboss-unten",
@@ -562,9 +562,9 @@
           "version": "Rahmen v2",
           "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVRAmbossU",
           "jobs": [],
-          "status": "eingebaut",
+          "status": "fehlt",
           "druckdatei": "produkte/dateien/ihht-gasmischer/qv_rahmen_v2.3mf",
-          "notiz": "Dev-Wand, ihht-pi CAD/quetschventil/VERSUCHE.md V8 (25.11.)"
+          "notiz": "Dev-Wand, ihht-pi CAD/quetschventil/VERSUCHE.md V8 (25.11.); für den Gasmischer neu zu drucken (Alex 03.12.)"
         },
         {
           "id": "qv-lo-steg",
@@ -573,9 +573,9 @@
           "version": "Steg 6200",
           "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVRSteg",
           "jobs": [],
-          "status": "eingebaut",
+          "status": "fehlt",
           "druckdatei": "produkte/dateien/ihht-gasmischer/qv_steg_6200.3mf",
-          "notiz": "Dev-Wand, ihht-pi CAD/quetschventil/VERSUCHE.md V8 (25.11.); drucklog „Was gerade eingebaut ist“"
+          "notiz": "Dev-Wand, ihht-pi CAD/quetschventil/VERSUCHE.md V8 (25.11.); drucklog „Was gerade eingebaut ist“; für den Gasmischer neu zu drucken (Alex 03.12.)"
         },
         {
           "id": "qv-lo-welle",
@@ -584,9 +584,9 @@
           "version": "e 3,5 M8",
           "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVRWelle",
           "jobs": [],
-          "status": "?",
+          "status": "fehlt",
           "druckdatei": "produkte/dateien/ihht-gasmischer/qv_welle_m8kern_e3_5.3mf",
-          "notiz": "drucklog 26.11.: M8-Kern-Welle gedruckt (Anzahl ?), M8 geht nicht hinein; eingebaute Welle (e ?) laut V8 nicht notiert"
+          "notiz": "M8 geht hinein, Variante 1 ist okay (Alex 03.12., frühere Meldung „zu eng“ war falsch)"
         },
         {
           "id": "qv-lo-distanzring",
@@ -595,9 +595,9 @@
           "version": "e 3,5",
           "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVRRing",
           "jobs": [],
-          "status": "?",
+          "status": "fehlt",
           "druckdatei": "produkte/dateien/ihht-gasmischer/qv_welle_m8kern_e3_5.3mf",
-          "notiz": "drucklog 25.11.: 1 Ring mit Welle V9 gedruckt, „noch nicht eingebaut“"
+          "notiz": "drucklog 25.11.: 1 Ring mit Welle V9 gedruckt, „noch nicht eingebaut“; für den Gasmischer neu zu drucken (Alex 03.12.)"
         },
         {
           "id": "qv-lo-lagerhuelse",
@@ -606,9 +606,9 @@
           "version": "Wand 1,0",
           "quelle": "ihht-gasmischer/quelle/qv_huelsen_3mf.py",
           "jobs": [],
-          "status": "gedruckt",
+          "status": "fehlt",
           "druckdatei": "produkte/dateien/ihht-gasmischer/qv_huelse_wand1_0.3mf",
-          "notiz": "Wand 1,0 gilt (Alex 03.12.); gedruckt 26.11., Platte hat 2 Stück für beide QVs"
+          "notiz": "Wand 1,0 gilt (Alex 03.12.); gedruckt 26.11., Platte hat 2 Stück für beide QVs; für den Gasmischer neu zu drucken (Alex 03.12.)"
         },
         {
           "id": "qv-lo-hohlrad",
@@ -617,9 +617,9 @@
           "version": "Kragen v2",
           "quelle": "ihht-gasmischer/quelle/qv2/gen_getriebe.py (KR_*), quelle/qv_hohlrad_griff_3mf.py",
           "jobs": [],
-          "status": "gedruckt",
+          "status": "fehlt",
           "druckdatei": "produkte/dateien/ihht-gasmischer/qv_hohlrad_griff_v2.3mf",
-          "notiz": "gedruckt 26./27.11. (drucklog), Einbau ?; Platte hat 2 Hohlräder + Steckgriff"
+          "notiz": "gedruckt 26./27.11. (drucklog), Einbau ?; Platte hat 2 Hohlräder + Steckgriff; für den Gasmischer neu zu drucken (Alex 03.12.)"
         },
         {
           "id": "qv-lo-ritzel",
@@ -628,9 +628,9 @@
           "version": "Ritzel v2",
           "quelle": "ihht-gasmischer/quelle/teile/produktkasten_v2.py p2QVRRitzel",
           "jobs": [],
-          "status": "gedruckt",
+          "status": "fehlt",
           "druckdatei": "produkte/dateien/ihht-gasmischer/qv_ritzel_lang_v2.3mf",
-          "notiz": "drucklog 26.11.: 2 Ritzel v2 gedruckt; eingebaut: nicht notiert"
+          "notiz": "drucklog 26.11.: 2 Ritzel v2 gedruckt; eingebaut: nicht notiert; für den Gasmischer neu zu drucken (Alex 03.12.)"
         },
         {
           "id": "qv-lo-getriebeplatte",
