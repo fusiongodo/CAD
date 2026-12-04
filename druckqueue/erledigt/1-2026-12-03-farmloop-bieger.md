@@ -26,3 +26,5 @@ fertig_um: 07:01
 ---
 
 Nicht abschiebbar: Bieger liegt diagonal über das ganze Bett (225 × 234 mm, 84 mm hoch). In Bambu Studio drucken (~/Downloads/farmloop_bieger_fuesse.gcode), Teile von Hand abnehmen.
+
+**Alex 04.12. 10:35:** platte wurde als ganzes verschoben
