@@ -1718,9 +1718,11 @@ def sicher_schieben(hoehe, art, spur_abstand=None):
              'G28 X ; X und Y referenzieren\n'
              'G1 X135 Y253 F12000 ; hinten über die Stahlkante, weg von allen Teilen\n'
              'G28 Z P0 T300 ; Z referenzieren wie im Startskript\n'
+             + ('G1 Z%.0f F900 ; Bett ganz runter: FarmLoop-Heber biegt die Platte seitlich hoch, Teile lösen sich\n'
+                'M400\nG4 S3\n' % cfg['heber_z'] if cfg.get('heber_z') else '')
              + dd.schiebe_gcode(box, hoehe, cfg, kuehlen=False).replace(dd.MARKE, ';'))
     n = len(dd.spuren(box[0], box[2], cfg))
-    dauer = 90 + n * (2 * (hoehe + 5) / 15 + 35)   # je Spur: Z hoch/runter, 12 s schieben, ~15 s X/Y homen
+    dauer = 90 + n * (2 * (hoehe + 5) / 15 + 35) + (40 if cfg.get('heber_z') else 0)   # je Spur: Z hoch/runter, 12 s schieben, ~15 s X/Y homen
     # als eigene kleine Druckdatei starten (wie der erfolgreiche Test 01.12.), nicht per gcode_line
     tmp = Path(tempfile.mkdtemp())
     name = 'dw-nachschieben.gcode.3mf' if art == 'Nachschieben' else 'dw-abschieben.gcode.3mf'
@@ -1874,6 +1876,11 @@ def naechsten_starten():
             dq.move(p, 'druckt')
             commit('start %s auf %s' % (j['job'], p_ort.name))
     log('Gestartet: %s' % j['titel'])
+
+
+def darf_schieben():
+    """Abschieben auf Ansage erlaubt? Bei „Schieben aus“ nur an Druckern mit FarmLoop-Heber (heber_z, 04.12. unten)."""
+    return not schieben_aus() or bool(lade_cfg().get('heber_z'))
 
 
 def schieben_aus():
@@ -2116,7 +2123,7 @@ def schritt():
                     setze(phase='bereit', meldung='', raeumen_nach=None, bett_meldung=text)
                 push('Druckwart: bitte selbst abräumen', text, kamerabild(0))
                 return
-        if schieben_aus():
+        if not darf_schieben() or (schieben_aus() and nach != 'bett'):
             text = 'Schieben ist aus: bitte von Hand abräumen, dann „Ist weg“.'
             if nach == 'verworfen':
                 rest_aufs_bett()
@@ -2270,7 +2277,7 @@ def aktion(a, job=None, d=None):
         bett_leeren()
         setze(phase='bereit', meldung='', abgebrochen=False, abbruch_bis=None)
         return 'Bett frei gemeldet' + (', es geht weiter' if zustand['modus'] == 'auto' else '. Automatik ist aus.')
-    elif a == 'bett_abschieben' and schieben_aus():
+    elif a == 'bett_abschieben' and not darf_schieben():
         return 'Schieben ist ausgeschaltet (bis die FarmLoop-Hardware sitzt). Bitte von Hand abnehmen, dann „Ist weg“.'
     elif a == 'bett_abschieben':          # ganzes Bett abschieben; Job bleibt, wie er ist (15.3)
         with aktuell().sperre:
@@ -2597,7 +2604,7 @@ def platz_status(p, jetzt):
         'fehlercode': s.get('print_error')},
         'aktuell': akt, 'job_titel': job_titel or zu['job'] or '', 'referenz': referenz_pfad().exists(),
         'referenz_alt': not any(aktuell().ordner.glob('referenz_z*.jpg')), 'frei_ab': frei_ab,
-        'fremd': fremd, 'auftrag': auftrag, 'start_gleich': start_gleich, 'startet_titel': zu.get('startet_titel') or zu.get('startet') or '',
+        'fremd': fremd, 'auftrag': auftrag, 'heber': bool(lade_cfg(p).get('heber_z')), 'start_gleich': start_gleich, 'startet_titel': zu.get('startet_titel') or zu.get('startet') or '',
         'aufnahme': p.aufnahme.art if p.aufnahme.laeuft else None}
 
 
