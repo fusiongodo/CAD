@@ -47,6 +47,11 @@ und in `data/kommentare.csv`, Ereignis `alex_kommentar`.
 abgenommen. Der Druckwart beendet den Druck (Stop, kein Abschieben/Kühlen mehr), legt den Job als gedruckt ab und öffnet den Kommentar.
 💬 geht auch während des Drucks.
 
+**Start bricht ab, HMS 0300-4000 (04.12.):** viermal an einem Tag (PETG, beide Drucker), immer in der Startphase bei Düse 140 °C,
+das Bett stoppte vor der Düse. Ursache: harter PETG-Faden hing gerade aus der Düsenspitze. Datei, Abtasten und Platte waren es nicht
+(Test mit Bett 70 °C ohne Faden lief sauber). Seitdem: kein Bett-Abtasten vor jedem Druck (`bett_leveln` aus, gespeicherte Messung),
+Bett wartet auf Z 200 statt ganz unten (`warte_z`, dort hebt der FarmLoop-Bieger die Platte).
+
 **Haftungs-Log:** Je abgeschlossenem Job eine Zeile in `data/haftung.csv`: Haftfläche, Brim, Stützen, Höhe, Bett-°C beim Schieben,
 Kühlminuten, Kamera-%, Ergebnis. Zusammen mit den Kommentaren für die Mustersuche (wann rutscht Teil, wann Platte).
 

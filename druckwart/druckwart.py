@@ -229,8 +229,8 @@ def titel_von(stem):
 
 
 # HMS-Codes in Klartext (wiki.bambulab.com/en/hms/error-code)
-HMS_TEXT = {0x03004000: 'Z-Referenzfahrt beim Leveln fehlgeschlagen (HMS 0300-4000), meist Düsenspitze verschmutzt '
-                        'oder etwas liegt hinten an der Plattenkante'}
+HMS_TEXT = {0x03004000: 'Z-Referenzfahrt fehlgeschlagen (HMS 0300-4000): meist hängt ein harter Filamentfaden an der '
+                        'Düsenspitze (Bett stoppt vor der Düse), Faden abnehmen und nochmal drucken'}
 
 
 def fehler_text(code):

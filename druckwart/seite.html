@@ -635,7 +635,7 @@ function gestopptBlock(p) {
 // HMS-Fehler im Klartext (wiki.bambulab.com/en/hms/error-code)
 function hmsText(g) {
   return String(g).replace(/^IDLE, |^FAILED, /, '').replace(/^Fehler (0|None|)$/, 'ohne Fehlercode').replace(/Fehler 50348032/,
-    'Z-Referenzfahrt beim Leveln fehlgeschlagen (HMS 0300-4000), meist Düsenspitze verschmutzt oder etwas liegt hinten an der Plattenkante');
+    'Z-Referenzfahrt fehlgeschlagen (HMS 0300-4000): meist hängt ein harter Filamentfaden an der Düsenspitze (Bett stoppt vor der Düse), Faden abnehmen und nochmal drucken');
 }
 
 // „✕ Druck abbrechen“ / „✕ Start abbrechen“ (KONZEPT_ZUSTAND.md Abschnitt 7)
