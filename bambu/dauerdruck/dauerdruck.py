@@ -270,7 +270,7 @@ def material_wechseln(pfad, mat):
     alt = ' / '.join(dict.fromkeys(ps.get('filament_type') or []))
     nf = len(ps.get('filament_type') or [1])
     for k, v in fil.items():
-        if k not in ps:
+        if k not in ps or k in ('filament_colour', 'filament_multi_colour'):     # Farbe bleibt
             continue
         cur = ps[k]
         if isinstance(cur, list) and isinstance(v, list) and len(cur) % nf == 0 and len(cur) // nf == len(v):

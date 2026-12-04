@@ -1209,6 +1209,28 @@ def _nochmal_anlegen(stem, halten):
     return neu, q
 
 
+def eigene_datei(q):
+    """Vor jeder Änderung an der Druckdatei eines Jobs: liegt sie nicht im eigenen Ordner (Nochmal-Kopie teilt sie mit
+    dem Original), Projekt-3MF nach druckqueue/dateien/<stem>/ kopieren und auto* leeren (Fable-Test 04.12.: sonst
+    druckt ein anderer Job mit falschem Material). Gibt True zurück, wenn kopiert wurde."""
+    meta, _ = dq.parse(q)
+    datei = meta.get('datei') or ''
+    src = REPO / datei
+    if not datei or not src.exists() or src.parent.name == q.stem:
+        return False
+    ziel = dq.Q / 'dateien' / q.stem / src.name
+    ziel.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(src, ziel)
+    dq.set_field(q, 'datei', str(ziel.relative_to(REPO)))
+    auto = meta.get('auto') or ''
+    if auto and not auto.startswith('nein') and (REPO / auto).exists() and (REPO / auto).parent == src.parent:
+        neu = ziel.parent / Path(auto).name          # geslicte Datei mitnehmen, sonst teilt sie der Job weiter
+        shutil.copy2(REPO / auto, neu)
+        dq.set_field(q, 'auto', str(neu.relative_to(REPO)))
+    log('%s: eigene Druckdatei (war geteilt: %s)' % (q.stem, datei))
+    return True
+
+
 def brim_neu_vorbereiten(q):
     """Druckdatei eines offenen Jobs hat Brim (vor dem 04.12. geslict)? Dann neu vorbereiten: ohne_brim + Prüfung
     (Alex: nie Brim). Auch für „nein – Slice baut Support“: dort steht die Datei in dauer_datei. Gibt '' oder Meldung."""
@@ -1225,6 +1247,7 @@ def brim_neu_vorbereiten(q):
                 return ''
         except Exception as e:
             log('Brim-Prüfung %s: %s' % (q.stem, e))
+    eigene_datei(q)
     for k in ('auto', 'auto_dauer_min', 'auto_gramm', 'auto_material'):
         dq.set_field(q, k, '')
     log('%s: Druckdatei hatte Brim, wird ohne Brim neu vorbereitet' % q.stem)
@@ -1378,6 +1401,9 @@ def in_bambu(stem):
     st, p = job_pfad(stem, ['offen'])
     if not p:
         return 'Job nicht in der Warteschlange'
+    with git_sperre:
+        if eigene_datei(p):                 # Speichern in Bambu Studio darf das Original nicht ändern
+            commit('eigene Druckdatei %s' % stem)
     datei = REPO / dq.parse(p)[0].get('datei', 'x')
     if not datei.exists():
         return 'Datei fehlt'
@@ -1572,7 +1598,7 @@ def platte_material(rel, material):
     Der Vorrechner slict sie danach von selbst neu (Druckzeit, Bild) und übernimmt sie ins Repo."""
     m = (material or '').strip().upper()
     pf = (REPO / (rel or 'x')).resolve()
-    if not str(pf).startswith(str((REPO / 'produkte').resolve())) or not pf.exists():
+    if not pf.is_relative_to((REPO / 'produkte').resolve()) or not pf.exists():
         return 'Datei nicht in produkte/'
     pull(True)
     with git_sperre:
@@ -1643,6 +1669,8 @@ def job_material_setzen(stem, material):
             return 'Startet gerade auf einem Drucker, Material lässt sich nicht mehr ändern'
         with start_sperre:            # kein Drucker nimmt den Job, solange die Datei umgebaut und neu geslict wird
             with git_sperre:
+                if eigene_datei(p):
+                    datei = dq.parse(p)[0]['datei']
                 try:
                     alt = dd.material_wechseln(str(REPO / datei), m)
                 except SystemExit as e:

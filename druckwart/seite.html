@@ -608,6 +608,7 @@ async function matFestlegen(sel) {
     : art === 'platte' ? {aktion: 'platte_material', datei: sel.dataset.datei, material: sel.value}
     : {aktion: 'teil_material', produkt: sel.dataset.produkt, teile: JSON.parse(sel.dataset.teile || '[]'), material: sel.value};
   if (art === 'platte' || umst) zeige(`Stelle auf ${sel.value} um${umst ? ' und slice neu (ca. 1 min)' : ''} …`);
+  if (sel.dataset.dlg) dlgWarte(`Stelle auf ${sel.value} um und slice neu … (ca. 1 min)`);
   const d = await post(body);
   if (d.netzfehler) return;
   zeige(d.ergebnis || 'ok'); produkteStand = ''; laden();
