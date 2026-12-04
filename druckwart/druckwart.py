@@ -792,6 +792,10 @@ def teil_vorbereiten(produkt, teil):
     if not t or not t['druckdatei']:
         return {'fehler': 'Für dieses Teil gibt es keine Druckdatei'}
     mit = [x for x in teile if x['druckdatei'] == t['druckdatei']]
+    datei_mat = job_material({'auto_material': (t.get('platte') or {}).get('material', '')})
+    if t.get('material_hand') and datei_mat and not material_passt(datei_mat, t['material_hand']):
+        return {'fehler': 'Stückliste will %s, die Druckdatei ist für %s eingestellt. Datei in Bambu Studio auf %s umstellen '
+                          '(Cmd+S) oder das Material in der Stückliste ändern.' % (t['material_hand'], datei_mat, t['material_hand'])}
     titel = ', '.join(x['name'] for x in mit)
     titel = titel if len(titel) <= 90 else t['name'] + ' + %d weitere Teile der Platte' % (len(mit) - 1)
     kurz = '%s-%s' % (teil, time.strftime('%H%M'))
@@ -1566,6 +1570,8 @@ def teil_material_setzen(produkt, teile, material):
     m = (material or '').strip().upper()
     if m and m not in MATERIALIEN:
         return 'Unbekanntes Material: %s' % m
+    if isinstance(teile, str):
+        teile = [teile]
     ids = [str(x) for x in (teile or [])]
     pull(True)
     with git_sperre:
@@ -1604,14 +1610,16 @@ def job_material_setzen(stem, material):
         meta, _ = dq.parse(p)
         if meta.get('auto_material'):
             return 'Material steht in der Druckdatei: %s' % meta['auto_material']
-        text = p.read_text(encoding='utf-8')
+        voll = p.read_text(encoding='utf-8')
+        i = voll.find('\n---', 4)          # nur im Frontmatter ändern, nie im Text darunter
+        text, rest = voll[:i], voll[i:]
         if re.search(r'(?m)^  material:.*$', text):
             text = re.sub(r'(?m)^  material:.*$', ('  material: %s' % m).rstrip(), text, count=1)
         elif re.search(r'(?m)^einstellungen:\s*$', text):
             text = re.sub(r'(?m)^einstellungen:\s*$', 'einstellungen:\n  material: %s' % m, text, count=1)
         else:
-            text = text.replace('\n---', '\neinstellungen:\n  material: %s\n---' % m, 1)
-        p.write_text(text, encoding='utf-8')
+            text += '\neinstellungen:\n  material: %s' % m
+        p.write_text(text + rest, encoding='utf-8')
         commit('Material %s: %s' % (stem, m or 'offen'))
     return 'Material: %s' % (m or 'offen')
 
@@ -1674,7 +1682,7 @@ def jobliste(mat=None):
         aus.append({'zus': zus, 'aus': enthaelt,
                     'job': p.stem, 'titel': meta.get('titel', p.stem), 'projekt': meta.get('projekt', ''),
                     'prio': meta.get('prio', ''), 'dauer_min': dauer, 'gramm': meta.get('auto_gramm', ''),
-                    'material': job_material(meta),
+                    'material': job_material(meta), 'auto_material': meta.get('auto_material', ''),
                     'auto': not grund, 'grund': grund, 'notiz': body.splitlines()[0] if body else '',
                     'halten': bool(meta.get('halten')), 'wunsch': meta.get('drucker_wunsch', '') or ''})
     return aus

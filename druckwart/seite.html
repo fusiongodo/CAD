@@ -583,21 +583,21 @@ function matChip(m) {
 }
 const MATERIALIEN = ['PLA', 'PETG', 'TPU', 'ABS', 'ASA', 'PC', 'PA'];
 // Material unbekannt: Dropdown statt Chip (Alex 04.12.: „wenn kein Material steht, will ich ein Dropdown“)
-function matWahl(m, art, daten) {
-  if (m) return matChip(m);
+function matWahl(m, art, daten, aenderbar) {
+  if (m && !aenderbar) return matChip(m);
+  const k = String(m || '').split(' / ')[0];
   const attr = Object.entries(daten).map(([k, v]) => `data-${k}="${esc(typeof v === 'string' ? v : JSON.stringify(v))}"`).join(' ');
-  return `<select class="chip matwahl mat mat-unbekannt" title="Material unbekannt: hier festlegen" data-art="${art}" ${attr}
-      onclick="event.stopPropagation()" onchange="matFestlegen(this)"><option value="">⚠ Material ?</option>${MATERIALIEN.map(x => `<option>${x}</option>`).join('')}</select>`;
+  return `<select class="chip matwahl mat mat-${esc(k || 'unbekannt')}" title="${k ? 'Material von Hand gesetzt: hier ändern' : 'Material unbekannt: hier festlegen'}" data-art="${art}" ${attr}
+      onclick="event.stopPropagation()" onchange="matFestlegen(this)"><option value="">⚠ Material ?</option>${MATERIALIEN.map(x => `<option ${x === k ? 'selected' : ''}>${x}</option>`).join('')}</select>`;
 }
 // Produktteil: Material aus der Druckdatei, sonst von Hand; weichen beide ab, Hinweis
 function matTeil(pr, gruppe) {
   const t0 = gruppe[0], datei = ((t0.platte || {}).material || '').toUpperCase().split(/\s*[,/]\s*/).filter(Boolean)[0] || '';
   const hand = t0.material_hand || '';
   if (datei && hand && datei !== hand) return matChip(datei) + `<div class="klein" style="color:var(--gelb);font-weight:600" title="Stückliste sagt ${esc(hand)}, die Druckdatei ist für ${esc(datei)} eingestellt">Datei: ${esc(datei)}, gewollt ${esc(hand)}</div>`;
-  return matWahl(t0.material, 'teil', {produkt: pr.id, teile: gruppe.map(t => t.id)});
+  return matWahl(t0.material, 'teil', {produkt: pr.id, teile: gruppe.map(t => t.id)}, !datei);
 }
 async function matFestlegen(sel) {
-  if (!sel.value) return;
   letzterKnopf = sel;
   const body = sel.dataset.art === 'job'
     ? {aktion: 'job_material', job: sel.dataset.job, material: sel.value}
@@ -1337,7 +1337,7 @@ document.addEventListener('keydown', e => {
 
 function jobZeile(j, nr, d) {
   const zus = j.zus || {}, gewaehlt = jobWahl.has(j.job), passt = zus.ok ? jobPasstNicht(j) : '';
-  const titel = `<b>${esc(j.titel)}</b>${matWahl(j.material, 'job', {job: j.job})} <span class="leise">· ${esc(j.projekt)}${j.prio == 1 ? ' · <b>dringend</b>' : ''}</span>`;
+  const titel = `<b>${esc(j.titel)}</b>${matWahl(j.material, 'job', {job: j.job}, !j.auto_material)} <span class="leise">· ${esc(j.projekt)}${j.prio == 1 ? ' · <b>dringend</b>' : ''}</span>`;
   const kopf = zus.ok
     ? `<label class="wahl" title="${passt ? esc(passt) : 'Anhaken: diesen Job mit anderen auf eine Platte legen'}"><input type="checkbox" data-job="${esc(j.job)}"
         ${gewaehlt ? 'checked' : ''} ${passt ? 'disabled' : ''} onchange="jobWaehlen(this)"><span class="pn">${titel}</span></label>`
