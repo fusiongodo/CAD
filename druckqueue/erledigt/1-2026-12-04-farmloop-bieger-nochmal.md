@@ -14,14 +14,15 @@ einstellungen:
   dauer: 6 h
   gramm: 187
 drucker: oben (Druckwart)
-gedruckt_am:
-ergebnis: Druck gestoppt 04.12., wieder eingereiht
+gedruckt_am: 2026-12-04
+ergebnis: gedruckt 04.12. 21:01, Teil blieb liegen
 auto: druckqueue/dateien/2-2026-12-03-farmloop-bieger/farmloop_bieger_fuesse_ohne_brim.gcode.3mf
 auto_dauer_min: 358
 auto_gramm: 186
 auto_material: PETG
 halten: 
 drucker_wunsch: p1
+fertig_um: 21:01
 ---
 
 Nochmal drucken (angelegt 04.12. 11:09) aus erledigt/1-2026-12-03-farmloop-bieger.
