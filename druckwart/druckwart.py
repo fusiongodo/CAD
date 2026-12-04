@@ -226,6 +226,21 @@ def titel_von(stem):
         return stem or ''
 
 
+# HMS-Codes in Klartext (wiki.bambulab.com/en/hms/error-code)
+HMS_TEXT = {0x03004000: 'Z-Referenzfahrt beim Leveln fehlgeschlagen (HMS 0300-4000), meist Düsenspitze verschmutzt '
+                        'oder etwas liegt hinten an der Plattenkante'}
+
+
+def fehler_text(code):
+    try:
+        c = int(code)
+    except (TypeError, ValueError):
+        return 'Fehler %s' % code
+    if not c:
+        return 'ohne Fehlercode'
+    return HMS_TEXT.get(c) or 'Fehler %s (HMS %04X-%04X)' % (c, c >> 16, c & 0xFFFF)
+
+
 def rest_aufs_bett(versuche=0):
     """Gestoppter Job: sein Rest ist ein eigener Bett-Eintrag (15.2), wenn mindestens Schicht 1 lag."""
     stem = zustand.get('job')
@@ -2428,7 +2443,9 @@ def schritt():
         elif zustand['lief'] and gs in ('FAILED', 'IDLE'):
             fehler = drucker.status.get('print_error')
             st = drucker.status
-            if zustand.get('hoehe') and st.get('total_layer_num') and st.get('layer_num') is not None:
+            if st.get('layer_num') == 0:
+                setze(hoehe_rest=0)               # Startphase (Heizen, Referenzfahrt, Leveln): nichts gedruckt
+            elif zustand.get('hoehe') and st.get('total_layer_num') and st.get('layer_num') is not None:
                 # gedruckte Höhe aus der Schicht (+2 mm Reserve, Schichten sind nicht ganz gleich hoch)
                 setze(hoehe_rest=round(min(zustand['hoehe'],
                                            zustand['hoehe'] * st['layer_num'] / st['total_layer_num'] + 2), 1))
@@ -2446,7 +2463,11 @@ def schritt():
                      '%s: %s (Fehler %s). Bett kühlt, dann schiebe ich die Reste ab; der Job wird verworfen.'
                      % (zustand['job'], gs, fehler), prio='default')
             else:
-                text = 'Druck endete mit %s (Fehler %s) bei ca. %s mm.' % (gs, fehler, '?' if rest is None else '%.1f' % rest)
+                if st.get('layer_num') == 0:
+                    text = 'Abbruch in der Startphase, noch nichts gedruckt: %s.' % fehler_text(fehler)
+                else:
+                    text = 'Druck endete mit %s (%s) bei ca. %s mm.' % (gs, fehler_text(fehler),
+                                                                       '?' if rest is None else '%.1f' % rest)
                 setze(phase='fehler', meldung=text)
                 rest_aufs_bett()
                 push('Druckwart: Druck gestoppt', '%s: %s' % (titel_von(zustand['job']), text), kamerabild(0))

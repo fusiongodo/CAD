@@ -623,13 +623,19 @@ async function materialSetzen(platz, sel) {
 function gestopptBlock(p) {
   const z = p.zustand, id = p.id, titel = p.job_titel || z.job;
   const hr = z.hoehe_rest;
-  const wo = [(z.stopp_um ? 'um ' + z.stopp_um : ''), (hr != null ? `bei ca. ${zahl(hr)} mm${z.hoehe ? ' von ' + zahl(z.hoehe) + ' mm' : ''}` : ''),
+  const start = z.stopp_schicht === 0 && z.stopp_grund !== 'alex';
+  const wo = [(z.stopp_um ? 'um ' + z.stopp_um : ''), start ? 'in der Startphase, noch nichts gedruckt' : (hr != null ? `bei ca. ${zahl(hr)} mm${z.hoehe ? ' von ' + zahl(z.hoehe) + ' mm' : ''}` : ''),
     (z.stopp_schicht ? `(Schicht ${z.stopp_schicht} von ${z.stopp_schichten})` : '')].filter(Boolean).join(' ');
-  const grund = z.abgebrochen || z.stopp_grund === 'alex' ? 'Von dir abgebrochen' : z.stopp_grund ? 'Drucker meldet ' + z.stopp_grund : z.meldung;
+  const grund = z.abgebrochen || z.stopp_grund === 'alex' ? 'Von dir abgebrochen' : z.stopp_grund ? 'Drucker meldet ' + hmsText(z.stopp_grund) : z.meldung;
   const jb = (aktion, text, haupt) => `<button ${haupt ? 'class="haupt"' : ''} data-platz="${id}" data-aktion="${aktion}" data-titel="${esc(titel)}" onclick="jobAktion(this)">${text}</button>`;
   return `<div class="gestoppt"><div class="kopfzeile">${vorschau(z.job, 'mittel')}<div><div class="titel">Gestoppt: ${esc(titel)}${matChip(p.job_material)}</div>
       <div class="leise">${esc([wo, grund].filter(Boolean).join(' · '))}</div></div></div>
-      <div class="knoepfe">${jb('job_nochmal', 'Nochmal drucken', 1)} ${jb('job_verwerfen', 'Job verwerfen')} ${jb('job_fertig', 'Job ist fertig')}</div></div>`;
+      <div class="knoepfe">${jb('job_nochmal', 'Nochmal drucken', 1)} ${jb('job_verwerfen', 'Job verwerfen')}${start ? '' : ' ' + jb('job_fertig', 'Job ist fertig')}</div></div>`;
+}
+// HMS-Fehler im Klartext (wiki.bambulab.com/en/hms/error-code)
+function hmsText(g) {
+  return String(g).replace(/^IDLE, |^FAILED, /, '').replace(/Fehler 50348032/,
+    'Z-Referenzfahrt beim Leveln fehlgeschlagen (HMS 0300-4000), meist Düsenspitze verschmutzt oder etwas liegt hinten an der Plattenkante');
 }
 
 // „✕ Druck abbrechen“ / „✕ Start abbrechen“ (KONZEPT_ZUSTAND.md Abschnitt 7)
