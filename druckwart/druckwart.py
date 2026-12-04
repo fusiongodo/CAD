@@ -1169,7 +1169,7 @@ def _nochmal_anlegen(stem, halten):
     zeilen += [('%s: %s' % kv).rstrip() for kv in setzen.items()]
     body = '\n'.join(z for z in m.group(2).split('\n') if not z.startswith('**Alex ')).strip()
     titel = meta.get('titel', stem)
-    kopf = 'Nochmal gedruckt (%s) aus erledigt/%s.' % (time.strftime('%d.%m. %H:%M'), stem)
+    kopf = 'Nochmal drucken (angelegt %s) aus erledigt/%s.' % (time.strftime('%d.%m. %H:%M'), stem)
     if meta.get('aus'):
         kopf += ' Enthielt: %s.' % ', '.join(kurztitel(titel_von(x)) for x in meta['aus'].split(',') if x.strip())
     q = dq.Q / 'offen' / (neu + '.md')
@@ -1179,30 +1179,38 @@ def _nochmal_anlegen(stem, halten):
     return neu, q
 
 
-def _nochmal_brim(q):
-    """Alte Druckdatei mit Brim (vor dem 04.12. geslict)? Dann neu vorbereiten: ohne_brim + Prüfung (Alex: nie Brim)."""
+def brim_neu_vorbereiten(q):
+    """Druckdatei eines offenen Jobs hat Brim (vor dem 04.12. geslict)? Dann neu vorbereiten: ohne_brim + Prüfung
+    (Alex: nie Brim). Auch für „nein – Slice baut Support“: dort steht die Datei in dauer_datei. Gibt '' oder Meldung."""
     meta, _ = dq.parse(q)
     auto = meta.get('auto') or ''
-    if auto.startswith('nein'):
-        if 'Brim' not in auto:
-            return ''
-    elif not auto or not (REPO / auto).exists():
+    if auto.startswith('nein') and 'Brim' not in auto and 'Slice baut Support' not in auto:
         return ''
-    else:
+    datei = REPO / auto if auto and not auto.startswith('nein') and (REPO / auto).exists() else dauer_datei(meta)
+    if datei is None and 'Brim' not in auto:
+        return ''
+    if datei is not None:
         try:
-            if not dd.brim_pruefen(str(REPO / auto)):
+            if not dd.brim_pruefen(str(datei)):
                 return ''
         except Exception as e:
             log('Brim-Prüfung %s: %s' % (q.stem, e))
     for k in ('auto', 'auto_dauer_min', 'auto_gramm', 'auto_material'):
         dq.set_field(q, k, '')
-    log('Nochmal drucken: %s hatte Brim, wird ohne Brim neu vorbereitet' % q.stem)
+    log('%s: Druckdatei hatte Brim, wird ohne Brim neu vorbereitet' % q.stem)
     try:
         dq.auto_vorbereiten(q)
-    except Exception as e:
+    except BaseException as e:
         dq.set_field(q, 'auto', 'nein – Neu vorbereiten fehlgeschlagen: %s' % str(e)[:100])
     a2 = dq.parse(q)[0].get('auto') or ''
-    return 'ohne Brim neu geslict' if a2 and not a2.startswith('nein') else 'nicht druckbar: ' + a2[4:].strip(' –-')
+    if not a2.startswith('nein'):
+        return 'ohne Brim neu geslict'
+    if 'Slice baut Support' in a2:
+        return 'ohne Brim neu geslict (Support: in der Vorschau bestätigen)'
+    return 'nicht druckbar: ' + a2[4:].strip(' –-')
+
+
+_nochmal_brim = brim_neu_vorbereiten
 
 
 def jobs_nochmal(stems, halten=False):
@@ -1247,13 +1255,18 @@ def nochmal_zusammenlegen(fertige, auswahl, platten_keys):
                     q.unlink(missing_ok=True)
                 return erg
             neu.append(erg)
-    commit('nochmal (zum Zusammenlegen): %s' % ', '.join(n for n, _ in neu))
-    erg = jobs_zusammenlegen(list(auswahl or []) + [n for n, _ in neu], platten_keys)
-    if isinstance(erg, dict) and erg.get('fehler'):
+    def weg():
         with git_sperre:
             for n, _ in neu:
                 for st in ('offen', 'verworfen'):
                     (dq.Q / st / (n + '.md')).unlink(missing_ok=True)
+    try:     # Kopien werden erst mit dem Sammeljob committet (jobs_zusammenlegen: git add -A druckqueue)
+        erg = jobs_zusammenlegen(list(auswahl or []) + [n for n, _ in neu], platten_keys)
+    except BaseException:
+        weg()
+        raise
+    if isinstance(erg, dict) and erg.get('fehler'):
+        weg()
         commit('nochmal zurückgenommen (Zusammenlegen ging nicht): %s' % ', '.join(n for n, _ in neu))
     return erg
 
@@ -1288,7 +1301,18 @@ def job_trennen(stem):
         dq.set_field(p, 'ergebnis', 'getrennt')
         dq.move(p, 'verworfen')
         commit('getrennt: %s' % stem)
-    return 'Getrennt: %d Jobs stehen wieder einzeln in der Warteschlange' % n
+    meld = []
+    for x, _ in gefunden:      # Kopien aus „Fertig“ tragen evtl. die alte Datei mit Brim (Fable-Test 04.12.)
+        q = dq.Q / 'offen' / (x + '.md')
+        if not q.exists():
+            continue
+        if 'wird zusammengelegt' in (dq.parse(q)[0].get('halten') or ''):
+            dq.set_field(q, 'halten', 'ja – nochmal aus „Fertig“, wartet auf deine Vorschau')
+        m = brim_neu_vorbereiten(q)
+        if m:
+            meld.append('%s: %s' % (kurztitel(titel_von(x)), m))
+    commit('getrennt (nachbereitet): %s' % stem)
+    return 'Getrennt: %d Jobs stehen wieder einzeln in der Warteschlange%s' % (n, ''.join(' · ' + m for m in meld))
 
 
 def ausgangsjobs_nachziehen(meta, ziel):
@@ -1382,6 +1406,11 @@ def automatik_fuer_freigabe(wunsch):
 
 def job_freigeben(stem, wunsch=''):
     import re
+    st, p = job_pfad(stem, ['offen'])
+    if p:       # alte Datei mit Brim: erst ohne Brim neu slicen (dauert, daher vor den Sperren), dann freigeben
+        m = brim_neu_vorbereiten(p)
+        if m:
+            log('Freigeben %s: %s' % (stem, m))
     with start_sperre, git_sperre:
         st, p = job_pfad(stem, ['offen'])
         if not p:
@@ -1402,6 +1431,11 @@ def job_freigeben(stem, wunsch=''):
             dq.set_field(p, 'auto_material', info['material'])
         elif auto.startswith('nein') or not auto:
             return 'Nicht automatisch druckbar: %s' % (auto[4:].strip(' –-') or 'nicht vorbereitet')
+        brim = dd.brim_pruefen(str(REPO / dq.parse(p)[0].get('auto', '')))
+        if brim:
+            dq.set_field(p, 'auto', 'nein – Brim im G-Code (%s). Aus der Projekt-3MF neu vorbereiten' % brim)
+            commit('Brim gesperrt %s' % stem)
+            return 'Nicht freigegeben: Druckdatei hat Brim (%s)' % brim
         dq.set_field(p, 'halten', '')
         dq.set_field(p, 'drucker_wunsch', wunsch if wunsch in [x.id for x in PLAETZE] else '')
         commit('freigegeben %s%s' % (stem, ' für ' + wunsch if wunsch else ''))
@@ -1622,7 +1656,16 @@ def job_abschliessen(ergebnis, ziel='erledigt'):
 _vorschau_cache = {}
 
 
+_vorschau_sperre = threading.Lock()
+
+
 def vorschau_png(stem):
+    """Plattenbild; eine Sperre, sonst liefert ein paralleler Abruf derselben Datei 404 (Fable-Test 04.12.)."""
+    with _vorschau_sperre:
+        return _vorschau_png(stem)
+
+
+def _vorschau_png(stem):
     """Plattenbild aus der Druckdatei des Jobs (Bambu rendert es beim Slicen)."""
     import zipfile
     s, p = job_pfad(stem)
@@ -2778,7 +2821,8 @@ def status_json():
                              'drucker': meta.get('drucker', '').replace('(Druckwart)', '').strip(),
                              'kommentar': kommentar, 'kommentiert': bool(komm),
                              'beobachtung': meta.get('beobachtung', ''),
-                             '_meta': meta,
+                             '_meta': meta, 'dauer_min': int(meta.get('auto_dauer_min') or 0)
+                             if str(meta.get('auto_dauer_min') or '').isdigit() else 0,
                              '_sort': (meta.get('gedruckt_am', ''), fertig_uhrzeit(meta), pf.stat().st_mtime)})
     erledigt.sort(key=lambda e: e['_sort'], reverse=True)
     for i, e in enumerate(erledigt):

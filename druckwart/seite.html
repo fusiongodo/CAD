@@ -217,6 +217,10 @@
   .dlg .neben { display: flex; gap: 4px 10px; flex-wrap: wrap; margin-top: 8px; }
 
   @media (max-width: 760px) {
+    #erledigt tr { display: flex; flex-wrap: wrap; align-items: flex-start; border-top: 1px solid var(--linie); }
+    #erledigt td { border-top: 0; }
+    #erledigt td:nth-child(3) { flex: 1 1 0; min-width: 0; }
+    #erledigt td:last-child { flex: 0 0 100%; padding-top: 0; }
     .aktuell, .alarm { grid-template-columns: 1fr; }
     td.opt, th.opt { display: none; }
     button.klein { padding: 7px 10px; font-size: 13px; min-height: 34px; }
@@ -1092,8 +1096,9 @@ async function jobsZusammenlegen() {
 }
 // ---------------- Fertige Jobs nochmal drucken (Alex 04.12.)
 async function fertigNochmalEins(b) {
+  if (jobWahl.size) jobWahlLeeren();
   letzterKnopf = b;
-  dlgWarte('Job kommt wieder in die Warteschlange … (alte Datei mit Brim wird neu geslict, bis ca. 2 min)');
+  dlgWarte('Job kommt wieder in die Warteschlange … (falls die alte Datei Brim hatte, wird sie neu geslict)');
   const r = await post({aktion: 'jobs_nochmal', jobs: [b.dataset.job], halten: true});
   const d = r.ergebnis || {};
   if (r.netzfehler || d.fehler || !d.job) {

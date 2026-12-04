@@ -7,7 +7,7 @@ TEMPLATE = os.environ.get('BAMBU_VORLAGE', os.path.join(os.path.dirname(os.path.
 PROC = {'layer_height': '0.2', 'wall_loops': '4', 'sparse_infill_density': '40%', 'enable_support': '0',
         'brim_type': 'no_brim', 'brim_width': '0', 'raft_first_layer_expansion': '0'}
 KEIN_BRIM = {'brim_type': 'no_brim', 'brim_width': '0', 'raft_first_layer_expansion': '0', 'raft_layers': '0',
-             'skirt_loops': '0'}
+             'skirt_loops': '0', 'prime_tower_brim_width': '0', 'draft_shield': 'disabled'}
 FIL_PREFIX = ('close_fan_the_first_x_layers', 'textured_plate_temp', 'hot_plate_temp')
 
 

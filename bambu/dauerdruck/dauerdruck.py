@@ -259,6 +259,8 @@ def brim_pruefen(pfad):
         z = zipfile.ZipFile(pfad)
         namen = z.namelist()
         funde, stuetzen = [], False
+        if not any(re.fullmatch(r'Metadata/plate_\d+\.gcode', n) for n in namen):
+            return 'kein G-Code in der Datei (erst vorbereiten)'
         for n in namen:
             if re.fullmatch(r'Metadata/plate_\d+\.gcode', n):
                 g = z.read(n).decode(errors='ignore')
