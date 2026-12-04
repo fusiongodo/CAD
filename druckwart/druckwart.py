@@ -2363,20 +2363,25 @@ def kuehl_auswerten():
 
 def warteposition(z, gs):
     """Alex 04.12.: Wartet der Drucker untätig, steht das Bett nach Druckende/Fehler ganz unten, wo der FarmLoop-Bieger
-    die Platte anhebt. Nach 60 s Ruhe einmal auf warte_z (≈ 5 cm über dem Boden) hochfahren, wenn nichts Höheres drauf liegt."""
+    die Platte anhebt. Nach 60 s Ruhe einmal auf warte_z (≈ 5 cm über dem Boden) hochfahren, wenn nichts Höheres drauf liegt.
+    Zustand nur im Speicher. Gefahren wird nur, wenn in dieser Verbindung schon eine Datei lief (Z referenziert)."""
+    p = aktuell()
+    if gs in LAUFEND:
+        p.lief_um = time.time()
     if z not in ('bereit', 'fehler') or gs not in ('IDLE', 'FINISH', 'FAILED'):
-        if zustand.get('ruhe_seit'):
-            setze(ruhe_seit=None, geparkt=False)
+        p.ruhe_seit, p.geparkt = None, False
         return
-    if not zustand.get('ruhe_seit'):
-        setze(ruhe_seit=time.time(), geparkt=False)
+    if not getattr(p, 'ruhe_seit', None):
+        p.ruhe_seit, p.geparkt = time.time(), False
         return
-    if zustand.get('geparkt') or time.time() - zustand['ruhe_seit'] < 60:
+    if p.geparkt or time.time() - p.ruhe_seit < 60:
         return
-    setze(geparkt=True)
+    if not getattr(p, 'lief_um', None) or p.lief_um < (drucker.seit or 0):
+        return                            # seit dem Verbinden lief nichts: Z evtl. nicht referenziert, nicht fahren
     wz, h = lade_cfg().get('warte_z') or 0, teil_hoehe()
-    if not wz or (h is None and auf_bett()) or (h or 0) + 10 > wz:
-        return                            # aus, Höhe unbekannt oder Teil zu hoch: Bett bleibt, wo es ist
+    if not wz or (h is None and auf_bett()) or (h or 0) + 10 > wz or p.pruef_sperre.locked():
+        return                            # aus, Höhe unbekannt, Teil zu hoch oder Kamerafahrt läuft: später erneut
+    p.geparkt = True
     drucker.gcode('G90\nG1 Z%.1f F900' % wz)
     log('Bett auf Wartehöhe Z %.0f' % wz)
 
@@ -2390,6 +2395,7 @@ def schritt():
                      or (a.art != 'druck' and z not in ('raeumt', 'pruefe'))):
         a.stop()
     if gs == 'OFFLINE':
+        aktuell().ruhe_seit, aktuell().lief_um = None, None
         return
     warteposition(z, gs)
     if z == 'belegt':                 # alter Zustand (vor KONZEPT 15): in auf_bett überführen
@@ -2607,8 +2613,8 @@ def schritt():
             text = 'Nachschieben von dir abgebrochen. Bett bitte selbst prüfen.' if zustand.get('schieben_gestoppt') else \
                 warum or ('Nach dem Abschieben liegt noch etwas auf dem Bett (%.1f %% verändert). Oft ist dabei die '
                              'Platte mitgerutscht: Platte prüfen und gerade einlegen. Bitte kurz kommentieren (💬).'
-                             % zustand['pruefung'])
-            log('Bett belegt (%.2f %%) nach dem Abschieben: Teil bleibt als Eintrag auf dem Bett' % zustand['pruefung'])
+                             % (zustand.get('pruefung') or 0))
+            log('Bett belegt (%.2f %%) nach dem Abschieben: Teil bleibt als Eintrag auf dem Bett' % (zustand.get('pruefung') or 0))
             teil_blieb_liegen()
             setze(phase='bereit', meldung='', bett_meldung=text)
             push('Druckwart: Teil liegt noch – Platte verschoben?', text, jpeg)
