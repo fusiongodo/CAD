@@ -15,7 +15,7 @@ einstellungen:
   gramm: 20
 drucker: unten (Druckwart)
 gedruckt_am:
-ergebnis:
+ergebnis: verworfen: Druck gestoppt
 auto: druckqueue/dateien/2-2026-12-03-farmloop-schieber-p1s/farmloop_schieber_p1s.dauer.gcode.3mf
 auto_dauer_min: 54
 auto_gramm: 20
