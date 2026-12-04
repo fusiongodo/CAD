@@ -199,6 +199,9 @@ def bett_hoehe():
     return lade_cfg().get('hoehe_unbekannt', 240)
 
 
+MATERIALIEN = ('PLA', 'PETG', 'TPU', 'ABS', 'ASA', 'PC', 'PA')
+
+
 def job_material(meta):
     """Material eines Jobs (aus der Druckdatei, sonst aus den Einstellungen), groß geschrieben; '' = unbekannt."""
     m = meta.get('auto_material') or (meta.get('einstellungen') or {}).get('material') or ''
@@ -672,10 +675,14 @@ def produkte_status():
                             break
                 status = 'entfällt' if hand == 'entfällt' else ('kauf' if t.get('kauf') else
                                                                (STUFEN[stufe] if stufe >= 0 else '?'))
+                pinfo = platte_info(datei) if datei else None
                 k_aus['teile'].append({'id': t.get('id'), 'name': t.get('name'), 'anzahl': t.get('anzahl'),
+                                       'material_hand': (t.get('material') or '').upper(),
+                                       'material': job_material({'auto_material': (pinfo or {}).get('material', '')})
+                                       or (t.get('material') or '').upper(),
                                        'version': t.get('version', ''), 'notiz': t.get('notiz', ''), 'hand': hand,
                                        'status': status, 'jobs': jliste, 'bild': bild, 'druckdatei': datei,
-                                       'platte': platte_info(datei) if datei else None})
+                                       'platte': pinfo})
             zaehl = [t for t in k_aus['teile'] if t['status'] not in ('entfällt', 'kauf')]
             k_aus['n'] = len(zaehl)
             k_aus['gedruckt'] = sum(t['status'] in ('gedruckt', 'eingebaut') for t in zaehl)
@@ -792,7 +799,7 @@ def teil_vorbereiten(produkt, teil):
     ns = argparse.Namespace(datei=str(REPO / t['druckdatei']), titel=titel, projekt=produkt, prio=1, kurzname=kurz,
                             quelle=None, drucker=None, notiz='Über den Knopf „Drucken“ im Druckwart angelegt.', datum=None,
                             abschieben=True, teil=['%s/%s' % (produkt, x['id']) for x in mit], push=True,
-                            **{k: None for k in dq.EINST})
+                            **dict({k: None for k in dq.EINST}, material=t.get('material_hand') or None))
     log('Drucken vorbereiten: %s (%s)' % (titel, t['druckdatei']))
     with start_sperre, git_sperre:          # kein Drucker darf den Job greifen, bevor er gehalten ist
         try:
@@ -1552,6 +1559,61 @@ class Vorrechner(threading.Thread):
             except Exception:
                 log('Vorrechner:\n' + traceback.format_exc()[-800:])
             time.sleep(8)               # oft nachsehen: nach Speichern in Bambu Studio soll die Vorschau schnell neu sein
+
+
+def teil_material_setzen(produkt, teile, material):
+    """Material eines Produktteils (oder aller Teile einer Platte) von Hand: Dropdown, wo keins bekannt ist (Alex 04.12.)."""
+    m = (material or '').strip().upper()
+    if m and m not in MATERIALIEN:
+        return 'Unbekanntes Material: %s' % m
+    ids = [str(x) for x in (teile or [])]
+    pull(True)
+    with git_sperre:
+        for f in PRODUKTE.glob('*.json'):
+            d = json.loads(f.read_text())
+            if d.get('id') != produkt:
+                continue
+            n = 0
+            for ko in d.get('komponenten', []):
+                for t in ko.get('teile', []):
+                    if t.get('id') in ids:
+                        if m:
+                            t['material'] = m
+                        else:
+                            t.pop('material', None)
+                        n += 1
+            if not n:
+                return 'Teil nicht gefunden'
+            f.write_text(json.dumps(d, ensure_ascii=False, indent=2) + '\n')
+            commit('%s/%s: Material %s' % (produkt, ids[0] if n == 1 else '%d Teile' % n, m or 'offen'), 'produkte')
+            return 'Material: %s' % (m or 'offen')
+    return 'Teil nicht gefunden'
+
+
+def job_material_setzen(stem, material):
+    """Material eines offenen Jobs ohne bekanntes Material (einstellungen: material)."""
+    import re
+    m = (material or '').strip().upper()
+    if m and m not in MATERIALIEN:
+        return 'Unbekanntes Material: %s' % m
+    pull(True)
+    with git_sperre:
+        st, p = job_pfad(stem, ['offen'])
+        if not p:
+            return 'Job nicht in der Warteschlange'
+        meta, _ = dq.parse(p)
+        if meta.get('auto_material'):
+            return 'Material steht in der Druckdatei: %s' % meta['auto_material']
+        text = p.read_text(encoding='utf-8')
+        if re.search(r'(?m)^  material:.*$', text):
+            text = re.sub(r'(?m)^  material:.*$', ('  material: %s' % m).rstrip(), text, count=1)
+        elif re.search(r'(?m)^einstellungen:\s*$', text):
+            text = re.sub(r'(?m)^einstellungen:\s*$', 'einstellungen:\n  material: %s' % m, text, count=1)
+        else:
+            text = text.replace('\n---', '\neinstellungen:\n  material: %s\n---' % m, 1)
+        p.write_text(text, encoding='utf-8')
+        commit('Material %s: %s' % (stem, m or 'offen'))
+    return 'Material: %s' % (m or 'offen')
 
 
 def teil_status_setzen(produkt, teil, status, teile=None):
@@ -2598,7 +2660,7 @@ def aktion(a, job=None, d=None):
         return 'Automatik an.'
     elif a == 'material_setzen':
         m = (d.get('material') or '').strip().upper()
-        if m not in ('', 'PLA', 'PETG', 'TPU', 'ABS', 'ASA', 'PC', 'PA'):
+        if m and m not in MATERIALIEN:
             return 'Unbekanntes Material: %s' % m
         setze(material_hand=m)
         log('Filament eingelegt: %s' % (m or 'unbekannt'))
@@ -2754,6 +2816,10 @@ def aktion(a, job=None, d=None):
         if erg == 'ok':
             automatik_fuer_freigabe(d.get('wunsch') or '')
         return erg
+    elif a == 'teil_material':
+        return teil_material_setzen(d.get('produkt'), d.get('teile') or [], d.get('material'))
+    elif a == 'job_material':
+        return job_material_setzen(job or d.get('job'), d.get('material'))
     elif a == 'teil_status':
         return teil_status_setzen(d.get('produkt'), d.get('teil'), d.get('status'), d.get('teile'))
     elif a == 'testpush':
