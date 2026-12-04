@@ -27,6 +27,14 @@
   .chip.ok { background: var(--gruen-h); color: var(--gruen); }
   .chip.aus { background: var(--rot-h); color: var(--rot); }
   .chip.warn { background: var(--gelb-h); color: var(--gelb); font-weight: 600; }
+  /* Material immer auf den ersten Blick (Alex 04.12.) */
+  .chip.mat { font-weight: 700; letter-spacing: .02em; vertical-align: 1px; margin-left: 6px; display: inline-block; }
+  .chip.mat-PLA { background: rgba(37, 99, 235, .15); color: #2563eb; }
+  .chip.mat-PETG { background: rgba(234, 88, 12, .17); color: #ea580c; }
+  .chip.mat-TPU { background: rgba(147, 51, 234, .15); color: #9333ea; }
+  .chip.mat-ABS, .chip.mat-ASA { background: rgba(22, 163, 74, .15); color: #16a34a; }
+  .chip.mat-unbekannt { background: var(--gelb-h); color: var(--gelb); }
+  select.matwahl { font: inherit; font-size: 12px; font-weight: 700; border: 0; border-radius: 99px; padding: 3px 8px; cursor: pointer; }
   .spacer { flex: 1; }
   button { font: inherit; font-size: 13px; border: 1px solid var(--linie); background: var(--karte); color: var(--text);
     border-radius: 8px; padding: 6px 12px; cursor: pointer; }
@@ -553,6 +561,20 @@ function bettBlock(p) {
   if (l.length > 1 && !(S && S.schieben_aus && !p.heber)) h += `<div class="bknoepfe"><button class="haupt" onclick="bettAbschieben('${id}')">${nochmal ? 'Alles nochmal abschieben' : 'Alles abschieben'}</button></div>`;
   return h + `<div class="bettunter"><button class="text" onclick="los('pruefen', null, 'Kamera prüft das Bett. Dafür fährt das Bett auf Fotohöhe. Hände raus?', '${id}')">Bett prüfen (Kamera)</button>${vk}${z.bett_meldung ? `<span class="rot">${esc(z.bett_meldung)}</span>` : ''}</div>`;
 }
+function matFalsch(jobMat, eingelegt) {
+  const e = String(eingelegt || '').split(' / ')[0];
+  return !!(jobMat && e && !String(jobMat).toUpperCase().split(' / ').includes(e));
+}
+function matChip(m) {
+  const k = String(m || '').split(' / ')[0];
+  return `<span class="chip mat mat-${esc(k || 'unbekannt')}" title="Material">${esc(m || 'Material ?')}</span>`;
+}
+async function materialSetzen(platz, sel) {
+  letzterKnopf = sel;
+  const d = await post({aktion: 'material_setzen', platz, material: sel.value});
+  if (d.netzfehler) return;
+  zeige(d.ergebnis || 'ok'); laden();
+}
 function gestopptBlock(p) {
   const z = p.zustand, id = p.id, titel = p.job_titel || z.job;
   const hr = z.hoehe_rest;
@@ -560,7 +582,7 @@ function gestopptBlock(p) {
     (z.stopp_schicht ? `(Schicht ${z.stopp_schicht} von ${z.stopp_schichten})` : '')].filter(Boolean).join(' ');
   const grund = z.abgebrochen || z.stopp_grund === 'alex' ? 'Von dir abgebrochen' : z.stopp_grund ? 'Drucker meldet ' + z.stopp_grund : z.meldung;
   const jb = (aktion, text, haupt) => `<button ${haupt ? 'class="haupt"' : ''} data-platz="${id}" data-aktion="${aktion}" data-titel="${esc(titel)}" onclick="jobAktion(this)">${text}</button>`;
-  return `<div class="gestoppt"><div class="kopfzeile">${vorschau(z.job, 'mittel')}<div><div class="titel">Gestoppt: ${esc(titel)}</div>
+  return `<div class="gestoppt"><div class="kopfzeile">${vorschau(z.job, 'mittel')}<div><div class="titel">Gestoppt: ${esc(titel)}${matChip(p.job_material)}</div>
       <div class="leise">${esc([wo, grund].filter(Boolean).join(' · '))}</div></div></div>
       <div class="knoepfe">${jb('job_nochmal', 'Nochmal drucken', 1)} ${jb('job_verwerfen', 'Job verwerfen')} ${jb('job_fertig', 'Job ist fertig')}</div></div>`;
 }
@@ -600,7 +622,9 @@ function karte(p) {
   k.innerHTML = `<div class="kopf"><h3>${esc(p.name)}</h3><span class="chip" data-f="verbindung">…</span>
       <span class="chip" data-f="automatik">…</span>
       <span class="chip warn" data-f="fremd" style="display:none"></span>
-      <span class="chip" data-f="material" style="display:none"></span><span class="chip" data-f="temp" title="Bett / Düse"></span>
+      <select class="chip matwahl" data-f="matwahl" onchange="materialSetzen('${p.id}', this)" title="Eingelegtes Filament: Queue-Jobs mit anderem Material startet dieser Drucker nicht">
+        <option value="">Filament ?</option><option>PLA</option><option>PETG</option><option>TPU</option><option>ABS</option><option>ASA</option></select>
+      <span class="chip" data-f="temp" title="Bett / Düse"></span>
       <span class="spacer"></span><button data-f="modus">…</button></div>
     <div data-f="alarm"></div>
     <div class="aktuell" data-f="aktuell"><div>
@@ -640,7 +664,7 @@ function alarm(p) {
   const bild = `<img class="kam" src="api/bild.jpg?p=${id}&__T__">`;
   const titel = p.job_titel || z.job || '';
   const job = z.job ? `<div class="bilder" style="margin-top:12px">${vorschau(z.job)}${g3d(z.job)}</div>` : '';
-  const jt = z.job ? `<div style="font-weight:600;margin-bottom:4px">${esc(titel)}</div>` : '';
+  const jt = z.job ? `<div style="font-weight:600;margin-bottom:4px">${esc(titel)}${matChip(p.job_material)}</div>` : '';
   const k = (a, text, frage, haupt) => `<button ${haupt ? 'class="haupt"' : ''} onclick="los('${a}', null, ${frage ? `'${frage}'` : 'null'}, '${id}')">${text}</button>`;
   if (ph === 'fehler' && !z.job) return `<div class="karte alarm"><div><h3>Start fehlgeschlagen</h3><div>${esc(z.meldung)}</div>
       <div class="knoepfe">${k('frei', 'Bett ist frei, weiter', 'Bett ist frei?', 1)}</div></div>${bild}</div>`;
@@ -659,8 +683,17 @@ function platzZeigen(p, d) {
   f('verbindung').textContent = dr.verbunden ? 'Drucker ' + (GCODE_TEXT[dr.gcode_state] || dr.gcode_state || 'verbunden') : 'Drucker offline';
   f('verbindung').className = 'chip ' + (dr.verbunden && dr.gcode_state !== 'FAILED' ? 'ok' : 'aus');
   f('verbindung').title = dr.fehler || ('Druckermeldung: ' + (dr.gcode_state || '–'));
-  f('material').style.display = dr.material ? '' : 'none';
-  f('material').textContent = dr.material ? 'Filament: ' + dr.material : '';
+  const mw = f('matwahl'), mk = (dr.material || '').split(' / ')[0];
+  if (document.activeElement !== mw) {
+    if (mk && ![...mw.options].some(o => o.value === mk)) mw.add(new Option(mk, mk));
+    mw.value = mk;
+  }
+  mw.disabled = !!dr.material_gemeldet;
+  mw.className = 'chip matwahl mat ' + (mk ? 'mat-' + mk : 'mat-unbekannt');
+  mw.options[0].textContent = mk ? 'Filament ?' : '⚠ Filament ?';
+  mw.title = dr.material_gemeldet ? 'Filament meldet der Drucker selbst: ' + dr.material_gemeldet
+    : mk ? `Eingelegt: ${mk}. Jobs mit anderem Material startet ${p.name} nicht. Beim Wechsel hier umstellen.`
+    : 'Filament unbekannt: einstellen, sonst startet hier auch ein Job mit falschem Material';
   f('temp').style.display = dr.verbunden ? '' : 'none';
   f('temp').textContent = dr.verbunden ? `Bett ${Math.round(dr.bett || 0)}° · Düse ${Math.round(dr.duese || 0)}°` : '';
   const pause = z.modus !== 'auto';
@@ -695,7 +728,7 @@ function platzZeigen(p, d) {
       : a.job ? (dr.gcode_state === 'PREPARE' ? 'Bereitet vor (Queue)' : 'Druckt (Queue)')
       : p.auftrag ? p.auftrag.art + (p.auftrag.pausiert ? ' – pausiert, hängt' : ' läuft')
       : fr ? 'Fremder Job läuft (nicht vom Druckwart)' : 'Druck läuft aus';
-    f('titel').textContent = !a.job && fr ? fr.name : a.titel;
+    f('titel').innerHTML = esc(!a.job && fr ? fr.name : a.titel) + (a.job ? matChip(a.material) : '');
     const vsrc = a.job ? 'api/vorschau/' + encodeURIComponent(a.job) + '.png' : '';
     if (vsrc && !v.src.endsWith(vsrc)) { v.classList.remove('fehlt'); v.onerror = () => v.classList.add('fehlt'); v.src = vsrc; }
     if (!vsrc) v.classList.add('fehlt');
@@ -716,7 +749,7 @@ function platzZeigen(p, d) {
     const sf = `<button class="gefahr" data-titel="${esc(p.startet_titel)}" onclick="startAbbrechen('${p.id}', this.dataset.titel)">✕ Start abbrechen</button>`;
     if (k._sofort !== sf) { k._sofort = sf; f('sofort').innerHTML = sf; }
     f('status').textContent = 'Startet';
-    f('titel').textContent = 'Lädt hoch: ' + p.startet_titel;
+    f('titel').innerHTML = esc('Lädt hoch: ' + p.startet_titel) + matChip(p.startet_material);
     f('projekt').textContent = '';
     v.classList.add('fehlt');
     f('g3d').dataset.job = ''; f('g3d').innerHTML = '';
@@ -1202,14 +1235,16 @@ async function dlgZeigen(d, neu) {
   dlgDauer = d.dauer_min || 0;
   const freiText = p => p.frei_ab === null ? 'nimmt gerade keine Jobs' : (S && p.frei_ab <= S.jetzt + 90 ? 'jetzt frei' : 'frei ab ' + tagUhr(p.frei_ab));
   const opt = [`<option value="">Nächster freier Drucker</option>`].concat((S ? S.plaetze : []).map(p =>
-    `<option value="${p.id}" ${d.wunsch === p.id ? 'selected' : ''}>nur ${esc(p.name)} – ${freiText(p)}</option>`)).join('');
+    matFalsch(d.material, p.drucker.material)
+      ? `<option value="${p.id}" disabled>nur ${esc(p.name)} – falsches Filament (${esc(p.drucker.material)} eingelegt)</option>`
+      : `<option value="${p.id}" ${d.wunsch === p.id ? 'selected' : ''}>nur ${esc(p.name)} – ${freiText(p)}${p.drucker.material ? '' : ' (Filament unbekannt)'}</option>`)).join('');
   const grund = d.grund || (offen && !d.startbar ? 'keine vorbereitete Druckdatei (Slicen fehlgeschlagen?)' : '');
   const ordnerText = {druckt: 'Dieser Job druckt gerade.', erledigt: 'Dieser Job ist fertig gedruckt.', verworfen: 'Dieser Job wurde verworfen.'}[d.ordner] || `Job ist in „${esc(d.ordner)}“.`;
   $('dlg-info').innerHTML = `<h3>${esc(d.titel)}</h3>
     ${(d.gehoert || []).map(g => `<div class="gehoert">${esc(g)}</div>`).join('')}
     ${(d.aus || []).length ? `<div class="gehoert">enthält: ${d.aus.map(a => esc(a.titel)).join(' · ')}</div>` : ''}
     ${(d.meldungen || []).length ? `<div class="leise" style="font-size:12px">${d.meldungen.map(esc).join('<br>')}</div>` : ''}
-    <div class="zeile"><b>${d.dauer_min ? dauer(d.dauer_min) : '–'}</b> · ${esc(d.material || '?')} · ${d.gramm || '?'} g</div>
+    <div class="zeile"><b>${d.dauer_min ? dauer(d.dauer_min) : '–'}</b> · ${matChip(d.material)} · ${d.gramm || '?'} g</div>
     ${offen ? '<div class="zeile" id="dlg-fertig"></div>' : ''}
     ${d.support ? '<div class="warn"><b>Druck baut Support</b> (grün in der Ansicht). Prüf die Lage der Teile. Mit „Ja, drucken“ bestätigst du den Support.</div>'
                 : (d.support === false ? '<div class="zeile" style="color:var(--gruen)">Ohne Support.</div>' : '')}
@@ -1265,7 +1300,7 @@ document.addEventListener('keydown', e => {
 
 function jobZeile(j, nr, d) {
   const zus = j.zus || {}, gewaehlt = jobWahl.has(j.job), passt = zus.ok ? jobPasstNicht(j) : '';
-  const titel = `<b>${esc(j.titel)}</b> <span class="leise">· ${esc(j.projekt)}${j.prio == 1 ? ' · <b>dringend</b>' : ''}</span>`;
+  const titel = `<b>${esc(j.titel)}</b>${matChip(j.material)} <span class="leise">· ${esc(j.projekt)}${j.prio == 1 ? ' · <b>dringend</b>' : ''}</span>`;
   const kopf = zus.ok
     ? `<label class="wahl" title="${passt ? esc(passt) : 'Anhaken: diesen Job mit anderen auf eine Platte legen'}"><input type="checkbox" data-job="${esc(j.job)}"
         ${gewaehlt ? 'checked' : ''} ${passt ? 'disabled' : ''} onchange="jobWaehlen(this)"><span class="pn">${titel}</span></label>`
@@ -1304,8 +1339,8 @@ function fertigZeile(e, heute) {
   const zus = e.zus || {}, gewaehlt = jobWahl.has(e.job), passt = zus.ok ? jobPasstNicht(e) : '';
   const haken = zus.ok
     ? `<label class="wahl" title="${passt ? esc(passt) : 'Anhaken: nochmal drucken, auch zusammen mit anderen auf einer Platte'}"><input type="checkbox" data-job="${esc(e.job)}"
-        ${gewaehlt ? 'checked' : ''} ${passt ? 'disabled' : ''} onchange="jobWaehlen(this)"><span class="pn">${esc(e.titel)}</span></label>`
-    : `<label class="wahl nicht" title="Nicht zusammenlegbar: ${esc(zus.grund || 'unbekannt')}. Einzeln: ↻ Nochmal"><input type="checkbox" disabled><span class="pn">${esc(e.titel)}</span></label>`;
+        ${gewaehlt ? 'checked' : ''} ${passt ? 'disabled' : ''} onchange="jobWaehlen(this)"><span class="pn">${esc(e.titel)}${matChip(e.material)}</span></label>`
+    : `<label class="wahl nicht" title="Nicht zusammenlegbar: ${esc(zus.grund || 'unbekannt')}. Einzeln: ↻ Nochmal"><input type="checkbox" disabled><span class="pn">${esc(e.titel)}${matChip(e.material)}</span></label>`;
   return `<tr class="${gewaehlt ? 'gewaehlt' : ''}${passt ? ' passtnicht' : ''}"><td style="width:76px">${vorschau(e.job, 'mittel')}</td>
     <td class="zahl leise">${esc(zeit)}${e.drucker ? `<div style="font-size:12px">${esc(e.drucker)}</div>` : ''}</td>
     <td>${haken}${passt ? `<div class="gehoert">${esc(passt)}</div>` : ''}${e.kommentar ? `<div class="leise" style="font-size:12px">💬 ${esc(kurz(e.kommentar, 140))}</div>` : ''}<div class="mobil">${ergebnis}</div></td>

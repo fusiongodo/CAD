@@ -121,6 +121,7 @@ STANDARD_ZUSTAND = {
     'fremd_ok': None,             # letzter fremder Job, nach dem das Bett schon frei war (nicht erneut melden)
     'startet': None,              # Job, der gerade hochgeladen wird (Phase noch bereit)
     'startet_titel': None,
+    'material_hand': '',          # eingelegtes Filament, von Alex gesetzt (P1S ohne AMS meldet keins; 04.12.)
     'start_abbruch': False,       # Alex hat den Start während des Hochladens abgebrochen
     'abbruch_bis': None,          # bis dahin den Stop wiederholen (Stop vor Annahme des Startbefehls)
     'abgebrochen': False,         # Phase fehler kommt von „Druck abbrechen“ (Überschrift „Druck abgebrochen“)
@@ -196,6 +197,21 @@ def bett_hoehe():
     if liste and all(e['art'] == 'eigen' and e.get('hoehe') for e in liste):
         return max(e['hoehe'] for e in liste)
     return lade_cfg().get('hoehe_unbekannt', 240)
+
+
+def job_material(meta):
+    """Material eines Jobs (aus der Druckdatei, sonst aus den Einstellungen), groß geschrieben; '' = unbekannt."""
+    m = meta.get('auto_material') or (meta.get('einstellungen') or {}).get('material') or ''
+    return ' / '.join(x.strip().upper() for x in re.split(r'[,/]', m) if x.strip())
+
+
+def eingelegt(p):
+    """Filament im Drucker: was er meldet (AMS/externe Spule mit Typ), sonst Alex' Angabe auf der Karte."""
+    return p.drucker.material() or (p.zustand.get('material_hand') or '').upper()
+
+
+def material_passt(job_mat, mat):
+    return not job_mat or not mat or mat in job_mat.split(' / ')
 
 
 def titel_von(stem):
@@ -1436,6 +1452,10 @@ def job_freigeben(stem, wunsch=''):
             dq.set_field(p, 'auto', 'nein – Brim im G-Code (%s). Aus der Projekt-3MF neu vorbereiten' % brim)
             commit('Brim gesperrt %s' % stem)
             return 'Nicht freigegeben: Druckdatei hat Brim (%s)' % brim
+        ziel = [x for x in PLAETZE if x.id == wunsch]
+        if ziel and not material_passt(job_material(dq.parse(p)[0]), eingelegt(ziel[0])):
+            return 'Falsches Filament: Job braucht %s, in %s ist %s eingelegt' \
+                   % (job_material(dq.parse(p)[0]), ziel[0].name, eingelegt(ziel[0]))
         dq.set_field(p, 'halten', '')
         dq.set_field(p, 'drucker_wunsch', wunsch if wunsch in [x.id for x in PLAETZE] else '')
         commit('freigegeben %s%s' % (stem, ' für ' + wunsch if wunsch else ''))
@@ -1577,8 +1597,8 @@ def jobliste(mat=None):
             grund = auto[4:].strip(' –-')
         elif not (REPO / auto).exists():
             grund = 'Druckdatei fehlt im Repo'
-        elif mat and meta.get('auto_material') and mat not in meta['auto_material'].upper().split(','):
-            grund = 'braucht %s, eingelegt ist %s' % (meta['auto_material'], mat)
+        elif not material_passt(job_material(meta), mat):
+            grund = 'braucht %s, eingelegt ist %s' % (job_material(meta), mat)
         try:
             dauer = int(meta.get('auto_dauer_min') or 0)
         except ValueError:
@@ -1591,7 +1611,7 @@ def jobliste(mat=None):
         aus.append({'zus': zus, 'aus': enthaelt,
                     'job': p.stem, 'titel': meta.get('titel', p.stem), 'projekt': meta.get('projekt', ''),
                     'prio': meta.get('prio', ''), 'dauer_min': dauer, 'gramm': meta.get('auto_gramm', ''),
-                    'material': meta.get('auto_material', '') or (meta.get('einstellungen') or {}).get('material', ''),
+                    'material': job_material(meta),
                     'auto': not grund, 'grund': grund, 'notiz': body.splitlines()[0] if body else '',
                     'halten': bool(meta.get('halten')), 'wunsch': meta.get('drucker_wunsch', '') or ''})
     return aus
@@ -1976,7 +1996,7 @@ def naechsten_starten():
     p_ort = aktuell()
 
     def kandidaten():
-        return [j for j in jobliste(drucker.material()) if j['auto'] and j['wunsch'] in ('', p_ort.id)]
+        return [j for j in jobliste(eingelegt(p_ort)) if j['auto'] and j['wunsch'] in ('', p_ort.id)]
 
     if not kandidaten():             # nichts zu drucken: auch nicht prüfen
         return
@@ -2575,6 +2595,14 @@ def aktion(a, job=None, d=None):
         if auf_bett():
             return 'Automatik an. Es startet erst etwas, wenn das Bett leer ist.'
         return 'Automatik an.'
+    elif a == 'material_setzen':
+        m = (d.get('material') or '').strip().upper()
+        if m not in ('', 'PLA', 'PETG', 'TPU', 'ABS', 'ASA', 'PC', 'PA'):
+            return 'Unbekanntes Material: %s' % m
+        setze(material_hand=m)
+        log('Filament eingelegt: %s' % (m or 'unbekannt'))
+        return ('Filament: %s. Jobs mit anderem Material startet %s nicht.' % (m, aktuell().name)) if m \
+            else 'Filament unbekannt: %s prüft das Material beim Start nicht.' % aktuell().name
     elif a == 'pause':
         setze(modus='pause')
         if zustand.get('startet'):
@@ -2750,6 +2778,7 @@ def platz_status(p, jetzt):
         meta = dq.parse(pf)[0] if pf else {}
         ende = jetzt + rest * 60 + NACHLAUF_MIN * 60   # Druckerrestzeit enthält Kühlen + Schieben schon
         akt = {'job': zu['job'], 'titel': meta.get('titel', zu['job']), 'projekt': meta.get('projekt', ''),
+               'material': job_material(meta),
                'prozent': s.get('mc_percent'), 'schicht': s.get('layer_num'), 'schichten': s.get('total_layer_num'),
                'rest_min': rest, 'kuehlt': bool(zu['fertig_100']), 'ende': ende}
     elif zu['phase'] != 'raeumt' and p.drucker.zustand() in ('RUNNING', 'PREPARE', 'PAUSE'):   # Fremddruck, z. B. Bambu Studio
@@ -2757,13 +2786,18 @@ def platz_status(p, jetzt):
         akt = {'job': None, 'titel': s.get('subtask_name') or 'Druck von Hand', 'projekt': '',
                'prozent': s.get('mc_percent'), 'schicht': s.get('layer_num'), 'schichten': s.get('total_layer_num'),
                'rest_min': rest, 'kuehlt': False, 'ende': ende}
-    job_titel = ''
-    if zu['job']:
-        try:
-            pf = job_pfad(zu['job'])[1]
-            job_titel = dq.parse(pf)[0].get('titel', '') if pf else ''
-        except Exception:
-            job_titel = ''
+    job_titel, job_mat, startet_mat = '', '', ''
+    for k in ('job', 'startet'):
+        if zu.get(k):
+            try:
+                pf = job_pfad(zu[k])[1]
+                m = dq.parse(pf)[0] if pf else {}
+            except Exception:
+                m = {}
+            if k == 'job':
+                job_titel, job_mat = m.get('titel', ''), job_material(m)
+            else:
+                startet_mat = job_material(m)
     frei_ab = ende if (zu['modus'] == 'auto' and p.drucker.verbunden and not bett_blockiert(zu.get('auf_bett'))
                        and zu['phase'] in ('bereit', 'druckt', 'pruefe')) else None
     gs = p.drucker.zustand()
@@ -2780,9 +2814,10 @@ def platz_status(p, jetzt):
                         and not zu.get('startet') and p.drucker.verbunden and gs in STEHT)
     return {'id': p.id, 'name': p.name, 'zustand': zu, 'drucker': {
         'verbunden': p.drucker.verbunden, 'fehler': p.drucker.fehler, 'gcode_state': p.drucker.zustand(),
-        'material': p.drucker.material(), 'bett': s.get('bed_temper'), 'duese': s.get('nozzle_temper'),
+        'material': eingelegt(p), 'material_gemeldet': p.drucker.material(), 'bett': s.get('bed_temper'), 'duese': s.get('nozzle_temper'),
         'fehlercode': s.get('print_error')},
-        'aktuell': akt, 'job_titel': job_titel or zu['job'] or '', 'referenz': referenz_pfad().exists(),
+        'aktuell': akt, 'job_titel': job_titel or zu['job'] or '', 'job_material': job_mat, 'startet_material': startet_mat,
+        'referenz': referenz_pfad().exists(),
         'referenz_alt': not any(aktuell().ordner.glob('referenz_z*.jpg')), 'frei_ab': frei_ab,
         'fremd': fremd, 'auftrag': auftrag, 'heber': bool(lade_cfg(p).get('heber_z')), 'start_gleich': start_gleich, 'startet_titel': zu.get('startet_titel') or zu.get('startet') or '',
         'aufnahme': p.aufnahme.art if p.aufnahme.laeuft else None}
@@ -2802,8 +2837,10 @@ def status_json():
     # Zeitleiste: jeder automatisch druckbare Job geht an den Drucker, der zuerst frei ist
     frei = {pl['id']: pl['frei_ab'] for pl in plaetze if pl['frei_ab'] is not None}
     for j in jobs:
-        if j['auto'] and j['dauer_min'] and frei and (not j['wunsch'] or j['wunsch'] in frei):
-            pid = j['wunsch'] or min(frei, key=frei.get)
+        passend = {pid: t for pid, t in frei.items()
+                   if material_passt(j['material'], next((pl['drucker']['material'] for pl in plaetze if pl['id'] == pid), ''))}
+        if j['auto'] and j['dauer_min'] and passend and (not j['wunsch'] or j['wunsch'] in passend):
+            pid = j['wunsch'] or min(passend, key=passend.get)
             j['platz'] = pid
             j['start'] = frei[pid] + VORLAUF_MIN * 60 * 0.5
             j['ende'] = j['start'] + (VORLAUF_MIN + j['dauer_min'] + NACHLAUF_MIN) * 60
@@ -2821,7 +2858,7 @@ def status_json():
                              'drucker': meta.get('drucker', '').replace('(Druckwart)', '').strip(),
                              'kommentar': kommentar, 'kommentiert': bool(komm),
                              'beobachtung': meta.get('beobachtung', ''),
-                             '_meta': meta, 'dauer_min': int(meta.get('auto_dauer_min') or 0)
+                             '_meta': meta, 'material': job_material(meta), 'dauer_min': int(meta.get('auto_dauer_min') or 0)
                              if str(meta.get('auto_dauer_min') or '').isdigit() else 0,
                              '_sort': (meta.get('gedruckt_am', ''), fertig_uhrzeit(meta), pf.stat().st_mtime)})
     erledigt.sort(key=lambda e: e['_sort'], reverse=True)
