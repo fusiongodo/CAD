@@ -33,6 +33,7 @@
   .chip.mat-PETG { background: rgba(234, 88, 12, .17); color: #ea580c; }
   .chip.mat-TPU { background: rgba(147, 51, 234, .15); color: #9333ea; }
   .chip.mat-ABS, .chip.mat-ASA { background: rgba(22, 163, 74, .15); color: #16a34a; }
+  .chip.mat-PC, .chip.mat-PA { background: rgba(219, 39, 119, .15); color: #db2777; }
   .chip.mat-unbekannt { background: var(--gelb-h); color: var(--gelb); }
   select.matwahl { font: inherit; font-size: 12px; font-weight: 700; border: 0; border-radius: 99px; padding: 3px 8px; cursor: pointer; }
   .spacer { flex: 1; }
@@ -225,6 +226,7 @@
   .dlg .neben { display: flex; gap: 4px 10px; flex-wrap: wrap; margin-top: 8px; }
 
   @media (max-width: 760px) {
+    select.matwahl { font-size: 16px; min-height: 32px; }
     #erledigt tr { display: flex; flex-wrap: wrap; align-items: flex-start; border-top: 1px solid var(--linie); }
     #erledigt td { border-top: 0; }
     #erledigt td:nth-child(3) { flex: 1 1 0; min-width: 0; }
@@ -563,10 +565,11 @@ function bettBlock(p) {
 }
 function matFalsch(jobMat, eingelegt) {
   const e = String(eingelegt || '').split(' / ')[0];
-  return !!(jobMat && e && !String(jobMat).toUpperCase().split(' / ').includes(e));
+  const t = String(jobMat || '').toUpperCase().split(/\s*[,/]\s*/).filter(Boolean);
+  return !!(t.length && e && !t.every(x => x === e));     // eine Spule: genau dieses Material
 }
 function matChip(m) {
-  const k = String(m || '').split(' / ')[0];
+  const k = String(m || '').split(' / ')[0].split('-')[0];
   return `<span class="chip mat mat-${esc(k || 'unbekannt')}" title="Material">${esc(m || 'Material ?')}</span>`;
 }
 async function materialSetzen(platz, sel) {
@@ -623,7 +626,7 @@ function karte(p) {
       <span class="chip" data-f="automatik">…</span>
       <span class="chip warn" data-f="fremd" style="display:none"></span>
       <select class="chip matwahl" data-f="matwahl" onchange="materialSetzen('${p.id}', this)" title="Eingelegtes Filament: Queue-Jobs mit anderem Material startet dieser Drucker nicht">
-        <option value="">Filament ?</option><option>PLA</option><option>PETG</option><option>TPU</option><option>ABS</option><option>ASA</option></select>
+        <option value="">Filament ?</option><option>PLA</option><option>PETG</option><option>TPU</option><option>ABS</option><option>ASA</option><option>PC</option><option>PA</option></select>
       <span class="chip" data-f="temp" title="Bett / Düse"></span>
       <span class="spacer"></span><button data-f="modus">…</button></div>
     <div data-f="alarm"></div>
@@ -683,7 +686,7 @@ function platzZeigen(p, d) {
   f('verbindung').textContent = dr.verbunden ? 'Drucker ' + (GCODE_TEXT[dr.gcode_state] || dr.gcode_state || 'verbunden') : 'Drucker offline';
   f('verbindung').className = 'chip ' + (dr.verbunden && dr.gcode_state !== 'FAILED' ? 'ok' : 'aus');
   f('verbindung').title = dr.fehler || ('Druckermeldung: ' + (dr.gcode_state || '–'));
-  const mw = f('matwahl'), mk = (dr.material || '').split(' / ')[0];
+  const mw = f('matwahl'), mk = (dr.material || '').split(' / ')[0].split('-')[0];
   if (document.activeElement !== mw) {
     if (mk && ![...mw.options].some(o => o.value === mk)) mw.add(new Option(mk, mk));
     mw.value = mk;

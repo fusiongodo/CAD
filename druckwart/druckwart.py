@@ -202,7 +202,7 @@ def bett_hoehe():
 def job_material(meta):
     """Material eines Jobs (aus der Druckdatei, sonst aus den Einstellungen), groß geschrieben; '' = unbekannt."""
     m = meta.get('auto_material') or (meta.get('einstellungen') or {}).get('material') or ''
-    return ' / '.join(x.strip().upper() for x in re.split(r'[,/]', m) if x.strip())
+    return ' / '.join(dict.fromkeys(x.strip().upper() for x in re.split(r'[,/]', m) if x.strip()))
 
 
 def eingelegt(p):
@@ -211,7 +211,8 @@ def eingelegt(p):
 
 
 def material_passt(job_mat, mat):
-    return not job_mat or not mat or mat in job_mat.split(' / ')
+    # ohne AMS: eine Spule, also muss der Job genau dieses eine Material brauchen (Fable-Test 04.12.)
+    return not job_mat or not mat or set(job_mat.split(' / ')) == {mat}
 
 
 def titel_von(stem):
@@ -759,7 +760,7 @@ def job_info(stem):
     return {'job': stem, 'ordner': st, 'titel': meta.get('titel', stem), 'notiz': body.strip()[:300],
             'gehoert': produkte_status()[1].get(job_schluessel(stem), []),
             'dauer_min': round(info.get('sekunden', 0) / 60), 'gramm': round(info.get('gramm', 0)),
-            'material': info.get('material', ''), 'support': slice_support(dd_datei) if dd_datei else None,
+            'material': job_material(meta) or job_material({'auto_material': info.get('material', '')}), 'support': slice_support(dd_datei) if dd_datei else None,
             'halten': bool(meta.get('halten')), 'wunsch': meta.get('drucker_wunsch', '') or '',
             'startbar': bool(dd_datei) and (not auto.startswith('nein') or sperre_support),
             'geaendert': bool(dd_datei) and (REPO / meta.get('datei', 'x')).exists()
@@ -2839,6 +2840,8 @@ def status_json():
     for j in jobs:
         passend = {pid: t for pid, t in frei.items()
                    if material_passt(j['material'], next((pl['drucker']['material'] for pl in plaetze if pl['id'] == pid), ''))}
+        if j['auto'] and frei and not passend:
+            j['grund'] = 'wartet: kein Drucker mit %s eingelegt' % j['material']
         if j['auto'] and j['dauer_min'] and passend and (not j['wunsch'] or j['wunsch'] in passend):
             pid = j['wunsch'] or min(passend, key=passend.get)
             j['platz'] = pid
