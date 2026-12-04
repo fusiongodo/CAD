@@ -142,6 +142,10 @@ def auto_vorbereiten(p):
         except zipfile.BadZipFile:
             pass
     if ziel == src:
+        brim = dauerdruck.brim_pruefen(str(src))
+        if brim:   # fertig geslicte Datei mit Brim: nie drucken (Alex 04.12.)
+            set_field(p, "auto", f"nein – Brim im G-Code ({brim}). Projekt-3MF nehmen, dann ohne Brim geslict")
+            return False
         if support_sperre(p, src):
             return False
         info = dauerdruck.druckinfo(str(src))

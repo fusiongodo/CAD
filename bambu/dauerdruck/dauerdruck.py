@@ -220,10 +220,15 @@ def ohne_brim(quelle, ordner):
     ms = zin.read('Metadata/model_settings.config').decode() if 'Metadata/model_settings.config' in zin.namelist() else ''
     obj = re.findall(r'<metadata key="brim_type" value="([^"]*)"', ms)
     alt = ps.get('brim_type', 'no_brim')
-    if alt == 'no_brim' and all(o == 'no_brim' for o in obj):
-        return quelle, None
+    # Alex 04.12.: KEIN Brim, nirgends. Auch die automatische Verbreiterung der ersten Support-Lage
+    # (raft_first_layer_expansion -1 = auto) ist ein Brim unter jedem Support: der FarmLoop-Heber löst ihn nicht.
     ps['brim_type'] = 'no_brim'
+    ps['brim_width'] = '0'
+    ps['raft_first_layer_expansion'] = '0'
     ms = re.sub(r'<metadata key="brim_type" value="[^"]*"', '<metadata key="brim_type" value="no_brim"', ms)
+    ms = re.sub(r'<metadata key="brim_width" value="[^"]*"', '<metadata key="brim_width" value="0"', ms)
+    ms = re.sub(r'<metadata key="raft_first_layer_expansion" value="[^"]*"',
+                '<metadata key="raft_first_layer_expansion" value="0"', ms)
     ziel = os.path.join(ordner, os.path.basename(quelle))
     with zipfile.ZipFile(ziel, 'w', zipfile.ZIP_DEFLATED) as zout:
         for n in zin.namelist():
@@ -233,7 +238,38 @@ def ohne_brim(quelle, ordner):
                 zout.writestr(n, ms)
             else:
                 zout.writestr(zin.getinfo(n), zin.read(n))
-    return ziel, alt if alt != 'no_brim' else (obj[0] if obj else alt)
+    war = alt if alt != 'no_brim' else next((o for o in obj if o != 'no_brim'), None)
+    return ziel, war
+
+
+def brim_pruefen(pfad):
+    """Brim-Kontrolle jeder Druckdatei (Alex 04.12.: nie wieder Brim). Gibt '' zurück oder den Fund:
+    Brim-Bahnen im G-Code, Brim in den Einstellungen (global/je Objekt) oder verbreiterte erste Support-Lage."""
+    try:
+        z = zipfile.ZipFile(pfad)
+    except (zipfile.BadZipFile, FileNotFoundError) as e:
+        return 'Datei nicht lesbar (%s)' % e.__class__.__name__
+    funde, support = [], False
+    for n in z.namelist():
+        if re.fullmatch(r'Metadata/plate_\d+\.gcode', n):
+            g = z.read(n).decode(errors='ignore')
+            if re.search(r'^; FEATURE: (Brim|Skirt)', g, re.M | re.I):
+                funde.append('Brim-Bahnen')
+            support = support or bool(re.search(r'^; FEATURE: Support', g, re.M))
+            m = re.search(r'^; brim_type = (.*)$', g, re.M)
+            if m and m.group(1).strip() != 'no_brim':
+                funde.append('brim_type = %s' % m.group(1).strip())
+            m = re.search(r'^; raft_first_layer_expansion = (.*)$', g, re.M)
+            if support and m and float(m.group(1).strip() or 0) != 0:
+                funde.append('erste Support-Lage verbreitert (raft_first_layer_expansion = %s)' % m.group(1).strip())
+    if 'Metadata/model_settings.config' in z.namelist():
+        ms = z.read('Metadata/model_settings.config').decode(errors='ignore')
+        if any(v != 'no_brim' for v in re.findall(r'<metadata key="brim_type" value="([^"]*)"', ms)):
+            funde.append('Brim an einem Objekt')
+        if support and any(float(v or 0) != 0 for v in
+                           re.findall(r'<metadata key="raft_first_layer_expansion" value="([^"]*)"', ms)):
+            funde.append('Support-Verbreiterung an einem Objekt')
+    return ', '.join(dict.fromkeys(funde))
 
 
 def vorbereiten(quelle, ziel, cfg):
@@ -245,8 +281,7 @@ def vorbereiten(quelle, ziel, cfg):
         d = tempfile.mkdtemp(prefix='dauerdruck_')
         sliced = os.path.join(d, 'sliced.gcode.3mf')
         quelle_slicen = quelle
-        if cfg.get('brim_aus', True):
-            quelle_slicen, brim_weg = ohne_brim(os.path.abspath(quelle), tempfile.mkdtemp(prefix='dauerdruck_brim_'))
+        quelle_slicen, brim_weg = ohne_brim(os.path.abspath(quelle), tempfile.mkdtemp(prefix='dauerdruck_brim_'))
         r = subprocess.run([BAMBU, '--slice', '0', '--outputdir', d, '--export-3mf', 'sliced.gcode.3mf', os.path.abspath(quelle_slicen)],
                            capture_output=True, text=True)
         if not os.path.exists(sliced):
@@ -258,6 +293,10 @@ def vorbereiten(quelle, ziel, cfg):
     platten = sorted(n for n in zin.namelist() if re.fullmatch(r'Metadata/plate_\d+\.gcode', n))
     if len(platten) != 1:
         raise SystemExit('Genau eine Platte erwartet, gefunden: %s' % platten)
+    grund = brim_pruefen(sliced)
+    if grund:
+        raise SystemExit('Brim im G-Code (%s). Fertig geslicte Datei: Projekt-3MF nehmen, dann wird ohne Brim geslict.'
+                         % grund)
     gname = platten[0]
     gcode = zin.read(gname).decode()
     aus_profil = MARKE in gcode   # Abschiebeblock steckt schon im Endskript (Slicer-Profil „P1S Abschieben“)

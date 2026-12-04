@@ -31,7 +31,7 @@ OBJ_KEYS = ['layer_height', 'enable_support', 'support_type', 'support_style', '
             'tree_support_branch_distance', 'tree_support_branch_angle', 'tree_support_wall_count',
             'sparse_infill_density', 'sparse_infill_pattern', 'wall_loops', 'top_shell_layers',
             'bottom_shell_layers', 'top_shell_thickness', 'bottom_shell_thickness', 'wall_generator',
-            'seam_position', 'brim_type', 'brim_width', 'reduce_crossing_wall', 'ironing_type',
+            'seam_position', 'reduce_crossing_wall', 'ironing_type',
             'outer_wall_speed', 'inner_wall_speed', 'sparse_infill_speed', 'internal_solid_infill_speed',
             'top_surface_speed', 'gap_infill_speed']
 GLEICH_KEYS = ['filament_type', 'curr_bed_type', 'nozzle_diameter', 'printer_model']
@@ -134,9 +134,7 @@ class Platte:
             # mit „gcode path conflicts found between …“ ab (exit 155)
             kopf = self.obj_settings(o['id']).split('<part ')[0]
             wert = lambda k: (re.search(r'<metadata key="%s" value="([^"]*)"' % k, kopf) or [0, _erst(self.ps.get(k))])[1]
-            rand = 0.0
-            if str(wert('brim_type') or 'no_brim') not in ('no_brim', 'inner_only'):
-                rand = float(wert('brim_width') or 0) + float(wert('brim_object_gap') or 0)
+            rand = 0.0       # Brim gibt es nie (dauerdruck.ohne_brim beim Slicen, Alex 04.12.), nur Baumstützen brauchen Rand
             if str(wert('enable_support')) == '1' and str(wert('support_type') or '').startswith('tree'):
                 rand += BAUM_RAND
             o['rand'] = rand

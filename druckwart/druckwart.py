@@ -1833,6 +1833,14 @@ def naechsten_starten():
             return
         meta, _ = dq.parse(p)
         datei = REPO / meta['auto']
+        brim = dd.brim_pruefen(str(datei))
+        if brim:      # Alex 04.12.: kein einziger Brim geht an einen Drucker
+            with git_sperre:
+                dq.set_field(p, 'auto', 'nein – Brim im G-Code (%s). Aus der Projekt-3MF neu vorbereiten' % brim)
+                commit('Brim-Sperre %s' % j['job'])
+            log('Brim-Sperre: %s nicht gestartet (%s)' % (j['job'], brim))
+            push('Druckwart: Job mit Brim gesperrt', '%s: %s. Neu vorbereiten.' % (j['titel'], brim), prio='default')
+            return
         cfg = lade_cfg()
         name = ('dw-' + j['job'])[:60] + '.gcode.3mf'
         log('Starte %s: hochladen' % j['job'])
