@@ -13,15 +13,15 @@ einstellungen:
   material: PETG
   dauer: 6 h
   gramm: 187
-drucker:
+drucker: oben (Druckwart)
 gedruckt_am:
 ergebnis:
 auto: druckqueue/dateien/2-2026-12-03-farmloop-bieger/farmloop_bieger_fuesse_ohne_brim.gcode.3mf
 auto_dauer_min: 358
 auto_gramm: 186
 auto_material: PETG
-halten: ja – nochmal aus „Fertig“, wartet auf deine Vorschau
-drucker_wunsch:
+halten: 
+drucker_wunsch: p1
 ---
 
 Nochmal drucken (angelegt 04.12. 11:09) aus erledigt/1-2026-12-03-farmloop-bieger.
