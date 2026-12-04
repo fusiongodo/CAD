@@ -89,7 +89,8 @@ def lade_cfg(p=None):
     cfg = dict(dd.STANDARD)
     cfg.update({'use_ams': False, 'ntfy_url': '', 'ntfy_topic': '',
                 'nachschieben_auto': False,    # 02.12.: Platte rutscht oft mit, Nachschieben homt Z dann auf der verschobenen Platte
-                'hoehe_unbekannt': 240})       # Abschieben auf Ansage: Freifahrt bei unbekannter Höhe (KONZEPT 13)
+                'hoehe_unbekannt': 240,
+                'warte_z': 200})               # Wartehöhe des Betts (Alex 04.12.: nicht ganz unten, dort hebt der Bieger die Platte)       # Abschieben auf Ansage: Freifahrt bei unbekannter Höhe (KONZEPT 13)
     roh = config_roh()
     cfg.update({k: v for k, v in roh.items() if k != 'drucker'})
     for e in drucker_eintraege():
@@ -2360,6 +2361,26 @@ def kuehl_auswerten():
             ' '.join('%d:%s' % (t, b) for t, b in zustand.get('kuehl') or [])))
 
 
+def warteposition(z, gs):
+    """Alex 04.12.: Wartet der Drucker untätig, steht das Bett nach Druckende/Fehler ganz unten, wo der FarmLoop-Bieger
+    die Platte anhebt. Nach 60 s Ruhe einmal auf warte_z (≈ 5 cm über dem Boden) hochfahren, wenn nichts Höheres drauf liegt."""
+    if z not in ('bereit', 'fehler') or gs not in ('IDLE', 'FINISH', 'FAILED'):
+        if zustand.get('ruhe_seit'):
+            setze(ruhe_seit=None, geparkt=False)
+        return
+    if not zustand.get('ruhe_seit'):
+        setze(ruhe_seit=time.time(), geparkt=False)
+        return
+    if zustand.get('geparkt') or time.time() - zustand['ruhe_seit'] < 60:
+        return
+    setze(geparkt=True)
+    wz, h = lade_cfg().get('warte_z') or 0, teil_hoehe()
+    if not wz or (h is None and auf_bett()) or (h or 0) + 10 > wz:
+        return                            # aus, Höhe unbekannt oder Teil zu hoch: Bett bleibt, wo es ist
+    drucker.gcode('G90\nG1 Z%.1f F900' % wz)
+    log('Bett auf Wartehöhe Z %.0f' % wz)
+
+
 def schritt():
     pull()
     z = zustand['phase']
@@ -2370,6 +2391,7 @@ def schritt():
         a.stop()
     if gs == 'OFFLINE':
         return
+    warteposition(z, gs)
     if z == 'belegt':                 # alter Zustand (vor KONZEPT 15): in auf_bett überführen
         if zustand.get('job'):
             teil_blieb_liegen()
