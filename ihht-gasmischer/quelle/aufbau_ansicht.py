@@ -4,6 +4,8 @@ Gleiche Teilnetze und gleiche Einbettung wie produktkasten_v3_fable_ansicht.py (
 Schläuche und Bürkle-Kapseln aus schlauchplan_fable.py). Hier keine Prüfung, nur die Ansicht.
 Die Schritte stehen unten in SCHRITTE: neue Teile je Schritt, Fahrrichtung = Montagerichtung, Kurztext, ⚠-Punkte.
 Kapitel 1 (Quetschventil) läuft als Unterbaugruppe am QV lo (sub=True): nur das Ventil, vergrößert.
+Explosion (nur Kapitel 1): EXPLO unten legt je Teil Nummer (wie ansicht/anleitung/qv_explosion.png), Richtung und Weg fest.
+Schalter + Schieberegler im Textfeld fahren alle QV-Teile entlang der Wellenachse auseinander, Nummern als Fähnchen.
 
 ~/.cache/ihht_venv/bin/python aufbau_ansicht.py
 """
@@ -140,6 +142,15 @@ SCHRITTE = [
       warn=['Für diesen Kasten gibt es noch keine belegte Inbetriebnahme-Anleitung. Reihenfolge von Prüfungen, keine Sollwerte.']),
 ]
 
+# Explosion des Quetschventils: (Nr. wie in qv_explosion.png, Name, Teile, Richtung, Weg in mm bei 100 %)
+EXPLO = [
+    (1, 'M8 × 70', ('M8',), VORN, (290,)), (2, 'Lager 6200', ('L6200',), VORN, (205,)), (3, 'Steg 6200', ('Steg',), VORN, (180,)),
+    (4, 'Distanzring', ('Ring',), VORN, (165,)), (5, 'Lagerhülse', ('Huelse',), VORN, (150,)), (6, 'Lager 6203 (2 ×)', ('L6203V', 'L6203H'), VORN, (120, 100)),
+    (7, 'Amboss (2 ×)', ('AmbossO', 'AmbossU'), VORN, (15, 15)), (8, 'Welle', ('Welle',), VORN, (50,)), (9, 'Bodenplatte', ('Platte',), VORN, (0,)),
+    (10, 'Hohlrad', ('Hohlrad',), HINTEN, (25,)), (11, 'Ritzel', ('Ritzel',), HINTEN, (60,)), (12, 'Getriebeplatte', ('Getriebeplatte',), HINTEN, (85,)),
+    (13, 'NEMA 17', ('Nema',), HINTEN, (115,)),
+]
+
 teile = [p for p in F.teile() if getattr(p, 'zustand', None) in (None, 'zu') and not p.name.endswith('Frei')]
 namen = {p.name for p in teile}
 for s in SCHRITTE:
@@ -154,10 +165,21 @@ for p in teile:
     D.append(dict(n=p.name, l=p.label, c='#%02x%02x%02x' % tuple(int(255 * c) for c in p.col[:3]), d=bool(p.printed), g=p.name.startswith(('p2Wanne', 'p2Rahmen')),
                   v=np.round(m.vertices, 2).ravel().tolist(), i=m.faces.ravel().tolist()))
 print('%d Teile vernetzt (%.1f s)' % (len(D), time.time() - t0), flush=True)
+grenzen = {d['n']: (np.array(d['v']).reshape(-1, 3).min(0), np.array(d['v']).reshape(-1, 3).max(0)) for d in D if d['n'].startswith('p2QVR')}
+EX = []
+for nr, text, kurz, d, wege in EXPLO:
+    tl = []
+    for k, a in zip(kurz, wege):
+        lo, hi = grenzen['p2QVR' + k]
+        tl.append(dict(n='p2QVR' + k, d=list(d), a=a, p=[round(float((lo[0] + hi[0]) / 2), 1), round(float((lo[1] + hi[1]) / 2), 1), round(float(hi[2]), 1)]))
+        print('  Explosion %2d %-16s Y %7.1f .. %7.1f' % (nr, k, lo[1] + d[1] * a, hi[1] + d[1] * a))
+    EX.append(dict(nr=nr, t=text, teile=tl))
+assert {t['n'] for e in EX for t in e['teile']} == set(QR(*FRONT, *GETR)), 'EXPLO deckt nicht alle QV-Teile ab'
+EX_ZTOP = round(float(max(g[1][2] for g in grenzen.values())), 1)
 erg, f_route = SP.verlegen()
 bu_nr = {n: nr for nr, n in SP.BUERKLE}
 DATA = dict(
-    teile=D, kapitel=KAPITEL, schritte=SCHRITTE, stand=time.strftime('%d.%m.%Y %H:%M'),
+    teile=D, kapitel=KAPITEL, schritte=SCHRITTE, explo=EX, exZ=EX_ZTOP, stand=time.strftime('%d.%m.%Y %H:%M'),
     kapseln=[dict(n=n, nr=bu_nr.get(n, ''), p0=list(map(float, a)), p1=list(map(float, b)), r=float(r)) for n, a, b, r in SP.KAPSELN],
     schlaeuche=[dict(n=s['name'], pts=np.round(SP.dicht(s['kurve'], 2.0), 2).tolist(), r=SP.SCHL[s['gr']]['r'], c=SP.SCHL[s['gr']]['col'],
                      g=SP.SCHL[s['gr']]['name'], L=round(s['L'])) for s in erg])
@@ -177,9 +199,27 @@ html,body{margin:0;height:100%;overflow:hidden;font:14px -apple-system,Helvetica
 button{font:inherit;padding:5px 12px;border-radius:5px;border:1px solid #999;background:#fff;cursor:pointer}button.h{background:#1f6feb;color:#fff;border-color:#1f6feb}
 #teil{left:286px;bottom:8px;padding:6px 10px;max-width:calc(100% - 700px);font-size:13px}
 small{color:#666}
+.p{z-index:2}
+#exp{margin-top:8px;padding-top:8px;border-top:1px solid #ddd;display:none}
+#exp .z{display:flex;gap:8px;align-items:center}#exp input[type=range]{flex:1;min-width:60px}
+#exp img{width:100%;margin-top:8px;border:1px solid #ccc;border-radius:4px;cursor:zoom-in;display:block}
+#exp table{border-collapse:collapse;font-size:12px;margin-top:6px;width:100%}#exp td{padding:1px 4px;cursor:pointer}#exp td:first-child{text-align:right;font-weight:600;width:22px}
+#exp tr:hover td,#exp tr.an td{background:#e8eefc}
+#lab{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:1;overflow:hidden}
+#lab svg{position:absolute;left:0;top:0;width:100%;height:100%}
+#lab .lb{position:absolute;transform:translate(-50%,-100%);background:#fff;border:1px solid #222;border-radius:10px;padding:1px 7px;font-size:12px;font-weight:600;white-space:nowrap}
+#lab .lb.an{background:#1f6feb;color:#fff;border-color:#1f6feb}
+#gross{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:9;display:none;cursor:zoom-out;align-items:center;justify-content:center}
+#gross img{max-width:96%;max-height:96%;background:#fff}
 </style></head><body>
 <div id="liste" class="p"><h1>Aufbau Gasmischer V3</h1><small id="stand"></small><div id="schritte"></div></div>
-<div id="text" class="p"></div>
+<div id="text" class="p"><div id="txt"></div><div id="exp">
+<div class="z"><button id="exb">Explosion</button><input type="range" id="exs" min="0" max="100" value="0"><label><input type="checkbox" id="exn" checked> Nummern</label></div>
+<small>Fährt alle Teile des Ventils entlang der Wellenachse auseinander. Vorn = Steg, hinten = Motor. Teil oder Zeile anklicken.</small>
+<table id="ext"></table>
+<img id="exi" src="anleitung/qv_explosion.png" alt="Explosion Quetschventil" title="Zum Vergrößern anklicken">
+<small>Bild: ansicht/anleitung/qv_explosion.png (Hülse dort noch Wand 2,5)</small></div></div>
+<div id="lab"><svg id="labs"></svg></div><div id="gross"><img src="anleitung/qv_explosion.png" alt=""></div>
 <div id="teil" class="p">Teil anklicken zeigt den Namen. Drehen: ziehen · Zoom: Rad · Schieben: Rechtsklick</div>
 <div id="nav" class="p"><button id="zur">◀ Zurück</button><span id="nr"></span><button id="vor" class="h">Weiter ▶</button><button id="noch">Animation</button><button id="reset">Ansicht zurücksetzen</button></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
@@ -192,7 +232,7 @@ const ren = new THREE.WebGLRenderer({antialias: true}); ren.setPixelRatio(device
 const ctl = new THREE.OrbitControls(cam, ren.domElement);
 scene.add(new THREE.HemisphereLight(0xffffff, 0x777777, 0.95));
 const dl = new THREE.DirectionalLight(0xffffff, 0.55); dl.position.set(-300, -500, 600); scene.add(dl);
-const SICHT = {kasten: [[-300, -560, 430], [0, -48, 55]], qv: [[-130, -330, 190], [60, -15, 62]]};
+const SICHT = {kasten: [[-300, -560, 430], [0, -48, 55]], qv: [[-130, -330, 190], [60, -15, 62]], explo: [[680, -515, 390], [60, -95, 62]]};
 function sicht(name) { const s = SICHT[name]; cam.position.set(...s[0]); ctl.target.set(...s[1]); ctl.update(); }
 // ---- Objekte: obj[key] = {meshes, farbe, glas, name, label, main: {s, d, a}, sub: {s, d, a}}
 const obj = {}, pick = [];
@@ -222,12 +262,67 @@ D.schritte.forEach((st, si) => {
   st.sl.forEach(i => setze('sl_' + i, [0, 0, 1], 45));
   st.bu.forEach(n => setze('bu_' + n, [0, 0, 1], 45));
 });
+// ---- Explosion Quetschventil (nur Kapitel 1): o.ex = {nr, t, d, a}, exF = 0 (zusammen) .. 1 (ganz auseinander)
+let exF = 0, exZiel = null, exGew = 0;
+const exLab = [], labs = document.getElementById('labs'), lab = document.getElementById('lab'), SVG = 'http://www.w3.org/2000/svg';
+D.explo.slice().sort((a, b) => (a.teile[0].p[1] + a.teile[0].d[1] * a.teile[0].a) - (b.teile[0].p[1] + b.teile[0].d[1] * b.teile[0].a)).forEach((e, i) => {
+  const el = document.createElement('div'); el.className = 'lb'; el.textContent = e.nr + ' ' + e.t; lab.appendChild(el);
+  const L = {nr: e.nr, el, h: D.exZ + 16 + (i % 3) * 17, teile: e.teile.map(t => {
+    obj[t.n].ex = {nr: e.nr, t: e.t, d: new THREE.Vector3(...t.d), a: t.a};
+    const li = document.createElementNS(SVG, 'line'), pu = document.createElementNS(SVG, 'circle');
+    li.setAttribute('stroke', '#222'); li.setAttribute('stroke-width', '1'); pu.setAttribute('r', '3.2'); pu.setAttribute('fill', '#111'); pu.setAttribute('stroke', '#fff');
+    labs.appendChild(li); labs.appendChild(pu);
+    return {p: new THREE.Vector3(...t.p), d: new THREE.Vector3(...t.d), a: t.a, li, pu};
+  })};
+  exLab.push(L);
+});
+document.getElementById('ext').innerHTML = D.explo.map(e => '<tr data-nr="' + e.nr + '"><td>' + e.nr + '</td><td>' + e.t + '</td></tr>').join('');
+function exWahl(nr) {   // Nummer hervorheben (Teil, Fähnchen, Tabellenzeile)
+  exGew = nr;
+  document.querySelectorAll('#ext tr').forEach(tr => tr.classList.toggle('an', +tr.dataset.nr === nr));
+  exLab.forEach(L => L.el.classList.toggle('an', L.nr === nr));
+  for (const o of Object.values(obj)) if (o.ex) o.meshes.forEach(m => m.material.emissive.setHex(o.ex.nr === nr ? 0x553300 : 0));
+}
+function exFarbe() {    // Darstellung im Explosionsmodus: alle QV-Teile in Eigenfarbe, Teile des aktuellen Schritts grün, Rest aus
+  for (const o of Object.values(obj)) for (const m of o.meshes) {
+    m.visible = !!o.ex; if (!o.ex) continue;
+    m.material.color.copy(o.neu ? NEU : o.farbe); m.material.opacity = 1; m.material.depthWrite = true;
+    m.material.emissive.setHex(o.ex.nr === exGew ? 0x553300 : 0);
+  }
+}
+function exSetze(f) {
+  const war = exF; exF = Math.min(1, Math.max(0, f)); document.getElementById('exs').value = Math.round(exF * 100);
+  document.getElementById('exb').classList.toggle('h', exF > 0); document.getElementById('exb').textContent = exF > 0 ? 'Zusammenfahren' : 'Explosion';
+  if (exF > 0 && war === 0) exFarbe();
+  if (exF === 0 && war > 0) { exGew = 0; exWahl(0); zeige(akt, false); }
+}
+const tmpV = new THREE.Vector3(), tmpW = new THREE.Vector3();
+function exLabels() {
+  const an = exF > 0.02 && document.getElementById('exn').checked;
+  lab.style.display = an ? '' : 'none'; if (!an) return;
+  lab.style.opacity = Math.min(1, exF * 5);
+  const bild = v => { v.project(cam); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight, v.z < 1]; };
+  for (const L of exLab) {
+    tmpW.set(0, 0, 0);
+    const pts = L.teile.map(t => { const w = t.p.clone().addScaledVector(t.d, t.a * exF); tmpW.add(w); return w; });
+    tmpW.multiplyScalar(1 / pts.length); tmpW.z = L.h;
+    const [lx, ly, ok] = bild(tmpV.copy(tmpW));
+    L.el.style.display = ok ? '' : 'none'; L.el.style.left = lx + 'px'; L.el.style.top = ly + 'px';
+    L.teile.forEach((t, i) => {
+      const [x, y] = bild(pts[i]);
+      t.li.setAttribute('x1', lx); t.li.setAttribute('y1', ly); t.li.setAttribute('x2', x); t.li.setAttribute('y2', y);
+      t.pu.setAttribute('cx', x); t.pu.setAttribute('cy', y); t.li.style.display = t.pu.style.display = ok ? '' : 'none';
+    });
+  }
+}
 // ---- Zustand
 const GRAU = new THREE.Color(0xb9bec7), NEU = new THREE.Color(0x19a34a);
 let akt = 0, t0 = 0, dauer = 1400;
 function zeige(si, anim) {
   const st = D.schritte[si], alt = D.schritte[akt]; akt = si;
-  if (!alt || alt.sub !== st.sub || anim === 'start') sicht(st.sub ? 'qv' : 'kasten');
+  if (!st.sub && exF > 0) { exF = 0; exZiel = null; exGew = 0; exSetze(0); }
+  document.getElementById('exp').style.display = st.sub ? 'block' : 'none';
+  if (!alt || alt.sub !== st.sub || anim === 'start') sicht(st.sub ? (exF > 0 ? 'explo' : 'qv') : 'kasten');
   t0 = anim === false ? -1e9 : performance.now();
   for (const o of Object.values(obj)) {
     const e = st.sub ? o.sub : o.main; o.e = e;
@@ -240,8 +335,9 @@ function zeige(si, anim) {
       m.material.emissive.setHex(0);
     }
   }
+  if (exF > 0) exFarbe();
   const kap = D.kapitel[st.k], nrIm = D.schritte.slice(0, si + 1).filter(x => x.k === st.k).length;
-  document.getElementById('text').innerHTML = '<div class="k">Kapitel ' + st.k + ': ' + kap + (st.sub ? ' · Unterbaugruppe am QV lo, 2 × bauen' : '') + '</div><h3>' + st.k + '.' + nrIm + ' ' + st.t + '</h3><p>' + st.x + '</p>' +
+  document.getElementById('txt').innerHTML = '<div class="k">Kapitel ' + st.k + ': ' + kap + (st.sub ? ' · Unterbaugruppe am QV lo, 2 × bauen' : '') + '</div><h3>' + st.k + '.' + nrIm + ' ' + st.t + '</h3><p>' + st.x + '</p>' +
     st.w.map(w => '<div class="warn">⚠ offen: ' + w + '</div>').join('') + '<small>grün = neu in diesem Schritt · grau = schon verbaut</small>';
   document.getElementById('nr').textContent = (si + 1) + ' / ' + D.schritte.length;
   document.querySelectorAll('#schritte .s').forEach((el, i) => el.classList.toggle('an', i === si));
@@ -250,7 +346,16 @@ function zeige(si, anim) {
 }
 function bewege() {
   const u = Math.min(1, Math.max(0, (performance.now() - t0) / dauer)), k = 1 - (1 - u) * (1 - u) * (1 - u);
+  if (exZiel !== null) {   // Schalter: weich auf- bzw. zufahren, Kamera fährt mit
+    const v = (performance.now() - exZiel.t) / 900, q = v >= 1 ? 1 : v * v * (3 - 2 * v), f = exZiel.von + (exZiel.nach - exZiel.von) * q;
+    const A = SICHT[exZiel.nach ? 'qv' : 'explo'], B = SICHT[exZiel.nach ? 'explo' : 'qv'];
+    cam.position.set(...A[0].map((a, i) => a + (B[0][i] - a) * q)); ctl.target.set(...A[1].map((a, i) => a + (B[1][i] - a) * q)); ctl.update();
+    if (v >= 1) exZiel = null;
+    exSetze(f);
+  }
+  exLabels();
   for (const o of Object.values(obj)) {
+    if (exF > 0) { if (o.ex) for (const m of o.meshes) m.position.copy(m.userData.base).addScaledVector(o.ex.d, o.ex.a * exF); continue; }
     if (!o.sichtbar) continue;
     const off = o.neu ? o.e.a * (1 - k) : 0;
     for (const m of o.meshes) { m.position.copy(m.userData.base).addScaledVector(o.e.d, off); if (o.neu && (o.key.startsWith('sl_') || o.key.startsWith('bu_'))) m.material.opacity = .2 + .8 * k; }
@@ -266,7 +371,11 @@ document.getElementById('stand').textContent = 'Stand ' + D.stand + ' · Text: a
 const geh = n => zeige(Math.min(D.schritte.length - 1, Math.max(0, akt + n)));
 document.getElementById('vor').onclick = () => geh(1); document.getElementById('zur').onclick = () => geh(-1);
 document.getElementById('noch').onclick = () => { t0 = performance.now(); };
-document.getElementById('reset').onclick = () => sicht(D.schritte[akt].sub ? 'qv' : 'kasten');
+document.getElementById('reset').onclick = () => sicht(D.schritte[akt].sub ? (exF > 0 ? 'explo' : 'qv') : 'kasten');
+document.getElementById('exb').onclick = () => { exZiel = {t: performance.now(), von: exF, nach: exF > 0 ? 0 : 1}; };
+document.getElementById('exs').oninput = e => { exZiel = null; exSetze(e.target.value / 100); };
+document.getElementById('ext').onclick = e => { const tr = e.target.closest('tr'); if (!tr) return; if (exF === 0) exZiel = {t: performance.now(), von: 0, nach: 1}; exWahl(+tr.dataset.nr); };
+const gross = document.getElementById('gross'); document.getElementById('exi').onclick = () => { gross.style.display = 'flex'; }; gross.onclick = () => { gross.style.display = 'none'; };
 addEventListener('keydown', e => { if (e.key === 'ArrowRight' || e.key === ' ') { geh(1); e.preventDefault(); } else if (e.key === 'ArrowLeft') { geh(-1); e.preventDefault(); } });
 // ---- Teil anklicken
 const ray = new THREE.Raycaster(), maus = new THREE.Vector2(); let unten = null, gew = null;
@@ -276,10 +385,11 @@ ren.domElement.addEventListener('pointerup', e => {
   maus.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1); ray.setFromCamera(maus, cam);
   const hits = ray.intersectObjects(pick.filter(m => m.visible), false), t = hits.find(h => !h.object.userData.o.glas) || hits[0];
   if (gew) gew.meshes.forEach(m => m.material.emissive.setHex(0));
-  if (!t) { gew = null; return; }
+  if (!t) { gew = null; if (exF > 0) exWahl(0); return; }
   gew = t.object.userData.o; gew.meshes.forEach(m => m.material.emissive.setHex(0x553300));
+  if (exF > 0 && gew.ex) exWahl(gew.ex.nr);
   const e2 = gew.main ? D.schritte[gew.main.s] : null;
-  document.getElementById('teil').innerHTML = '<b>' + gew.name + '</b><br>' + gew.label + (e2 ? '<br><small>Einbau in Kapitel ' + e2.k + ': ' + e2.t + '</small>' : '');
+  document.getElementById('teil').innerHTML = (gew.ex && D.schritte[akt].sub ? '<b>Nr. ' + gew.ex.nr + ' ' + gew.ex.t + '</b> · ' : '') + '<b>' + gew.name + '</b><br>' + gew.label + (e2 ? '<br><small>Einbau in Kapitel ' + e2.k + ': ' + e2.t + '</small>' : '');
 });
 addEventListener('resize', () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); ren.setSize(innerWidth, innerHeight); });
 const start = Math.min(D.schritte.length, Math.max(1, parseInt(location.hash.slice(1)) || 1)) - 1;
