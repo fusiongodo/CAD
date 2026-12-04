@@ -158,7 +158,7 @@ Warteschlange → Produkte → Fertig → Protokoll (eingeklappt, dort auch der 
 ```
 /root/druckwart/            Dockerfile, start.sh, compose.yml (Kopien aus diesem Ordner), .env (Passwort-Hash, Hosts)
 /root/druckwart/data/       config.json (Drucker-IP, Seriennummer, Access-Code, ntfy), zustand.json, referenz.jpg,
-                            bilder/ (jedes Prüfbild), ssh/ (Deploy-Key), CAD/ (sparse Klon: druckqueue, produkte, bambu/dauerdruck, druckwart)
+                            bilder/ (jedes Prüfbild), ssh/ (Deploy-Key), CAD/ (sparse Klon: druckqueue, produkte, bambu/dauerdruck, bambu/profile, druckwart; neuer Ordner, den der Druckwart braucht → `git sparse-checkout add …` dort)
 cd /root/druckwart && docker compose up -d --build      # starten / nach Dockerfile-Änderung
 docker compose restart druckwart                        # nach Code-Änderung (Code kommt per git pull beim Start)
 docker compose logs -f druckwart

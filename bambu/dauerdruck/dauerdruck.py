@@ -248,7 +248,10 @@ PROFILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'profil
 
 def materialien():
     """Materialien, für die ein Filament-Profil (bambu/profile/filament_<MAT>.json) da ist."""
-    return sorted(f[9:-5] for f in os.listdir(PROFILE) if f.startswith('filament_') and f.endswith('.json'))
+    try:      # fehlt der Ordner (z. B. Sparse-Checkout im Druckwart), nur kein Umstellen, nie ein Absturz
+        return sorted(f[9:-5] for f in os.listdir(PROFILE) if f.startswith('filament_') and f.endswith('.json'))
+    except OSError:
+        return []
 
 
 def material_wechseln(pfad, mat):
