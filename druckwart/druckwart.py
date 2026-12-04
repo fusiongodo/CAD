@@ -739,7 +739,7 @@ def job_info(stem):
     dd_datei = dauer_datei(meta)
     info = dd.druckinfo(str(dd_datei)) if dd_datei else {}
     auto = meta.get('auto') or ''
-    sperre_support = auto.startswith('nein') and 'Support' in auto
+    sperre_support = auto.startswith('nein') and 'Slice baut Support' in auto
     return {'job': stem, 'ordner': st, 'titel': meta.get('titel', stem), 'notiz': body.strip()[:300],
             'gehoert': produkte_status()[1].get(job_schluessel(stem), []),
             'dauer_min': round(info.get('sekunden', 0) / 60), 'gramm': round(info.get('gramm', 0)),
@@ -1095,7 +1095,7 @@ def jobs_zusammenlegen(auswahl, platten_keys=()):
             except BaseException as e:
                 return zuruecknehmen('Slicen fehlgeschlagen (%s).' % (str(e) or e.__class__.__name__))
             auto = dq.parse(jp)[0].get('auto', '')
-            if auto.startswith('nein') and 'Support' not in auto:
+            if auto.startswith('nein') and 'Slice baut Support' not in auto:
                 return zuruecknehmen('Slicen fehlgeschlagen: %s.' % auto.split('–', 1)[-1].strip())
         finally:
             ziel.unlink(missing_ok=True)
@@ -1131,6 +1131,131 @@ def jobs_zusammenlegen(auswahl, platten_keys=()):
     info = job_info(name)
     info['meldungen'] = meldungen
     return info
+
+
+# ---------------------------------------------------------------- Fertige Jobs nochmal drucken (Alex 04.12.)
+
+NOCHMAL_WEG = ('fertig_um', 'zusammen_in', 'aus', 'ergebnis_vorher', 'beobachtung', 'kuehlen', 'auto_ohne_block')
+
+
+def _nochmal_anlegen(stem, halten):
+    """Kopie eines fertigen Jobs als neuer Job in offen/ (unter git_sperre, ohne Commit). Der fertige Job bleibt, wie er
+    ist. Gibt (neuer Stem, Pfad) oder {'fehler': …} zurück."""
+    import re
+    s, p = job_pfad(stem, ['erledigt'])
+    if not p:
+        return {'fehler': '%s ist nicht (mehr) unter „Fertig“' % stem}
+    text = p.read_text(encoding='utf-8')
+    m = re.match(r'---\n(.*?)\n---\n?(.*)', text, re.S)
+    if not m:
+        return {'fehler': '%s: Jobdatei nicht lesbar' % stem}
+    meta, _ = dq.parse(p)
+    heute = datetime.date.today().isoformat()
+    rest = re.sub(r'-nochmal(-\d+)?$', '', re.sub(r'^\d+-\d{4}-\d\d-\d\d-', '', stem))
+    basis = '%s-%s-%s-nochmal' % (meta.get('prio') or '2', heute, rest)
+    neu, i = basis, 2
+    while job_pfad(neu)[1]:
+        neu, i = '%s-%d' % (basis, i), i + 1
+    setzen = {'angelegt': heute, 'drucker': '', 'gedruckt_am': '', 'ergebnis': '', 'drucker_wunsch': '',
+              'halten': halten or ''}
+    zeilen = []
+    for z in m.group(1).split('\n'):
+        k = z.split(':', 1)[0]
+        if not z.startswith((' ', '\t')) and k in NOCHMAL_WEG:
+            continue
+        if not z.startswith((' ', '\t')) and k in setzen:
+            z = ('%s: %s' % (k, setzen.pop(k))).rstrip()
+        zeilen.append(z)
+    zeilen += [('%s: %s' % kv).rstrip() for kv in setzen.items()]
+    body = '\n'.join(z for z in m.group(2).split('\n') if not z.startswith('**Alex ')).strip()
+    titel = meta.get('titel', stem)
+    kopf = 'Nochmal gedruckt (%s) aus erledigt/%s.' % (time.strftime('%d.%m. %H:%M'), stem)
+    if meta.get('aus'):
+        kopf += ' Enthielt: %s.' % ', '.join(kurztitel(titel_von(x)) for x in meta['aus'].split(',') if x.strip())
+    q = dq.Q / 'offen' / (neu + '.md')
+    q.write_text('---\n%s\n---\n\n%s\n%s' % ('\n'.join(zeilen), kopf, ('\n' + body + '\n') if body else ''),
+                 encoding='utf-8')
+    log('Nochmal drucken: %s → %s' % (titel, neu))
+    return neu, q
+
+
+def _nochmal_brim(q):
+    """Alte Druckdatei mit Brim (vor dem 04.12. geslict)? Dann neu vorbereiten: ohne_brim + Prüfung (Alex: nie Brim)."""
+    meta, _ = dq.parse(q)
+    auto = meta.get('auto') or ''
+    if auto.startswith('nein'):
+        if 'Brim' not in auto:
+            return ''
+    elif not auto or not (REPO / auto).exists():
+        return ''
+    else:
+        try:
+            if not dd.brim_pruefen(str(REPO / auto)):
+                return ''
+        except Exception as e:
+            log('Brim-Prüfung %s: %s' % (q.stem, e))
+    for k in ('auto', 'auto_dauer_min', 'auto_gramm', 'auto_material'):
+        dq.set_field(q, k, '')
+    log('Nochmal drucken: %s hatte Brim, wird ohne Brim neu vorbereitet' % q.stem)
+    try:
+        dq.auto_vorbereiten(q)
+    except Exception as e:
+        dq.set_field(q, 'auto', 'nein – Neu vorbereiten fehlgeschlagen: %s' % str(e)[:100])
+    a2 = dq.parse(q)[0].get('auto') or ''
+    return 'ohne Brim neu geslict' if a2 and not a2.startswith('nein') else 'nicht druckbar: ' + a2[4:].strip(' –-')
+
+
+def jobs_nochmal(stems, halten=False):
+    """Knopf „Nochmal drucken“ unter „Fertig“: je fertigem Job ein neuer Job in der Warteschlange.
+    halten=True: wartet auf die Vorschau (ein Job, Dialog öffnet sich), sonst druckt die Automatik ihn wie jeden Job."""
+    stems = list(dict.fromkeys(stems or []))
+    if not stems:
+        return {'fehler': 'Keinen fertigen Job ausgewählt'}
+    pull(True)
+    neu, meld = [], []
+    with git_sperre:
+        for stem in stems:
+            erg = _nochmal_anlegen(stem, 'ja – nochmal aus „Fertig“, wartet auf deine Vorschau' if halten else '')
+            if isinstance(erg, dict):
+                for _, q in neu:
+                    q.unlink(missing_ok=True)
+                return erg
+            neu.append(erg)
+    for n, q in neu:      # Neuslicen dauert: außerhalb der git_sperre (wie beim Zusammenlegen)
+        m = _nochmal_brim(q)
+        if m:
+            meld.append('%s: %s' % (kurztitel(dq.parse(q)[0].get('titel', n)), m))
+    commit('nochmal: %s' % ', '.join(n for n, _ in neu))
+    return {'jobs': [n for n, _ in neu], 'job': neu[0][0], 'meldungen': meld}
+
+
+def nochmal_zusammenlegen(fertige, auswahl, platten_keys):
+    """Fertige Jobs angehakt + „Zusammenlegen“: erst als gehaltene Jobs zurück, dann wie offene Jobs zusammenlegen.
+    Klappt das Zusammenlegen nicht, verschwinden die Kopien wieder (Warteschlange wie vorher)."""
+    fertige = list(dict.fromkeys(fertige or []))
+    if not fertige:
+        return jobs_zusammenlegen(auswahl, platten_keys)
+    if len(fertige) + len(auswahl or []) + len(platten_keys or []) < 2:
+        return {'fehler': 'Mindestens zwei Jobs oder Druckplatten anhaken'}
+    pull(True)
+    neu = []
+    with git_sperre:
+        for stem in fertige:
+            erg = _nochmal_anlegen(stem, 'ja – nochmal aus „Fertig“, wird zusammengelegt')
+            if isinstance(erg, dict):
+                for _, q in neu:
+                    q.unlink(missing_ok=True)
+                return erg
+            neu.append(erg)
+    commit('nochmal (zum Zusammenlegen): %s' % ', '.join(n for n, _ in neu))
+    erg = jobs_zusammenlegen(list(auswahl or []) + [n for n, _ in neu], platten_keys)
+    if isinstance(erg, dict) and erg.get('fehler'):
+        with git_sperre:
+            for n, _ in neu:
+                for st in ('offen', 'verworfen'):
+                    (dq.Q / st / (n + '.md')).unlink(missing_ok=True)
+        commit('nochmal zurückgenommen (Zusammenlegen ging nicht): %s' % ', '.join(n for n, _ in neu))
+    return erg
 
 
 def job_trennen(stem):
@@ -1263,7 +1388,7 @@ def job_freigeben(stem, wunsch=''):
             return 'Job nicht (mehr) in der Warteschlange'
         meta, _ = dq.parse(p)
         auto = meta.get('auto') or ''
-        if auto.startswith('nein') and 'Support' in auto:
+        if auto.startswith('nein') and 'Slice baut Support' in auto:
             # Alex hat den Support in der Vorschau gesehen und bestätigt
             dd_datei = dauer_datei(meta)
             if not dd_datei:
@@ -1326,8 +1451,10 @@ def platte_rechnen(rel):
         else:
             sliced = d / 'sliced.gcode.3mf'
             quelle = src
-            if lade_cfg().get('brim_aus', True):   # wie beim Drucken (dd.vorbereiten), sonst stimmen Zeit/Vorschau nicht
+            try:                                   # wie beim Drucken (dd.vorbereiten): nie Brim (Alex 04.12.)
                 quelle = Path(dd.ohne_brim(str(src), str(d))[0])
+            except SystemExit:
+                pass
             subprocess.run([dd.BAMBU, '--slice', '0', '--outputdir', str(d), '--export-3mf', 'sliced.gcode.3mf', str(quelle)],
                            capture_output=True, text=True, timeout=600)
         if not sliced.exists():
@@ -2539,7 +2666,9 @@ def aktion(a, job=None, d=None):
     elif a == 'zusammen_vorbereiten':
         return zusammen_vorbereiten(d.get('teile') or [])
     elif a == 'jobs_zusammenlegen':
-        return jobs_zusammenlegen(d.get('jobs') or [], d.get('teile') or [])
+        return nochmal_zusammenlegen(d.get('fertige') or [], d.get('jobs') or [], d.get('teile') or [])
+    elif a == 'jobs_nochmal':
+        return jobs_nochmal(d.get('jobs') or [], bool(d.get('halten')))
     elif a == 'job_trennen':
         return job_trennen(job or d.get('job'))
     elif a == 'platte_bambu':
@@ -2649,10 +2778,17 @@ def status_json():
                              'drucker': meta.get('drucker', '').replace('(Druckwart)', '').strip(),
                              'kommentar': kommentar, 'kommentiert': bool(komm),
                              'beobachtung': meta.get('beobachtung', ''),
+                             '_meta': meta,
                              '_sort': (meta.get('gedruckt_am', ''), fertig_uhrzeit(meta), pf.stat().st_mtime)})
     erledigt.sort(key=lambda e: e['_sort'], reverse=True)
-    for e in erledigt:
+    for i, e in enumerate(erledigt):
         e.pop('_sort')
+        meta = e.pop('_meta')
+        if i < 20:                    # Haken unter „Fertig“: zusammenlegbar wie ein offener Job? (Alex 04.12.)
+            try:
+                e['zus'] = zus_quelle(meta)[1]
+            except Exception as x:
+                e['zus'] = {'ok': False, 'grund': 'Datei nicht lesbar (%s)' % x.__class__.__name__}
     return {'jetzt': jetzt, 'schieben_aus': schieben_aus(), 'plaetze': plaetze, 'jobs': jobs, 'erledigt': erledigt[:20], 'log': log_zeilen[-20:],
             'produkte': produkte}
 

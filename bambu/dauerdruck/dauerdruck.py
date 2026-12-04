@@ -41,7 +41,6 @@ STANDARD = {
     'kuehlen_min': 12,        # Mindest-Wartezeit nach Druckende mit allen Lüftern
     'min_hoehe_abbruch': 10,  # nach Abbruch erst ab dieser Resthöhe abräumen (02.12.: flache Reste gingen 3x nicht runter)
     'min_hoehe': 5,           # flacher wird nicht geschoben: nur die Düsenspitze träfe die Kante (Hotend-Last, rutscht drüber)
-    'brim_aus': True,         # beim Slicen Brim abschalten (mehr Haftung = Platte rutscht mit statt Teil)
     'kuehl_abstand': 10,      # beim Kühlen: Düse so viel mm über dem Teil (Bett hoch, damit die Lüfter wirken)
     'kuehl_temp': 28,         # danach warten, bis das Bett so kalt ist (°C); großflächige Teile ziehen sonst die Platte mit
     'kurz_unter_flaeche': 4000,  # Haftfläche erste Schicht (mm²) darunter: kurz kühlen, nicht auf kuehl_temp warten.
@@ -216,7 +215,7 @@ def ohne_brim(quelle, ordner):
     try:
         ps = json.loads(zin.read('Metadata/project_settings.config'))
     except (KeyError, ValueError):
-        return quelle, None
+        raise SystemExit('3MF ohne Projekteinstellungen: in Bambu Studio als Projekt speichern, dann ohne Brim geslict')
     ms = zin.read('Metadata/model_settings.config').decode() if 'Metadata/model_settings.config' in zin.namelist() else ''
     obj = re.findall(r'<metadata key="brim_type" value="([^"]*)"', ms)
     alt = ps.get('brim_type', 'no_brim')
@@ -225,6 +224,8 @@ def ohne_brim(quelle, ordner):
     ps['brim_type'] = 'no_brim'
     ps['brim_width'] = '0'
     ps['raft_first_layer_expansion'] = '0'
+    ps.update(raft_layers='0', prime_tower_brim_width='0', skirt_loops='0', draft_shield='disabled')
+    ms = re.sub(r'<metadata key="raft_layers" value="[^"]*"', '<metadata key="raft_layers" value="0"', ms)
     ms = re.sub(r'<metadata key="brim_type" value="[^"]*"', '<metadata key="brim_type" value="no_brim"', ms)
     ms = re.sub(r'<metadata key="brim_width" value="[^"]*"', '<metadata key="brim_width" value="0"', ms)
     ms = re.sub(r'<metadata key="raft_first_layer_expansion" value="[^"]*"',
@@ -242,33 +243,56 @@ def ohne_brim(quelle, ordner):
     return ziel, war
 
 
+def _zahl(v):
+    """Zahl aus dem Config-Dump; nicht lesbar zählt als Fund (lieber sperren als Brim drucken)."""
+    try:
+        return float(str(v).strip().rstrip('%') or 0)
+    except ValueError:
+        return 1.0
+
+
 def brim_pruefen(pfad):
     """Brim-Kontrolle jeder Druckdatei (Alex 04.12.: nie wieder Brim). Gibt '' zurück oder den Fund:
-    Brim-Bahnen im G-Code, Brim in den Einstellungen (global/je Objekt) oder verbreiterte erste Support-Lage."""
+    Brim-/Skirt-Bahnen, Brim in den Einstellungen (global/je Objekt), verbreiterte erste Stütz-Lage, Raft,
+    Brim am Prime-Tower. Texte ohne das Wort „Support“ (sonst hielte job_info es für die Support-Sperre)."""
     try:
         z = zipfile.ZipFile(pfad)
-    except (zipfile.BadZipFile, FileNotFoundError) as e:
+        namen = z.namelist()
+        funde, stuetzen = [], False
+        for n in namen:
+            if re.fullmatch(r'Metadata/plate_\d+\.gcode', n):
+                g = z.read(n).decode(errors='ignore')
+                if re.search(r'^; FEATURE: (Brim|Skirt)', g, re.M | re.I):
+                    funde.append('Brim-Bahnen')
+                stuetzen = stuetzen or bool(re.search(r'^; FEATURE: Support', g, re.M))
+                wert = lambda k: (re.search(r'^; %s = (.*)$' % k, g, re.M) or [None, None])[1]
+                bt = wert('brim_type')
+                if bt is not None and bt.strip() != 'no_brim':
+                    funde.append('brim_type = %s' % bt.strip())
+                v = wert('raft_first_layer_expansion')
+                if stuetzen and v is not None and _zahl(v) != 0:
+                    funde.append('erste Stütz-Lage verbreitert (raft_first_layer_expansion = %s)' % v.strip())
+                v = wert('raft_layers')
+                if v is not None and _zahl(v) != 0:
+                    funde.append('Raft (raft_layers = %s)' % v.strip())
+                v = wert('prime_tower_brim_width')
+                if re.search(r'^; FEATURE: Prime tower', g, re.M | re.I) and v is not None and _zahl(v) != 0:
+                    funde.append('Brim am Prime-Tower')
+                for k in ('tree_support_brim_width', 'tree_support_auto_brim'):     # Orca
+                    v = wert(k)
+                    if stuetzen and v is not None and _zahl(v) != 0:
+                        funde.append('%s = %s' % (k, v.strip()))
+        if 'Metadata/model_settings.config' in namen:
+            ms = z.read('Metadata/model_settings.config').decode(errors='ignore')
+            if any(v != 'no_brim' for v in re.findall(r'<metadata key="brim_type" value="([^"]*)"', ms)):
+                funde.append('Brim an einem Objekt')
+            if stuetzen and any(_zahl(v) != 0 for v in
+                                re.findall(r'<metadata key="raft_first_layer_expansion" value="([^"]*)"', ms)):
+                funde.append('Stütz-Verbreiterung an einem Objekt')
+            if any(_zahl(v) != 0 for v in re.findall(r'<metadata key="raft_layers" value="([^"]*)"', ms)):
+                funde.append('Raft an einem Objekt')
+    except (zipfile.BadZipFile, OSError, ValueError, KeyError) as e:
         return 'Datei nicht lesbar (%s)' % e.__class__.__name__
-    funde, support = [], False
-    for n in z.namelist():
-        if re.fullmatch(r'Metadata/plate_\d+\.gcode', n):
-            g = z.read(n).decode(errors='ignore')
-            if re.search(r'^; FEATURE: (Brim|Skirt)', g, re.M | re.I):
-                funde.append('Brim-Bahnen')
-            support = support or bool(re.search(r'^; FEATURE: Support', g, re.M))
-            m = re.search(r'^; brim_type = (.*)$', g, re.M)
-            if m and m.group(1).strip() != 'no_brim':
-                funde.append('brim_type = %s' % m.group(1).strip())
-            m = re.search(r'^; raft_first_layer_expansion = (.*)$', g, re.M)
-            if support and m and float(m.group(1).strip() or 0) != 0:
-                funde.append('erste Support-Lage verbreitert (raft_first_layer_expansion = %s)' % m.group(1).strip())
-    if 'Metadata/model_settings.config' in z.namelist():
-        ms = z.read('Metadata/model_settings.config').decode(errors='ignore')
-        if any(v != 'no_brim' for v in re.findall(r'<metadata key="brim_type" value="([^"]*)"', ms)):
-            funde.append('Brim an einem Objekt')
-        if support and any(float(v or 0) != 0 for v in
-                           re.findall(r'<metadata key="raft_first_layer_expansion" value="([^"]*)"', ms)):
-            funde.append('Support-Verbreiterung an einem Objekt')
     return ', '.join(dict.fromkeys(funde))
 
 
@@ -313,8 +337,6 @@ def vorbereiten(quelle, ziel, cfg):
     meldungen = []
     if brim_weg:
         meldungen.append('Brim abgeschaltet (war %s): weniger Haftung, Teil statt Platte rutscht' % brim_weg)
-    elif quelle.endswith('.gcode.3mf') and re.search(r'^; brim_type = (?!no_brim)', gcode, re.M):
-        meldungen.append('WARNUNG: schon geslict MIT Brim, haftet stärker (Platte kann mitrutschen)')
     flaeche = haftflaeche(gcode)
     if flaeche is not None and flaeche < cfg.get('kurz_unter_flaeche', 0):
         cfg = dict(cfg, kuehlen_min=cfg['kurz_kuehlen_min'], kuehl_temp=0)
@@ -754,6 +776,9 @@ def main():
     if a.befehl == 'drucken':
         if not a.datei.endswith('.gcode.3mf'):
             raise SystemExit('Erst vorbereiten (oder lauf nehmen)')
+        g = brim_pruefen(a.datei)
+        if g:
+            raise SystemExit('Nicht gedruckt, Brim (%s): Projekt-3MF neu vorbereiten' % g)
         m = Mqtt(cfg)
         name = hochladen(a.datei, cfg)
         m.starten(name)

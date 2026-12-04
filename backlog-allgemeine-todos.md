@@ -103,3 +103,11 @@ gedruckt auf schon verschobener Platte). Schon umgesetzt: Brim aus, Bett beim K�
      und lässt sich leichter abschieben oder lösen.
    - Kandidat: Bambu „Raft“ bzw. Stützen mit `support_top_z_distance`, automatisch nur bei hoher Fläche und geringer Höhe.
      Abwägen: Mehr Material, Unterseite rauer, Unterbau bleibt ggf. auf der Platte liegen.
+6. **Ausnahme vom Brim-Verbot: dicker, steifer Brim für hohe, schmale Teile** (angelegt 04.12.2026, in der nächsten Zeitlücke von selbst)
+   - Seit 04.12. gilt: nie Brim (FarmLoop-Heber löst dünne Brims nicht; `ohne_brim` + `brim_pruefen` sperren jeden Brim,
+     auch Stütz-Verbreiterung und Raft, damit ist auch Punkt 5 gerade gesperrt).
+   - Alex: Manche Teile (sehr hoch, sehr kleine Auflage) brauchen doch einen Brim. Der muss dann mindestens 2 bis 3 mm
+     dick sein, damit er steif genug ist und sich beim Hebeln/Schieben als Ganzes löst.
+   - Umsetzung: Option je Job/Teil (z. B. `brim: dick`), Brim als eigene, mehrlagige Geometrie (Kragen ums Teil, 2–3 mm
+     hoch) statt Bambu-Brim; `brim_pruefen` lässt nur diese ausdrücklich freigegebene Form durch.
+   - Aktuell gibt es keine solchen Teile. **Alex 04.12.: In der nächsten Zeitlücke selbst angehen, ohne erneute Ansage.**

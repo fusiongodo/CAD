@@ -30,7 +30,7 @@ Spiegelung bei leerem Bett 5 % ergeben → Fehlalarm, Nachschieben und Abräumen
 Der Abschiebeblock fährt jetzt die Düse über die Teilmitte und das Bett auf Teilhöhe + `kuehl_abstand` (10 mm), dann laufen die Lüfter.
 Beim Abräumen über den Druckwart ebenso (Düse hinten geparkt). Gilt für neu vorbereitete Jobs.
 
-**Brim aus (02.12.):** `dauerdruck.vorbereiten` slict Projekt-3MFs ohne Brim (`brim_aus`, Projekt- und Objekteinstellung). Mehr Haftfläche
+**Brim aus (02.12.):** `dauerdruck.vorbereiten` slict Projekt-3MFs ohne Brim (immer, seit 04.12. ohne Schalter; auch Stütz-Verbreiterung, Raft, Skirt; `brim_pruefen` vor jedem Upload). Mehr Haftfläche
 heißt: das Teil hält fester als die Magnetplatte, beim Schieben rutscht die Platte. Schon geslicte Dateien mit Brim → Warnung.
 
 **Kein automatisches Nachschieben (02.12.):** Liegt nach dem Abschieben noch etwas auf dem Bett, ist meist die Platte mitgerutscht. Nachschieben

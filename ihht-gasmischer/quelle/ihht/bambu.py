@@ -5,7 +5,9 @@ import json, os, uuid, zipfile
 
 TEMPLATE = os.environ.get('BAMBU_VORLAGE', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'druck', 'passungsraster.3mf'))
 PROC = {'layer_height': '0.2', 'wall_loops': '4', 'sparse_infill_density': '40%', 'enable_support': '0',
-        'brim_type': 'outer_only', 'brim_width': '5'}
+        'brim_type': 'no_brim', 'brim_width': '0', 'raft_first_layer_expansion': '0'}
+KEIN_BRIM = {'brim_type': 'no_brim', 'brim_width': '0', 'raft_first_layer_expansion': '0', 'raft_layers': '0',
+             'skirt_loops': '0'}
 FIL_PREFIX = ('close_fan_the_first_x_layers', 'textured_plate_temp', 'hot_plate_temp')
 
 
@@ -31,7 +33,8 @@ def write_3mf(PRINT, out3, proc=None, template=TEMPLATE, abschieben=True):
     zin = zipfile.ZipFile(template)
     files, objs, ov = {}, [], {}
     for i, (name, m, x, y, *rest) in enumerate(PRINT):
-        ov[2 * i + 2] = rest[0] if rest else {}
+        # Alex 04.12.: nie Brim, auch nicht je Objekt (FarmLoop-Heber löst ihn nicht)
+        ov[2 * i + 2] = {k: v for k, v in (rest[0] if rest else {}).items() if k not in KEIN_BRIM}
         files['3D/Objects/part_%d.model' % i] = mesh_xml(m, 2 * i + 1)
         objs.append((2 * i + 2, i, x, y, name, len(m.faces)))
     tpl = zin.read('3D/3dmodel.model').decode()
@@ -67,6 +70,7 @@ def write_3mf(PRINT, out3, proc=None, template=TEMPLATE, abschieben=True):
                                              ''.join(' <object id="%d">\n  <cut_id id="0" check_sum="1" connectors_cnt="0"/>\n </object>\n' % (i + 1) for i in range(len(objs))) + '</objects>\n')
     d = json.loads(zin.read('Metadata/project_settings.config'))
     proc = dict(PROC, **(proc or {}))
+    proc.update(KEIN_BRIM)   # egal was der Aufrufer will: kein Brim (Alex 04.12.)
     d.update(proc)
     nfil = len(d['filament_settings_id'])
     fil = {k for k in proc if k.startswith(FIL_PREFIX)}                 # Filament-Werte (Liste je Filament) -> Filament-Diff
