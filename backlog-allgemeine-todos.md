@@ -111,3 +111,9 @@ gedruckt auf schon verschobener Platte). Schon umgesetzt: Brim aus, Bett beim K�
    - Umsetzung: Option je Job/Teil (z. B. `brim: dick`), Brim als eigene, mehrlagige Geometrie (Kragen ums Teil, 2–3 mm
      hoch) statt Bambu-Brim; `brim_pruefen` lässt nur diese ausdrücklich freigegebene Form durch.
    - Aktuell gibt es keine solchen Teile. **Alex 04.12.: In der nächsten Zeitlücke selbst angehen, ohne erneute Ansage.**
+7. **Druckplatte mit Überhang auf beiden Seiten (Heber links und rechts)** (angelegt 04.12.2026)
+   - Vorbild: AutoClear (Bett ganz runter, Platte hebt sich an einer Seite; Lüfter im Unterbau).
+   - Heute hebt der Bieger nur eine Ecke/Seite. Problem 04.12.: Lag das Teil diagonal (links oben → rechts unten) und wurde
+     links unten hochgebogen, lief die Biegung quer zur Teildiagonale, das Teil löste sich nicht.
+   - Wunsch Alex: Platte steht auf beiden Seiten über, damit man von beiden Seiten hochhebeln kann (Heber je Seite oder
+     wahlweise die Seite, deren Biegung zur Teilausrichtung passt).
