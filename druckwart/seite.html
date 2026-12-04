@@ -583,28 +583,35 @@ function matChip(m) {
 }
 const MATERIALIEN = ['PLA', 'PETG', 'TPU', 'ABS', 'ASA', 'PC', 'PA'];
 // Material unbekannt: Dropdown statt Chip (Alex 04.12.: „wenn kein Material steht, will ich ein Dropdown“)
-function matWahl(m, art, daten, aenderbar) {
+function matWahl(m, art, daten, aenderbar, optionen) {
   if (m && !aenderbar) return matChip(m);
   const k = String(m || '').split(' / ')[0];
+  const opts = optionen || MATERIALIEN;
   const attr = Object.entries(daten).map(([k, v]) => `data-${k}="${esc(typeof v === 'string' ? v : JSON.stringify(v))}"`).join(' ');
-  return `<select class="chip matwahl mat mat-${esc(k || 'unbekannt')}" title="${k ? 'Material von Hand gesetzt: hier ändern' : 'Material unbekannt: hier festlegen'}" data-art="${art}" ${attr}
-      onclick="event.stopPropagation()" onchange="matFestlegen(this)"><option value="">⚠ Material ?</option>${MATERIALIEN.map(x => `<option ${x === k ? 'selected' : ''}>${x}</option>`).join('')}</select>`;
+  return `<select class="chip matwahl mat mat-${esc(k || 'unbekannt')}" title="${optionen ? 'Material umstellen: Filament-Profil wird getauscht und neu geslict' : k ? 'Material von Hand gesetzt: hier ändern' : 'Material unbekannt: hier festlegen'}" data-art="${art}" ${attr}
+      onclick="event.stopPropagation()" onchange="matFestlegen(this)">${k && optionen ? '' : '<option value="">⚠ Material ?</option>'}${(k && !opts.includes(k) ? [k, ...opts] : opts).map(x => `<option ${x === k ? 'selected' : ''}>${x}</option>`).join('')}</select>`;
 }
 // Produktteil: Material aus der Druckdatei, sonst von Hand; weichen beide ab, Hinweis
 function matTeil(pr, gruppe) {
   const t0 = gruppe[0], datei = ((t0.platte || {}).material || '').toUpperCase().split(/\s*[,/]\s*/).filter(Boolean)[0] || '';
   const hand = t0.material_hand || '';
   if (datei && hand && datei !== hand) return matChip(datei) + `<div class="klein" style="color:var(--gelb);font-weight:600" title="Stückliste sagt ${esc(hand)}, die Druckdatei ist für ${esc(datei)} eingestellt">Datei: ${esc(datei)}, gewollt ${esc(hand)}</div>`;
+  const rel = t0.druckdatei || '';
+  if (rel.endsWith('.3mf') && !rel.endsWith('.gcode.3mf') && S && S.materialien)      // Projekt-3MF: Filament umstellbar
+    return matWahl(datei || hand, 'platte', {datei: rel}, true, S.materialien);
   return matWahl(t0.material, 'teil', {produkt: pr.id, teile: gruppe.map(t => t.id)}, !datei);
 }
 async function matFestlegen(sel) {
   letzterKnopf = sel;
-  const body = sel.dataset.art === 'job'
-    ? {aktion: 'job_material', job: sel.dataset.job, material: sel.value}
+  const art = sel.dataset.art, umst = sel.dataset.umst === '1';
+  const body = art === 'job' ? {aktion: 'job_material', job: sel.dataset.job, material: sel.value}
+    : art === 'platte' ? {aktion: 'platte_material', datei: sel.dataset.datei, material: sel.value}
     : {aktion: 'teil_material', produkt: sel.dataset.produkt, teile: JSON.parse(sel.dataset.teile || '[]'), material: sel.value};
+  if (art === 'platte' || umst) zeige(`Stelle auf ${sel.value} um${umst ? ' und slice neu (ca. 1 min)' : ''} …`);
   const d = await post(body);
   if (d.netzfehler) return;
   zeige(d.ergebnis || 'ok'); produkteStand = ''; laden();
+  if (sel.dataset.dlg && dlgJob === sel.dataset.job) vorschauDlg(dlgJob);
 }
 async function materialSetzen(platz, sel) {
   letzterKnopf = sel;
@@ -1281,7 +1288,7 @@ async function dlgZeigen(d, neu) {
     ${(d.gehoert || []).map(g => `<div class="gehoert">${esc(g)}</div>`).join('')}
     ${(d.aus || []).length ? `<div class="gehoert">enthält: ${d.aus.map(a => esc(a.titel)).join(' · ')}</div>` : ''}
     ${(d.meldungen || []).length ? `<div class="leise" style="font-size:12px">${d.meldungen.map(esc).join('<br>')}</div>` : ''}
-    <div class="zeile"><b>${d.dauer_min ? dauer(d.dauer_min) : '–'}</b> · ${matChip(d.material)} · ${d.gramm || '?'} g</div>
+    <div class="zeile"><b>${d.dauer_min ? dauer(d.dauer_min) : '–'}</b> · ${offen && d.material_umstellbar && S && S.materialien ? matWahl(d.material, 'job', {job: d.job, umst: '1', dlg: '1'}, true, S.materialien) : matChip(d.material)} · ${d.gramm || '?'} g</div>
     ${offen ? '<div class="zeile" id="dlg-fertig"></div>' : ''}
     ${d.support ? '<div class="warn"><b>Druck baut Support</b> (grün in der Ansicht). Prüf die Lage der Teile. Mit „Ja, drucken“ bestätigst du den Support.</div>'
                 : (d.support === false ? '<div class="zeile" style="color:var(--gruen)">Ohne Support.</div>' : '')}
@@ -1337,7 +1344,7 @@ document.addEventListener('keydown', e => {
 
 function jobZeile(j, nr, d) {
   const zus = j.zus || {}, gewaehlt = jobWahl.has(j.job), passt = zus.ok ? jobPasstNicht(j) : '';
-  const titel = `<b>${esc(j.titel)}</b>${matWahl(j.material, 'job', {job: j.job}, !j.auto_material)} <span class="leise">· ${esc(j.projekt)}${j.prio == 1 ? ' · <b>dringend</b>' : ''}</span>`;
+  const titel = `<b>${esc(j.titel)}</b>${j.material_umstellbar && S && S.materialien ? matWahl(j.material, 'job', {job: j.job, umst: '1'}, true, S.materialien) : matWahl(j.material, 'job', {job: j.job}, !j.auto_material)} <span class="leise">· ${esc(j.projekt)}${j.prio == 1 ? ' · <b>dringend</b>' : ''}</span>`;
   const kopf = zus.ok
     ? `<label class="wahl" title="${passt ? esc(passt) : 'Anhaken: diesen Job mit anderen auf eine Platte legen'}"><input type="checkbox" data-job="${esc(j.job)}"
         ${gewaehlt ? 'checked' : ''} ${passt ? 'disabled' : ''} onchange="jobWaehlen(this)"><span class="pn">${titel}</span></label>`

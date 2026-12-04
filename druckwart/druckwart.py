@@ -767,7 +767,9 @@ def job_info(stem):
     return {'job': stem, 'ordner': st, 'titel': meta.get('titel', stem), 'notiz': body.strip()[:300],
             'gehoert': produkte_status()[1].get(job_schluessel(stem), []),
             'dauer_min': round(info.get('sekunden', 0) / 60), 'gramm': round(info.get('gramm', 0)),
-            'material': job_material(meta) or job_material({'auto_material': info.get('material', '')}), 'support': slice_support(dd_datei) if dd_datei else None,
+            'material': job_material(meta) or job_material({'auto_material': info.get('material', '')}),
+            'material_umstellbar': (meta.get('datei') or '').endswith('.3mf') and not (meta.get('datei') or '').endswith('.gcode.3mf'),
+            'support': slice_support(dd_datei) if dd_datei else None,
             'halten': bool(meta.get('halten')), 'wunsch': meta.get('drucker_wunsch', '') or '',
             'startbar': bool(dd_datei) and (not auto.startswith('nein') or sperre_support),
             'geaendert': bool(dd_datei) and (REPO / meta.get('datei', 'x')).exists()
@@ -1565,6 +1567,33 @@ class Vorrechner(threading.Thread):
             time.sleep(8)               # oft nachsehen: nach Speichern in Bambu Studio soll die Vorschau schnell neu sein
 
 
+def platte_material(rel, material):
+    """Material einer Druckplatte (produkte/dateien/…) umstellen: Filament-Profil in der 3MF tauschen (Alex 04.12.).
+    Der Vorrechner slict sie danach von selbst neu (Druckzeit, Bild) und übernimmt sie ins Repo."""
+    m = (material or '').strip().upper()
+    pf = (REPO / (rel or 'x')).resolve()
+    if not str(pf).startswith(str((REPO / 'produkte').resolve())) or not pf.exists():
+        return 'Datei nicht in produkte/'
+    pull(True)
+    with git_sperre:
+        try:
+            alt = dd.material_wechseln(str(pf), m)
+        except SystemExit as e:
+            return str(e)
+        for f in PRODUKTE.glob('*.json'):            # Hand-Material der Teile dieser Platte ist jetzt überholt
+            d = json.loads(f.read_text())
+            n = 0
+            for ko in d.get('komponenten', []):
+                for t in ko.get('teile', []):
+                    if t.get('druckdatei') == rel and t.pop('material', None):
+                        n += 1
+            if n:
+                f.write_text(json.dumps(d, ensure_ascii=False, indent=2) + '\n')
+    commit('Druckplatte auf %s umgestellt: %s' % (m, rel), 'produkte')
+    log('Druckplatte %s: Material %s → %s, wird neu geslict' % (rel, alt, m))
+    return 'Auf %s umgestellt. Druckzeit und Bild werden neu berechnet (ca. 1 min).' % m
+
+
 def teil_material_setzen(produkt, teile, material):
     """Material eines Produktteils (oder aller Teile einer Platte) von Hand: Dropdown, wo keins bekannt ist (Alex 04.12.)."""
     m = (material or '').strip().upper()
@@ -1597,19 +1626,48 @@ def teil_material_setzen(produkt, teile, material):
 
 
 def job_material_setzen(stem, material):
-    """Material eines offenen Jobs ohne bekanntes Material (einstellungen: material)."""
+    """Material eines offenen Jobs: Projekt-3MF → Filament-Profil tauschen und neu slicen (Alex 04.12.);
+    fertig geslicte Datei ohne Material → nur einstellungen: material."""
     import re
     m = (material or '').strip().upper()
     if m and m not in MATERIALIEN:
         return 'Unbekanntes Material: %s' % m
     pull(True)
+    st, p = job_pfad(stem, ['offen'])
+    if not p:
+        return 'Job nicht in der Warteschlange'
+    meta, _ = dq.parse(p)
+    datei = meta.get('datei') or ''
+    if m and datei.endswith('.3mf') and not datei.endswith('.gcode.3mf') and (REPO / datei).exists():
+        if startet_gerade(stem):
+            return 'Startet gerade auf einem Drucker, Material lässt sich nicht mehr ändern'
+        with start_sperre:            # kein Drucker nimmt den Job, solange die Datei umgebaut und neu geslict wird
+            with git_sperre:
+                try:
+                    alt = dd.material_wechseln(str(REPO / datei), m)
+                except SystemExit as e:
+                    return str(e)
+                for k in ('auto', 'auto_dauer_min', 'auto_gramm', 'auto_material'):
+                    dq.set_field(p, k, '')
+                text = re.sub(r'(?m)^  material:.*$', '  material: %s' % m, p.read_text(encoding='utf-8'), count=1)
+                p.write_text(text, encoding='utf-8')
+            log('Job %s: Material %s → %s, neu slicen' % (stem, alt, m))
+            try:
+                dq.auto_vorbereiten(p)
+            except BaseException as e:
+                dq.set_field(p, 'auto', 'nein – Neu vorbereiten fehlgeschlagen: %s' % str(e)[:100])
+        commit('Material %s: %s (neu geslict)' % (stem, m))
+        a2 = dq.parse(p)[0].get('auto') or ''
+        if a2.startswith('nein') and 'Slice baut Support' not in a2:
+            return 'Auf %s umgestellt, aber nicht druckbar: %s' % (m, a2[4:].strip(' –-'))
+        return 'Auf %s umgestellt und neu geslict' % m
     with git_sperre:
         st, p = job_pfad(stem, ['offen'])
         if not p:
             return 'Job nicht in der Warteschlange'
         meta, _ = dq.parse(p)
         if meta.get('auto_material'):
-            return 'Material steht in der Druckdatei: %s' % meta['auto_material']
+            return 'Fertig geslicte Datei (%s): Material lässt sich nur in der Projekt-3MF umstellen' % meta['auto_material']
         voll = p.read_text(encoding='utf-8')
         i = voll.find('\n---', 4)          # nur im Frontmatter ändern, nie im Text darunter
         text, rest = voll[:i], voll[i:]
@@ -1683,6 +1741,7 @@ def jobliste(mat=None):
                     'job': p.stem, 'titel': meta.get('titel', p.stem), 'projekt': meta.get('projekt', ''),
                     'prio': meta.get('prio', ''), 'dauer_min': dauer, 'gramm': meta.get('auto_gramm', ''),
                     'material': job_material(meta), 'auto_material': meta.get('auto_material', ''),
+                    'material_umstellbar': (meta.get('datei') or '').endswith('.3mf') and not (meta.get('datei') or '').endswith('.gcode.3mf'),
                     'auto': not grund, 'grund': grund, 'notiz': body.splitlines()[0] if body else '',
                     'halten': bool(meta.get('halten')), 'wunsch': meta.get('drucker_wunsch', '') or ''})
     return aus
@@ -2824,6 +2883,8 @@ def aktion(a, job=None, d=None):
         if erg == 'ok':
             automatik_fuer_freigabe(d.get('wunsch') or '')
         return erg
+    elif a == 'platte_material':
+        return platte_material(d.get('datei'), d.get('material'))
     elif a == 'teil_material':
         return teil_material_setzen(d.get('produkt'), d.get('teile') or [], d.get('material'))
     elif a == 'job_material':
@@ -2947,7 +3008,7 @@ def status_json():
                 e['zus'] = zus_quelle(meta)[1]
             except Exception as x:
                 e['zus'] = {'ok': False, 'grund': 'Datei nicht lesbar (%s)' % x.__class__.__name__}
-    return {'jetzt': jetzt, 'schieben_aus': schieben_aus(), 'plaetze': plaetze, 'jobs': jobs, 'erledigt': erledigt[:20], 'log': log_zeilen[-20:],
+    return {'jetzt': jetzt, 'schieben_aus': schieben_aus(), 'materialien': dd.materialien(), 'plaetze': plaetze, 'jobs': jobs, 'erledigt': erledigt[:20], 'log': log_zeilen[-20:],
             'produkte': produkte}
 
 

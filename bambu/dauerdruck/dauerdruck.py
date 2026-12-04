@@ -243,6 +243,60 @@ def ohne_brim(quelle, ordner):
     return ziel, war
 
 
+PROFILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'profile')
+
+
+def materialien():
+    """Materialien, für die ein Filament-Profil (bambu/profile/filament_<MAT>.json) da ist."""
+    return sorted(f[9:-5] for f in os.listdir(PROFILE) if f.startswith('filament_') and f.endswith('.json'))
+
+
+def material_wechseln(pfad, mat):
+    """Filament einer Projekt-3MF umstellen (Alex 04.12.: Material im Druckwart wechseln, dann neu slicen).
+    Alle Filament-Slots bekommen das Profil aus bambu/profile/filament_<MAT>.json (Temperaturen, Lüfter, Fluss …);
+    Brim bleibt aus. Schreibt die Datei atomar neu. Gibt das alte Material zurück."""
+    mat = (mat or '').strip().upper()
+    prof = os.path.join(PROFILE, 'filament_%s.json' % mat)
+    if not os.path.exists(prof):
+        raise SystemExit('Kein Filament-Profil für %s (da: %s)' % (mat, ', '.join(materialien())))
+    if pfad.endswith('.gcode.3mf'):
+        raise SystemExit('Fertig geslicte Datei: Material lässt sich nur in der Projekt-3MF umstellen')
+    fil = json.load(open(prof))['filament']
+    zin = zipfile.ZipFile(pfad)
+    try:
+        ps = json.loads(zin.read('Metadata/project_settings.config'))
+    except (KeyError, ValueError):
+        raise SystemExit('3MF ohne Projekteinstellungen: Material lässt sich nicht umstellen')
+    alt = ' / '.join(dict.fromkeys(ps.get('filament_type') or []))
+    nf = len(ps.get('filament_type') or [1])
+    for k, v in fil.items():
+        if k not in ps:
+            continue
+        cur = ps[k]
+        if isinstance(cur, list) and isinstance(v, list) and len(cur) % nf == 0 and len(cur) // nf == len(v):
+            ps[k] = v * nf
+        elif not isinstance(cur, list):
+            ps[k] = v
+    diff = list(ps.get('different_settings_to_system') or [])
+    for i in range(1, min(len(diff), nf + 1)):
+        diff[i] = ''                 # unverändertes Systemprofil
+    if diff:
+        ps['different_settings_to_system'] = diff
+    ps.update(brim_type='no_brim', brim_width='0', raft_first_layer_expansion='0')
+    tmp = pfad + '.tmp'
+    with zipfile.ZipFile(tmp, 'w', zipfile.ZIP_DEFLATED) as zout:
+        for n in zin.namelist():
+            if n == 'Metadata/project_settings.config':
+                zout.writestr(n, json.dumps(ps, indent=4))
+            elif re.fullmatch(r'Metadata/plate_\d+\.(gcode|gcode\.md5)', n):
+                continue             # alter G-Code passt nicht mehr zum Material
+            else:
+                zout.writestr(zin.getinfo(n), zin.read(n))
+    zin.close()
+    os.replace(tmp, pfad)
+    return alt
+
+
 def _zahl(v):
     """Zahl aus dem Config-Dump; nicht lesbar zählt als Fund (lieber sperren als Brim drucken)."""
     try:
