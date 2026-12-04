@@ -1227,6 +1227,10 @@ def eigene_datei(q):
         neu = ziel.parent / Path(auto).name          # geslicte Datei mitnehmen, sonst teilt sie der Job weiter
         shutil.copy2(REPO / auto, neu)
         dq.set_field(q, 'auto', str(neu.relative_to(REPO)))
+    elif auto.startswith('nein'):          # z. B. „Slice baut Support“: geslicte Datei für Vorschau/Freigabe mitnehmen
+        alt = dauer_datei(meta)
+        if alt is not None and alt.parent == src.parent and alt != src:
+            shutil.copy2(alt, ziel.parent / alt.name)
     log('%s: eigene Druckdatei (war geteilt: %s)' % (q.stem, datei))
     return True
 
