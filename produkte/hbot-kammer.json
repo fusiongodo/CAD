@@ -1,7 +1,7 @@
 {
   "id": "hbot-kammer",
   "name": "HBOT-Kammer (Druckteile)",
-  "stand": "2026-12-02",
+  "stand": "2026-12-04",
   "notiz": "Gedruckte Anschluss- und Ventilteile für die HBOT-Kammer; Projektordner HBOT+ ist leer, Stand nur aus dem CAD-Repo.",
   "komponenten": [
     {
@@ -13,12 +13,13 @@
           "id": "release-valve",
           "name": "Release Valve A",
           "anzahl": 1,
-          "version": "v4",
-          "quelle": "release_valve/quelle/release_valve_a_v4.fs",
+          "version": "v5",
+          "quelle": "release_valve/quelle/release_valve_a_v5_3mf.py",
           "jobs": [],
           "status": "?",
-          "druckdatei": "produkte/dateien/hbot-kammer/release_valve_a_v4_serie.3mf",
-          "notiz": "testreihen.html: Reihe v4 (3 Ø-Varianten) „Druck/Test ausstehend“, Stand Nov.; v1/v2 gedruckt"
+          "druckdatei": "produkte/dateien/hbot-kammer/release_valve_a_v5_od25_5.3mf",
+          "material": "PETG",
+          "notiz": "v4-Serie (26,1 / 25,8 / 25,5) gedruckt, alle passen; Alex wählt 25,5 (v4c). v5 = feine Lochung aus v3 (240 Tropfenlöcher Ø 1,5, 30/Gang über 8 Gänge) auf 25,5, PETG (weicher/zäher als das Gegengewinde, wenig Reibung). Druck/Test ausstehend."
         },
         {
           "id": "o2-port-adapter",

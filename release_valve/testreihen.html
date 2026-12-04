@@ -26,14 +26,29 @@
 <h1>Release Valve – Testreihen</h1>
 <p class="sub">Welche Parameterbereiche schon gedruckt/getestet sind. Neue Reihen oben anhängen, Ergebnisse direkt hier eintragen.</p>
 
-<h2>Reihe v4 – Durchmesser-Sweep für niedrigen Drehwiderstand <span class="tag open">Druck/Test ausstehend</span></h2>
+<h2>Reihe v5 – feine Lochung auf Ø 25,5, PETG <span class="tag open">Druck/Test ausstehend</span></h2>
+<div class="card">
+<p><b>Frage:</b> Hält die feine v3-Lochung (viel Fluss, viele dünne Strahlen) auf dem gewählten Ø 25,5 – und dreht das Ventil in PETG leicht genug, ohne das Gegengewinde abzureiben?</p>
+<table>
+<tr><th>Teil</th><th>Außen-Ø</th><th>Kern-Ø</th><th>Hals-Ø</th><th>Öffnungen</th><th>Material</th><th>Drehwiderstand drucklos</th><th>unter Druck</th><th>Fluss / Lautstärke</th><th>Abrieb</th></tr>
+<tr><td>v5</td><td>25,5</td><td>22,903</td><td>22,603</td><td>240 Tropfen Ø 1,5 = 424 mm²</td><td>PETG</td><td>–</td><td>–</td><td>–</td><td>–</td></tr>
+</table>
+<table>
+<tr><td>Körper</td><td>wie v4c: Kopf, Hals 10 mm (glatt, keine Hals-Langlöcher), 11 Gänge, 45°-Ein-/Anlauf, Rechtsgewinde (geprüft), Bohrung Ø 18 / Boden 2 mm</td></tr>
+<tr><td>Lochung</td><td>wie v3: Tropfen Ø 1,5, Spitze oben flach abgeschnitten (Brücke 0,62 mm), Lochachse radial, mittig im Gewindegrund entlang der Wendel, 30 pro Gang über 8 Gänge (z 16,3–34,7). Steg zwischen Nachbarlöchern an der Bohrungswand 0,38 mm (am Gewindegrund 0,90), axial 0,62 mm. Loch-Oberkante 0,18 mm unter dem Kamm: Flanken werden unten angeschnitten, Kämme bleiben ganz (geprüft: 0 mm³ Abtrag am Kamm). Nichts gegenüber v3 geändert.</td></tr>
+<tr><td>Druck</td><td>P1S 0,4, PETG Basic, strukturierte PEI (70 °C), 0,28 mm bis z 16, darüber 0,08 mm, Infill 20 %, Support AUS, kein Brim. Geslict: ca. 1 h 39 min, 12,7 g.</td></tr>
+</table>
+<p class="note">Achtung aus v1/v2: viele Lochkanten streifen die Schmiere ab. Dateien: <code>quelle/release_valve_a_v5_3mf.py</code> (nutzt den v4-Körper aus <code>release_valve_a_v4_3mf.py</code>, PETG-Schlüssel aus <code>quelle/filament_petg_p1s.json</code>) · <code>druck/release_valve_a_v5_od25_5.3mf</code></p>
+</div>
+
+<h2>Reihe v4 – Durchmesser-Sweep für niedrigen Drehwiderstand <span class="tag done">gedruckt, alle passen – 25,5 gewählt</span></h2>
 <div class="card">
 <p><b>Frage:</b> Mit welchem Außen-Ø erreicht das gedruckte Ventil den Drehwiderstand der Originalteile (auch unter Kammerdruck, mit Silikonschmiere) – bei möglichst wenig Abrieb an den Gewinden?</p>
 <table>
 <tr><th>Teil</th><th>Außen-Ø</th><th>Kern-Ø</th><th>Hals-Ø</th><th>Drehwiderstand drucklos</th><th>unter Druck</th><th>Fluss / Lautstärke</th><th>Abrieb</th></tr>
-<tr><td>v4a</td><td>26,1</td><td>23,503</td><td>23,203</td><td>–</td><td>–</td><td>–</td><td>–</td></tr>
-<tr><td>v4b</td><td>25,8</td><td>23,203</td><td>22,903</td><td>–</td><td>–</td><td>–</td><td>–</td></tr>
-<tr><td>v4c</td><td>25,5</td><td>22,903</td><td>22,603</td><td>–</td><td>–</td><td>–</td><td>–</td></tr>
+<tr><td>v4a</td><td>26,1</td><td>23,503</td><td>23,203</td><td colspan="4">passt</td></tr>
+<tr><td>v4b</td><td>25,8</td><td>23,203</td><td>22,903</td><td colspan="4">passt</td></tr>
+<tr><td><b>v4c ✓ gewählt</b></td><td><b>25,5</b></td><td>22,903</td><td>22,603</td><td colspan="4">alle drei passen; Alex wählt 25,5 → Basis für v5</td></tr>
 </table>
 <p class="note">Untergrenze: Kern-Ø des Port-Innengewindes nach Norm ≈ 24,7 mm → bei 25,5 nur noch ≈ 0,4 mm Überdeckung. Dünner nur testen, wenn 25,5 noch sicher hält.</p>
 </div>

@@ -120,7 +120,8 @@ def radial_slot(phi_deg, zc, length, height, tilt, out_len):
     return ex.transform(mtx)
 
 
-def valve(major, neck_d=None, right_hand=True):
+def valve(major, neck_d=None, right_hand=True, slots=True):
+    """slots=False: body without any openings (v5 adds the v3 holes instead)."""
     minor = major - 2 * DEPTH
     neck_d = neck_d if neck_d else round(minor - 0.3, 3)
     rmC, rmR, rN, rB = major / 2, minor / 2, neck_d / 2, BORE_D / 2
@@ -153,7 +154,7 @@ def valve(major, neck_d=None, right_hand=True):
     hex_area = lambda L, h: (L - h) * h + h * h / 2
     # neck: two staggered rows directly below the thread start (above the O-ring zone)
     rows = [z_neck - 1.25, z_neck - 1.25 - NECK_ROW_PITCH]
-    for ri, zc in enumerate(rows):
+    for ri, zc in enumerate(rows if slots else []):
         for i in range(NECK_SLOTS_PER_ROW):
             phi = i * 360 / NECK_SLOTS_PER_ROW + ri * 180 / NECK_SLOTS_PER_ROW
             cuts.append(radial_slot(phi, zc, NECK_SLOT_L, SLOT_H, 0.0, out))
@@ -162,7 +163,7 @@ def valve(major, neck_d=None, right_hand=True):
     hand = 1 if right_hand else -1
     tilt = hand * math.atan(P / (2 * math.pi * (rmR + rmC) / 2))
     k = 0
-    while True:
+    while slots:
         zc = z_neck + P / 2 + k * P / THR_SLOTS_PER_TURN
         if zc + SLOT_H / 2 + 0.2 > z_zone:
             break
@@ -170,7 +171,8 @@ def valve(major, neck_d=None, right_hand=True):
         info["area_thread_mm2"] += hex_area(THR_SLOT_L, SLOT_H)
         k += 1
     info["thread_slots"] = k
-    body = body - Manifold.batch_boolean(cuts, __import__("manifold3d").OpType.Add)
+    if cuts:
+        body = body - Manifold.batch_boolean(cuts, __import__("manifold3d").OpType.Add)
 
     info.update(major=major, minor=round(minor, 3), neck_d=neck_d, height=round(z_tip, 3), z_zone=round(z_zone, 2),
                 z_neck=z_neck, neck_slot_z=(round(rows[1] - SLOT_H / 2, 2), round(rows[0] + SLOT_H / 2, 2)),
@@ -212,14 +214,17 @@ def object_model_xml(mf):
     return out.getvalue(), len(f)
 
 
-def write_3mf(path, parts, template):
-    """parts: list of (name, manifold, x, y, z_fine) - z_fine: start of the 0.08 mm range. Positions are plate coordinates (P1S bed 256 x 256)."""
+def write_3mf(path, parts, template, title="Release valve A v4 series", plate="Release valve A v4", adjust=None):
+    """parts: list of (name, manifold, x, y, z_fine) - z_fine: start of the 0.08 mm range. Positions are plate coordinates (P1S bed 256 x 256).
+    adjust: optional callback(project_settings dict), e.g. to switch the filament (v5: PETG)."""
     with zipfile.ZipFile(template) as z:
         proj = json.loads(z.read("Metadata/project_settings.config"))
         ctypes = z.read("[Content_Types].xml")
     proj["layer_height"] = f"{LAYER_HEAD}"
     proj["sparse_infill_density"] = INFILL
     proj["enable_support"] = "0"          # template had tree(auto) support on - never for this part
+    if adjust:
+        adjust(proj)
     zf = zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED)
     res, build, rels, settings, ranges, insts, assem = [], [], [], [], [], [], []
     for i, (name, mf, x, y, z_fine) in enumerate(parts, 1):
@@ -260,7 +265,7 @@ def write_3mf(path, parts, template):
                 f'<?xml version="1.0" encoding="UTF-8"?>\n<model unit="millimeter" xml:lang="en-US" {ns}>\n'
                 ' <metadata name="Application">BambuStudio-02.09.01.70</metadata>\n'
                 ' <metadata name="BambuStudio:3mfVersion">1</metadata>\n'
-                ' <metadata name="Title">Release valve A v4 series</metadata>\n <resources>\n'
+                f' <metadata name="Title">{title}</metadata>\n <resources>\n'
                 + "\n".join(res) + f'\n </resources>\n <build p:UUID="{uuid.uuid4()}">\n' + "\n".join(build)
                 + "\n </build>\n</model>\n")
     zf.writestr("3D/_rels/3dmodel.model.rels", '<?xml version="1.0" encoding="UTF-8"?>\n<Relationships '
@@ -273,7 +278,7 @@ def write_3mf(path, parts, template):
                 'Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>\n</Relationships>\n')
     zf.writestr("Metadata/model_settings.config", '<?xml version="1.0" encoding="UTF-8"?>\n<config>\n'
                 + "\n".join(settings) + '\n  <plate>\n    <metadata key="plater_id" value="1"/>\n'
-                '    <metadata key="plater_name" value="Release valve A v4"/>\n'
+                f'    <metadata key="plater_name" value="{plate}"/>\n'
                 '    <metadata key="locked" value="false"/>\n' + "\n".join(insts)
                 + "\n  </plate>\n  <assemble>\n" + "\n".join(assem) + "\n  </assemble>\n</config>\n")
     zf.writestr("Metadata/layer_config_ranges.xml", '<?xml version="1.0" encoding="utf-8"?>\n<objects>\n'
