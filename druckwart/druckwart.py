@@ -90,7 +90,8 @@ def lade_cfg(p=None):
     cfg.update({'use_ams': False, 'ntfy_url': '', 'ntfy_topic': '',
                 'nachschieben_auto': False,    # 02.12.: Platte rutscht oft mit, Nachschieben homt Z dann auf der verschobenen Platte
                 'hoehe_unbekannt': 240,
-                'warte_z': 200})               # Wartehöhe des Betts (Alex 04.12.: nicht ganz unten, dort hebt der Bieger die Platte)       # Abschieben auf Ansage: Freifahrt bei unbekannter Höhe (KONZEPT 13)
+                'warte_z': 200,
+                'bett_leveln': False})          # Alex 04.12.: nicht vor jedem Druck abtasten, gespeicherte Messung nutzen               # Wartehöhe des Betts (Alex 04.12.: nicht ganz unten, dort hebt der Bieger die Platte)       # Abschieben auf Ansage: Freifahrt bei unbekannter Höhe (KONZEPT 13)
     roh = config_roh()
     cfg.update({k: v for k, v in roh.items() if k != 'drucker'})
     for e in drucker_eintraege():
@@ -2246,7 +2247,7 @@ def naechsten_starten():
                 log('Start abgebrochen: %s bleibt in der Warteschlange' % j['job'])
                 setze(startet=None, startet_titel=None, start_abbruch=False)
                 return
-            drucker.starten(name, cfg['use_ams'], platte=platte)
+            drucker.starten(name, cfg['use_ams'], leveln=bool(cfg.get('bett_leveln')), platte=platte)
             setze(phase='druckt', job=j['job'], hoehe=hoehe, gestartet=time.time(), lief=False, fertig_100=None,
                   meldung='', startet=None, startet_titel=None, abgebrochen=False, abbruch_bis=None, bett_meldung='',
                   aus_gestoppt=False, aus_seit=None)
