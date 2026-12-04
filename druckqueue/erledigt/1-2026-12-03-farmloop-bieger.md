@@ -14,14 +14,15 @@ einstellungen:
   dauer: 6 h
   gramm: 187
 drucker: oben (Druckwart)
-gedruckt_am:
-ergebnis:
+gedruckt_am: 2026-12-04
+ergebnis: gedruckt 04.12. 06:46, Teil blieb liegen
 auto: druckqueue/dateien/2-2026-12-03-farmloop-bieger/farmloop_bieger_fuesse.gcode.3mf
 auto_dauer_min: 359
 auto_gramm: 187
 auto_material: PETG
 halten: 
 drucker_wunsch: 
+fertig_um: 07:01
 ---
 
 Nicht abschiebbar: Bieger liegt diagonal über das ganze Bett (225 × 234 mm, 84 mm hoch). In Bambu Studio drucken (~/Downloads/farmloop_bieger_fuesse.gcode), Teile von Hand abnehmen.

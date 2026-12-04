@@ -14,10 +14,11 @@ einstellungen:
   dauer:
   gramm:
 drucker:
-gedruckt_am:
-ergebnis: zusammengelegt in 1-2026-12-03-zusammen-4-jobs-0028
+gedruckt_am: 2026-12-04
+ergebnis: gedruckt zusammen mit Zusammen: CPAP auf Acrylschlauch 12 Adapter + 3 weitere
 auto: nein – Slice baut Support (Teile falsch orientiert?). Teile drehen oder stuetzen: Baum eintragen
 zusammen_in: 1-2026-12-03-zusammen-4-jobs-0028
+fertig_um: 06:00
 ---
 
 

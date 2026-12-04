@@ -14,13 +14,14 @@ einstellungen:
   dauer:
   gramm:
 drucker:
-gedruckt_am:
-ergebnis: zusammengelegt in 1-2026-12-03-zusammen-4-jobs-0028
+gedruckt_am: 2026-12-04
+ergebnis: gedruckt zusammen mit Zusammen: CPAP auf Acrylschlauch 12 Adapter + 3 weitere
 auto: druckqueue/dateien/2-2026-12-03-cpap-acryl-adapter/cpap_acryl_adapter.dauer.gcode.3mf
 auto_dauer_min: 45
 auto_gramm: 13
 auto_material: PLA
 zusammen_in: 1-2026-12-03-zusammen-4-jobs-0028
+fertig_um: 06:00
 ---
 
 
