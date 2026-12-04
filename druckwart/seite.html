@@ -563,6 +563,15 @@ function bettBlock(p) {
   if (l.length > 1 && !(S && S.schieben_aus && !p.heber)) h += `<div class="bknoepfe"><button class="haupt" onclick="bettAbschieben('${id}')">${nochmal ? 'Alles nochmal abschieben' : 'Alles abschieben'}</button></div>`;
   return h + `<div class="bettunter"><button class="text" onclick="los('pruefen', null, 'Kamera prüft das Bett. Dafür fährt das Bett auf Fotohöhe. Hände raus?', '${id}')">Bett prüfen (Kamera)</button>${vk}${z.bett_meldung ? `<span class="rot">${esc(z.bett_meldung)}</span>` : ''}</div>`;
 }
+// Sperrgründe in Klartext (Alex 04.12.: „verstehe ich nicht“)
+function grundText(g) {
+  if (/Brim/.test(g)) return `<b>Gesperrt: Die Druckdatei hat einen Brim.</b> Den löst der Plattenheber nicht, deshalb druckt der Druckwart nie mit Brim.
+    ${/fertig geslict|Fertig geslicte/i.test(g) ? 'Die Datei ist schon fertig geslict, ohne Projektdatei kann der Druckwart sie nicht selbst ohne Brim neu slicen. Claude Bescheid sagen oder die Projektdatei in Bambu Studio öffnen und speichern.'
+      : 'Neu vorbereiten: „✎ In Bambu Studio korrigieren“ öffnen und mit Cmd+S speichern, dann wird ohne Brim geslict.'}
+    <div class="leise klein" style="margin-top:4px">${esc(g)}</div>`;
+  if (/kein Drucker mit/.test(g)) return `<b>Wartet:</b> ${esc(g.replace(/^wartet:\s*/, ''))}. Filament am Drucker umstellen (Auswahl oben auf der Druckerkarte).`;
+  return 'Nicht automatisch druckbar: ' + esc(g);
+}
 function matFalsch(jobMat, eingelegt) {
   const e = String(eingelegt || '').split(' / ')[0];
   const t = String(jobMat || '').toUpperCase().split(/\s*[,/]\s*/).filter(Boolean);
@@ -1276,7 +1285,7 @@ async function dlgZeigen(d, neu) {
     ${offen ? '<div class="zeile" id="dlg-fertig"></div>' : ''}
     ${d.support ? '<div class="warn"><b>Druck baut Support</b> (grün in der Ansicht). Prüf die Lage der Teile. Mit „Ja, drucken“ bestätigst du den Support.</div>'
                 : (d.support === false ? '<div class="zeile" style="color:var(--gruen)">Ohne Support.</div>' : '')}
-    ${grund ? `<div class="fehl">Nicht automatisch druckbar: ${esc(grund)}</div>` : ''}
+    ${grund ? `<div class="fehl">${grundText(grund)}</div>` : ''}
     ${offen ? `<div class="zeile">Drucker</div><select id="dlg-wunsch" onchange="dlgFertig()">${opt}</select>` : `<div class="zeile leise">${ordnerText}</div>`}
     <div class="knoepfe">
       ${offen ? `<button class="haupt" ${d.startbar ? '' : 'disabled'} onclick="dlgFreigeben()">Ja, drucken</button>` : ''}
