@@ -634,7 +634,7 @@ function gestopptBlock(p) {
 }
 // HMS-Fehler im Klartext (wiki.bambulab.com/en/hms/error-code)
 function hmsText(g) {
-  return String(g).replace(/^IDLE, |^FAILED, /, '').replace(/Fehler 50348032/,
+  return String(g).replace(/^IDLE, |^FAILED, /, '').replace(/^Fehler (0|None|)$/, 'ohne Fehlercode').replace(/Fehler 50348032/,
     'Z-Referenzfahrt beim Leveln fehlgeschlagen (HMS 0300-4000), meist Düsenspitze verschmutzt oder etwas liegt hinten an der Plattenkante');
 }
 

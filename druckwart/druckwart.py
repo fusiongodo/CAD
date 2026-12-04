@@ -232,12 +232,14 @@ HMS_TEXT = {0x03004000: 'Z-Referenzfahrt beim Leveln fehlgeschlagen (HMS 0300-40
 
 
 def fehler_text(code):
+    if code in (None, ''):
+        return 'ohne Fehlercode'
     try:
         c = int(code)
     except (TypeError, ValueError):
         return 'Fehler %s' % code
-    if not c:
-        return 'ohne Fehlercode'
+    if c <= 0:
+        return 'ohne Fehlercode' if not c else 'Fehler %s' % c
     return HMS_TEXT.get(c) or 'Fehler %s (HMS %04X-%04X)' % (c, c >> 16, c & 0xFFFF)
 
 
@@ -1847,7 +1849,8 @@ def job_abschliessen(ergebnis, ziel='erledigt'):
             commit('%s %s (%s)' % (ziel, stem, ergebnis))
     setze(job=None, hoehe=None, hoehe_rest=None, gestartet=None, lief=False, fertig_100=None, sofort=False,
           unter_100=False, kuehl=[], kuehl_text='', abgebrochen=False, abbruch_bis=None,
-          stopp_schicht=None, stopp_schichten=None, stopp_um=None, stopp_grund=None, aus_gestoppt=False, aus_seit=None)
+          stopp_schicht=None, stopp_schichten=None, stopp_um=None, stopp_grund=None, aus_gestoppt=False, aus_seit=None,
+          max_schicht=0)
 
 
 _vorschau_cache = {}
@@ -2401,6 +2404,8 @@ def schritt():
                 setze(lief=True)
             kuehl_verfolgen()
             st = drucker.status
+            if (st.get('layer_num') or 0) > (zustand.get('max_schicht') or 0):
+                setze(max_schicht=st['layer_num'])   # höchste Schicht: IDLE kann den Zähler auf 0 setzen
             fertig_aus = (gs == 'RUNNING' and schieben_aus() and zustand.get('fertig_100') and st.get('total_layer_num')
                           and (st.get('layer_num') or 0) >= st['total_layer_num'] and st.get('nozzle_target_temper') == 0)
             if zustand.get('aus_gestoppt'):
@@ -2443,13 +2448,14 @@ def schritt():
         elif zustand['lief'] and gs in ('FAILED', 'IDLE'):
             fehler = drucker.status.get('print_error')
             st = drucker.status
-            if st.get('layer_num') == 0:
+            schicht = max(st.get('layer_num') or 0, zustand.get('max_schicht') or 0)
+            if schicht == 0:
                 setze(hoehe_rest=0)               # Startphase (Heizen, Referenzfahrt, Leveln): nichts gedruckt
             elif zustand.get('hoehe') and st.get('total_layer_num') and st.get('layer_num') is not None:
                 # gedruckte Höhe aus der Schicht (+2 mm Reserve, Schichten sind nicht ganz gleich hoch)
                 setze(hoehe_rest=round(min(zustand['hoehe'],
-                                           zustand['hoehe'] * st['layer_num'] / st['total_layer_num'] + 2), 1))
-            setze(stopp_schicht=st.get('layer_num'), stopp_schichten=st.get('total_layer_num'),
+                                           zustand['hoehe'] * schicht / st['total_layer_num'] + 2), 1))
+            setze(stopp_schicht=schicht, stopp_schichten=st.get('total_layer_num'),
                   stopp_um=time.strftime('%H:%M'), stopp_grund='%s, Fehler %s' % (gs, fehler))
             ereignis('fehlschlag', {'jetzt.jpg': kamerabild(0)}, {'zustand_drucker': gs, 'fehler': fehler,
                                                                  'hoehe_rest': zustand.get('hoehe_rest')})
@@ -2463,7 +2469,7 @@ def schritt():
                      '%s: %s (Fehler %s). Bett kühlt, dann schiebe ich die Reste ab; der Job wird verworfen.'
                      % (zustand['job'], gs, fehler), prio='default')
             else:
-                if st.get('layer_num') == 0:
+                if schicht == 0:
                     text = 'Abbruch in der Startphase, noch nichts gedruckt: %s.' % fehler_text(fehler)
                 else:
                     text = 'Druck endete mit %s (%s) bei ca. %s mm.' % (gs, fehler_text(fehler),
