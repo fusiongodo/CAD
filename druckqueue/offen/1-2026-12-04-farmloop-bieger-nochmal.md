@@ -15,7 +15,7 @@ einstellungen:
   gramm: 187
 drucker: oben (Druckwart)
 gedruckt_am:
-ergebnis:
+ergebnis: Druck gestoppt 04.12., wieder eingereiht
 auto: druckqueue/dateien/2-2026-12-03-farmloop-bieger/farmloop_bieger_fuesse_ohne_brim.gcode.3mf
 auto_dauer_min: 358
 auto_gramm: 186
