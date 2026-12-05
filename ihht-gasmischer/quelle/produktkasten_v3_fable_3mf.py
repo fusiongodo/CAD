@@ -38,11 +38,15 @@ PLATTEN = {
     'riegel': ([('p3RiegelUL', None, {}), ('p3RiegelOL', PY_UNTEN, {}), ('p3RiegelOR', PY_UNTEN, {})], dict(PROC, brim_type='no_brim')),
     # 03.12.: Patient-Blende korrigiert (Zapfen 29,0, frei an der Ecksäule, Winkeltülle versetzt), allein nachdrucken
     'blende_patient': ([('p3BlendePatient', PY_UNTEN, {})], ANSCHLUSS),
+    # 05.12.: Pi-Träger + 4 Hülsen als ein Teil. Umgedreht: Dome aufs Bett, Platte 3 darüber -> Stützen nur vom Bett
+    'pi_komplett': ([('p3PiTraegerKomplett', UM, {})], dict(KLEIN, **STUETZE)),
+    # 05.12.: Riegel oben L + R + Bock oben als ein Balken (220 lang), Rückseite aufs Bett, ohne Stützen
+    'riegel_oben': ([('p3RiegelOben', PY_UNTEN, {})], dict(PROC, brim_type='no_brim')),
     'blenden': ([('p3BlendeEingang', MY_UNTEN, {}), ('p3BlendeAblass', MY_UNTEN, {}), ('p3BlendePatient', PY_UNTEN, {})], ANSCHLUSS),
 }
 args = [a for a in sys.argv[1:] if not a.startswith('--')]
 wahl = args[0].split(',') if args else list(PLATTEN)
-P = {p.name: p for p in F.neu()}
+P = {p.name: p for p in F.neu() + F.alt()}
 for platte in wahl:
     lage, proc = PLATTEN[platte]
     druck = []

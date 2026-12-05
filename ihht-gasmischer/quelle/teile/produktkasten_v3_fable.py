@@ -325,6 +325,19 @@ def pi_traeger():
     return out + [d]
 
 
+def pi_traeger_komplett():
+    """05.12.: Pi-Träger + 4 Hülsen Ø 6 x 3 als EIN Teil (Hülsen als Dome auf der Platte, Review 04.12. Nr. 7).
+    Druck: umgedreht wie bisher (Laschen nach oben); die Dome stehen dann auf dem Bett, die Platte liegt 3 darüber
+    -> Stützen nur vom Bett unter der Platte (Pi-Seite, Oberfläche egal). Alte Teile: pi_traeger()."""
+    t = pi_traeger()
+    p = t[0]
+    p.name, p.label = 'p3PiTraegerKomplett', 'Pi-Träger komplett: Platte 2,4 + 4 Dome Ø 6 x %g (M2,5), 2 Laschen, 2 x M3 in den Riegel oben' % PI_HUELSE
+    z1 = PI_PLATTE_Z[1]
+    p.add(*[Cz(x, y, z1 - 0.01, z1 + PI_HUELSE, 6.0) for x, y in PI_BOLZEN])
+    p.cut(*[Cz(x, y, PI_PLATTE_Z[0] - 1, z1 + PI_HUELSE + 1, 2.9) for x, y in PI_BOLZEN])
+    return [p, t[-1]]
+
+
 # ======================= Riegel =======================
 RIEGEL_KLINKE = SPF.RIEGEL_KLINKE_X                      # linke Riegel-Enden bis X -104,5 ausgeklinkt: dort laufen die hi-Schläuche
 
@@ -351,6 +364,29 @@ def riegel(ha):
     return out
 
 
+def riegel_oben_balken(ha):
+    """05.12.: Riegel oben L + R + Bock oben als EIN Balken über beide QVs (Review 04.12. Nr. 1), X -110 .. 110.
+    Anschraubleiste für Bock außen oben (Vorbohrung links) und Pi-Träger (2 Vorbohrungen von oben), hängt an den
+    2 oberen Amboss-Schrauben je QV (4 x M3 x 20 von hinten). Die 2 x M3 des Bocks oben entfallen.
+    Einsetzen: von oben über beide Hohlräder absenken (Ausschnitte unten offen), Flansch in die Lücke der QV-Platten.
+    Druck: Rückseite (+Y) aufs Bett, Flansch und Klemmen stehen, ohne Stützen. Alte Teile: riegel(), bock_oben()."""
+    lo = {q.name: q.loch for q in ha}
+    yf = RIEGEL_Y - BOCK_T
+    p = Part('p3RiegelOben', 'Riegel oben als Balken über beide QVs mit Bock oben (W_hi_oben + W_lo_oben), 4 x M3 x 20 an den oberen Amboss-Ecken', K.HELL)
+    for n, nr, s in (('W_hi_oben', '8707-0006', -1), ('W_lo_oben', '8707-0008', 1)):
+        p.stages += _winkel_klemme(n, nr, s, R_AUF_MINUS_Y, yf + 0.01 - float(NABE[n][1])).stages
+    z = float(NABE['W_hi_oben'][2])
+    p.add(B(-BOCK_O_X, BOCK_O_X, yf, RIEGEL_Y + 0.01, z - 5.8, BOCK_O_Z - 2.0))
+    p.cut(B(-40.0, -BOCK_O_X, V0_PLATTE_Y - 0.3, RIEGEL_Y + 1, z - 20, z + 25), B(BOCK_O_X, 40.0, V0_PLATTE_Y - 0.3, RIEGEL_Y + 1, z - 20, z + 25))
+    for s in (-1, 1):
+        p.stages += V.riegel_oben(s).stages
+    p.add(B(-S.QX + K.BOCK_HX - 0.01, S.QX - K.BOCK_HX + 0.01, RIEGEL_Y, RIEGEL_Y + K.BOCK_T, V.V0.RIEGEL_O, K.ZD))      # Brücke zwischen L und R
+    x, z = lo['p3BockWhiao']
+    p.cut(*[Cz(x_, RIEGEL_Y + K.BOCK_T / 2, BOCK_O_Z - 9.0, BOCK_O_Z + 1, K.M3_SELF) for x_ in PI_RIEGEL_X],
+          Cy(x, RIEGEL_Y - 1, RIEGEL_Y + K.BOCK_T + 1, z, K.M3_SELF), B(-111.0, RIEGEL_KLINKE, RIEGEL_Y - 1, RIEGEL_Y + K.BOCK_T + 1, 83.0, 88.5))
+    return p
+
+
 # ======================= alles =======================
 V2_WEG = ('p2Splitter', 'p2WAblass', 'p2WZufuhr', 'p2Sammler', 'p2Schlauch', 'p2Blende', 'p2Traeger', 'p2RiegelO', 'p2RiegelUL',
           'p2OCSHalterLo', 'p2OCSLo', 'p2Pi')              # ersetzt oder entfallen ('p2Pi' trifft nicht 'p2Pico')
@@ -360,16 +396,34 @@ def _weg(name):
     return any(name.startswith(w) for w in V2_WEG) and not name.startswith('p2Pico')
 
 
-def neu():
-    """Nur die Teile, die V3 neu baut oder ändert (Gruppe als Attribut)."""
+ALT = ('p3RiegelOL', 'p3RiegelOR', 'p3BockOben', 'p3PiTraeger', 'p3PiHuelse')      # 05.12. ersetzt durch p3RiegelOben / p3PiTraegerKomplett
+
+
+def _alt(name):
+    return name in ALT or name.startswith('p3PiHuelse')
+
+
+def _alle():
+    """Alle V3-Teile inkl. der am 05.12. zusammengefassten Einzelteile (für alte Druckplatten)."""
     hq, hv = halter_qv(), halter_vorn()
-    out = [V._gruppe(q, 'riegel') for q in riegel([q for q in hq if q.name.startswith('p3BockW')])]
+    wh = [q for q in hq if q.name.startswith('p3BockW')]
+    out = [V._gruppe(q, 'riegel') for q in riegel(wh) + [riegel_oben_balken(wh)]]
     out.append(V._gruppe(traeger([q.loch for q in hv if hasattr(q, 'loch')]), 'traeger'))
     out += [V._gruppe(q, 'ocsLo') for q in ocs_lo()]
-    out += [V._gruppe(q, 'pi') for q in pi_traeger()]
+    out += [V._gruppe(q, 'pi') for q in pi_traeger()[:-1] + pi_traeger_komplett()]
     out += [V._gruppe(q, 'blenden') for q in blenden()]
     out += [V._gruppe(q, 'halter') for q in hq + hv]
     return out
+
+
+def neu():
+    """Nur die Teile, die V3 neu baut oder ändert (Gruppe als Attribut). Seit 05.12. mit Balken und Pi-Träger komplett."""
+    return [q for q in _alle() if not _alt(q.name)]
+
+
+def alt():
+    """Die am 05.12. ersetzten Einzelteile (Riegel oben L/R, Bock oben, Pi-Träger + 4 Hülsen): gedruckt vorhanden."""
+    return [q for q in _alle() if _alt(q.name)]
 
 
 def teile():
