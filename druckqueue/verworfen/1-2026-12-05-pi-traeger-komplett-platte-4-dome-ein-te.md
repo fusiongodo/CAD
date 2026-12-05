@@ -15,11 +15,13 @@ einstellungen:
   gramm: 25
 drucker: unten (Druckwart)
 gedruckt_am:
-ergebnis: Druck gestoppt 05.12., wieder eingereiht
+ergebnis: zusammengelegt in 1-2026-12-05-zusammen-3-jobs-0138
 auto: druckqueue/dateien/1-2026-12-05-pi-traeger-komplett-platte-4-dome-ein-te/produktkasten_v3_fable_pi_komplett.dauer.gcode.3mf
 auto_dauer_min: 98
 auto_gramm: 25
 auto_material: PLA
+zusammen_in: 1-2026-12-05-zusammen-3-jobs-0138
+ergebnis_vorher: Druck gestoppt 05.12., wieder eingereiht
 ---
 
 Umgedreht: Dome auf dem Bett, Stützen nur vom Bett unter der Platte. Ersetzt p3PiTraeger + 4 Hülsen.

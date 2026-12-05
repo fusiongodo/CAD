@@ -15,11 +15,12 @@ einstellungen:
   gramm: 177
 drucker:
 gedruckt_am:
-ergebnis:
+ergebnis: zusammengelegt in 1-2026-12-05-zusammen-3-jobs-0138
 auto: druckqueue/dateien/1-2026-12-05-qv-rahmen-einteilig-platte-2-ambosse-2-s/qv_rahmen_einteilig.dauer.gcode.3mf
 auto_dauer_min: 279
 auto_gramm: 177
 auto_material: PLA
+zusammen_in: 1-2026-12-05-zusammen-3-jobs-0138
 ---
 
 Druck auf der Seite, ohne Stützen, ohne Brim. Tür offen lassen. Einbau: Fuß bei beiden QVs nach +X. Ersetzt Bodenplatte + 2 Ambosse je QV.

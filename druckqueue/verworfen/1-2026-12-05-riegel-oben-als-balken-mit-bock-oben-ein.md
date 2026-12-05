@@ -15,11 +15,12 @@ einstellungen:
   gramm: 24
 drucker:
 gedruckt_am:
-ergebnis:
+ergebnis: zusammengelegt in 1-2026-12-05-zusammen-3-jobs-0138
 auto: druckqueue/dateien/1-2026-12-05-riegel-oben-als-balken-mit-bock-oben-ein/produktkasten_v3_fable_riegel_oben.dauer.gcode.3mf
 auto_dauer_min: 61
 auto_gramm: 24
 auto_material: PLA
+zusammen_in: 1-2026-12-05-zusammen-3-jobs-0138
 ---
 
 Rückseite aufs Bett, ohne Stützen. Ersetzt Riegel oben L + R + Bock oben. Von oben über beide QVs absenken, 4 x M3 x 20 von hinten.
