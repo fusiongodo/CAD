@@ -13,7 +13,7 @@ einstellungen:
   material:
   dauer: 1h38
   gramm: 25
-drucker:
+drucker: unten (Druckwart)
 gedruckt_am:
 ergebnis:
 auto: druckqueue/dateien/1-2026-12-05-pi-traeger-komplett-platte-4-dome-ein-te/produktkasten_v3_fable_pi_komplett.dauer.gcode.3mf
