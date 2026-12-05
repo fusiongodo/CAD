@@ -15,7 +15,9 @@
           "anzahl": 1,
           "version": "v5",
           "quelle": "release_valve/quelle/release_valve_a_v5_3mf.py",
-          "jobs": [],
+          "jobs": [
+            "2026-12-05-release-valve-0145"
+          ],
           "status": "?",
           "druckdatei": "produkte/dateien/hbot-kammer/release_valve_a_v5_od25_5.3mf",
           "material": "PETG",
